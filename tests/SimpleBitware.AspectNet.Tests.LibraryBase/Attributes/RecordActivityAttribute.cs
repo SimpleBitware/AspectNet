@@ -6,55 +6,26 @@ namespace SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
 [AttributeUsage( AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor, AllowMultiple = true)]
 public class RecordActivityAttribute : AbstractAspectNetAttribute
 {
-    public override void OnEntry(AspectNetAttributeContext context)
-    {
-        var key = context.GetActivityKey();
-        
-        if(!ActivitiesStorage.Activities.ContainsKey(key))
-            ActivitiesStorage.Activities.TryAdd(key, []);
+    public override void OnEntry(AspectNetAttributeContext context) => Record(context, nameof(OnEntry));
 
-        var activity = new Activity()
-        {
-            Context = context.PartialDeepCopy(),
-            AspectMethodName = nameof(OnEntry),
-            Aspect = this
-        };
-        ActivitiesStorage.Activities[key].Add(activity);
-    }
+    public override void OnSuccess(AspectNetAttributeContext context) => Record(context, nameof(OnSuccess));
 
-    public override void OnSuccess(AspectNetAttributeContext context)
+    public override void OnException(AspectNetAttributeContext context) => Record(context, nameof(OnException));
+
+    public override void OnExit(AspectNetAttributeContext context) => Record(context, nameof(OnExit));
+
+    private void Record(AspectNetAttributeContext context, string aspectMethodName)
     {
         var key = context.GetActivityKey();
-        var activity = new Activity()
+        var activities = ActivitiesStorage.Activities.GetOrAdd(key, static _ => []);
+        var activity = new Activity
         {
             Context = context.PartialDeepCopy(),
-            AspectMethodName = nameof(OnSuccess),
+            AspectMethodName = aspectMethodName,
             Aspect = this
         };
-        ActivitiesStorage.Activities[key].Add(activity);
-    }
-    
-    public override void OnException(AspectNetAttributeContext context)
-    {
-        var key = context.GetActivityKey();
-        var activity = new Activity()
-        {
-            Context = context.PartialDeepCopy(),
-            AspectMethodName = nameof(OnException),
-            Aspect = this
-        };
-        ActivitiesStorage.Activities[key].Add(activity);
-    }
-    
-    public override void OnExit(AspectNetAttributeContext context)
-    {
-        var key = context.GetActivityKey();
-        var activity = new Activity()
-        {
-            Context = context.PartialDeepCopy(),
-            AspectMethodName = nameof(OnExit),
-            Aspect = this
-        };
-        ActivitiesStorage.Activities[key].Add(activity);
+
+        lock (activities)
+            activities.Add(activity);
     }
 }

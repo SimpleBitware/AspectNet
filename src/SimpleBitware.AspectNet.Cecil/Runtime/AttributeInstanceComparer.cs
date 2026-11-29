@@ -11,6 +11,8 @@ namespace SimpleBitware.AspectNet.Cecil.Runtime;
 /// </remarks>
 internal class AttributeInstanceComparer : IEqualityComparer<CustomAttribute>
 {
+    public static AttributeInstanceComparer Instance { get; } = new();
+
     /// <summary>
     /// Determines whether two custom attributes are equal by reference.
     /// </summary>

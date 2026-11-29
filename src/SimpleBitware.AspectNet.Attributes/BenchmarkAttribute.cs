@@ -26,7 +26,7 @@ public class BenchmarkAttribute: AbstractAspectNetAttribute
     public override void OnExit(AspectNetAttributeContext context)
     {
         base.OnExit(context);
-        stopwatch?.Stop();
+        stopwatch.Stop();
         LogBenchmark(context);
     }
 

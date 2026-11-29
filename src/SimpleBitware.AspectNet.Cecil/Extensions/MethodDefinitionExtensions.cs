@@ -1,12 +1,8 @@
-using System.Reflection;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 using Mono.Cecil.Rocks;
-using MoreLinq;
-using SimpleBitware.AspectNet.Abstractions;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Cecil.Builders;
-using SimpleBitware.AspectNet.Cecil.Helpers;
 using SimpleBitware.AspectNet.Cecil.Runtime;
 
 namespace SimpleBitware.AspectNet.Cecil.Extensions;
@@ -65,8 +61,7 @@ public static class MethodDefinitionExtensions
         method.Body.SimplifyMacros();
 
         var aspectAttributes = methodWithAspects.Value;
-        var methodStartInstructions = method.GetStartInstructions();
-        var innerInstructions = method.GetInnerInstructions();
+        var (methodStartInstructions, innerInstructions) = SplitConstructorInstructions(method);
         var isAsyncMethod = method.ReturnType.IsTaskOrValueTaskType();
 
         var moduleCache = method.Module.Cache();
@@ -102,17 +97,16 @@ public static class MethodDefinitionExtensions
                 .SetObjectProperty(contextVariableDefinition, contextReferences.InstanceSetMethod, method.HasThis ? method.Body.ThisParameter : null)
                 .If(method.IsStatic,
                     staticBuilder => staticBuilder
-                        .SetStaticTypeProperty(contextVariableDefinition, typeof(AspectNetAttributeContext).GetProperty(nameof(AspectNetAttributeContext.ClassType)),
-                            method.DeclaringType.GetRuntimeTypeReference())
+                        .SetStaticTypeProperty(contextVariableDefinition, contextReferences.ClassTypeSetMethod, method.DeclaringType.GetRuntimeTypeReference())
                         .Build(),
                     instanceBuilder => instanceBuilder
                         .SetRuntimeTypeProperty(
                             contextVariableDefinition,
-                            typeof(AspectNetAttributeContext).GetProperty(nameof(AspectNetAttributeContext.ClassType)),
+                            contextReferences.ClassTypeSetMethod,
                             moduleCache.ImportReference(typeof(object).GetMethod(nameof(GetType))!))
                         .Build()
                 )
-                .SetDictionaryProperty<string, object>(contextVariableDefinition, typeof(AspectNetAttributeContext).GetProperty(nameof(AspectNetAttributeContext.Parameters)), method.Parameters)
+                .SetDictionaryProperty<string, object>(contextVariableDefinition, contextReferences.ParametersGetMethod, method.Parameters)
                 .Build()
             )
             .ForEachAsOnion(
@@ -120,7 +114,7 @@ public static class MethodDefinitionExtensions
                 instructionSet,
                 (builder, customAttribute, currentInstructionSet) =>
                 {
-                    var isInnermost = (currentInstructionSet == instructionSet);
+                    var isInnermost = currentInstructionSet == instructionSet;
                     var aspectVariableDefinition = new VariableDefinition(moduleCache.ImportReference(customAttribute.AttributeType));
                     var exceptionVariableDefinition = new VariableDefinition(moduleCache.ImportReference(typeof(Exception)));
                     var buildInstructionSet = builder
@@ -138,17 +132,15 @@ public static class MethodDefinitionExtensions
                                 .CreateInstance(customAttribute.AttributeType)
                                 .AssignResultToVariable(aspectVariableDefinition);
 
-                            customAttribute.GetAttributePropertyAssignments().ForEach(x =>
+                            foreach (var assignment in customAttribute.GetAttributePropertyAssignments())
                             {
-                                instanceVariableBuilder
-                                    .SetProperty(
-                                        aspectVariableDefinition,
-                                        x.Setter,
-                                        x.Value);
-                            });
+                                instanceVariableBuilder.SetProperty(
+                                    aspectVariableDefinition,
+                                    assignment.Setter,
+                                    assignment.Value);
+                            }
 
-                            return instanceVariableBuilder
-                                .Build();
+                            return instanceVariableBuilder.Build();
                         })
                         .AddTryCatch(
                             tryBlockBuilder => tryBlockBuilder
@@ -168,6 +160,7 @@ public static class MethodDefinitionExtensions
                                         .AddTryBlockForSyncMethods(
                                             returnValueVariableDefinition,
                                             contextVariableDefinition,
+                                            contextReferences,
                                             aspectVariableDefinition,
                                             aspectReferences,
                                             isInnermost,
@@ -183,8 +176,9 @@ public static class MethodDefinitionExtensions
                                             .AssignResultToVariable(catchExecutedVariableDefinition)
                                         )
                                         .AssignResultToVariable(exceptionVariableDefinition)
-                                        .SetObjectProperty(contextVariableDefinition,
-                                            typeof(AspectNetAttributeContext).GetProperty(nameof(AspectNetAttributeContext.Exception)),
+                                        .SetObjectProperty(
+                                            contextVariableDefinition,
+                                            contextReferences.ExceptionSetMethod,
                                             exceptionVariableDefinition)
                                         .Build()
                                 )
@@ -243,66 +237,29 @@ public static class MethodDefinitionExtensions
         property?.CustomAttributes.Remove(attribute);
     }
 
-    /// <summary>
-    /// Creates a generic instance of a method reference with the specified type arguments.
-    /// </summary>
-    /// <param name="method">The method reference to make generic.</param>
-    /// <param name="args">The type arguments to use for the generic method.</param>
-    /// <returns>A generic instance method reference.</returns>
-    /// <remarks>
-    /// This method is used to create closed generic method references from open generic method definitions.
-    /// </remarks>
-    public static MethodReference MakeGeneric(this MethodReference method, params TypeReference[] args)
+    private static (Instruction[] Start, Instruction[] Inner) SplitConstructorInstructions(MethodDefinition method)
     {
-        var genericType = new GenericInstanceMethod(method);
-        foreach (var arg in args) genericType.GenericArguments.Add(arg);
-        return genericType;
-    }
+        var instructions = method.Body.Instructions;
+        if (method.IsConstructor)
+        {
+            for (var i = 0; i < instructions.Count; i++)
+            {
+                if (instructions[i].OpCode == OpCodes.Call &&
+                    instructions[i].Operand is MethodReference { Name: Constants.InstanceConstructorMethodName })
+                {
+                    var splitIndex = i + 1;
+                    var start = new Instruction[splitIndex];
+                    var inner = new Instruction[instructions.Count - splitIndex];
+                    for (var s = 0; s < splitIndex; s++)
+                        start[s] = instructions[s];
+                    for (var n = 0; n < inner.Length; n++)
+                        inner[n] = instructions[splitIndex + n];
+                    return (start, inner);
+                }
+            }
+        }
 
-    /// <summary>
-    /// Gets the start instructions of a method, typically the base constructor call for constructors.
-    /// </summary>
-    /// <param name="method">The method definition to extract start instructions from.</param>
-    /// <returns>An array of instructions that should be executed at the start of the method.</returns>
-    /// <remarks>
-    /// For constructors, this returns the instructions up to and including the base constructor call.
-    /// For other methods, returns an empty array.
-    /// </remarks>
-    private static Instruction[] GetStartInstructions(this MethodDefinition method)
-    {
-        if (!method.IsConstructor)
-            return [];
-
-        var originalInstructions = method.Body.Instructions.ToList();
-        var baseCall = originalInstructions.FirstOrDefault(i => i.OpCode == OpCodes.Call && i.Operand is MethodReference { Name: Constants.InstanceConstructorMethodName });
-        if (baseCall == null)
-            return [];
-
-        var index = originalInstructions.IndexOf(baseCall);
-        return originalInstructions.Take(index + 1).ToArray();
-    }
-
-    /// <summary>
-    /// Gets the inner instructions of a method, excluding the start instructions.
-    /// </summary>
-    /// <param name="method">The method definition to extract inner instructions from.</param>
-    /// <returns>An array of instructions that form the main body of the method.</returns>
-    /// <remarks>
-    /// For constructors, this returns the instructions after the base constructor call.
-    /// For other methods, returns all instructions.
-    /// </remarks>
-    private static Instruction[] GetInnerInstructions(this MethodDefinition method)
-    {
-        var originalInstructions = method.Body.Instructions.ToList();
-        if (!method.IsConstructor)
-            return originalInstructions.ToArray();
-
-        var baseCall = originalInstructions.FirstOrDefault(i => i.OpCode == OpCodes.Call && i.Operand is MethodReference { Name: Constants.InstanceConstructorMethodName });
-        if (baseCall == null)
-            return originalInstructions.ToArray();
-
-        var index = originalInstructions.IndexOf(baseCall);
-        return originalInstructions.Skip(index + 1).ToArray();
+        return ([], instructions.ToArray());
     }
 
     /// <summary>

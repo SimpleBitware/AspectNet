@@ -1,5 +1,4 @@
 using Mono.Cecil.Cil;
-using MoreLinq;
 using SimpleBitware.AspectNet.Cecil.Builders;
 
 namespace SimpleBitware.AspectNet.Cecil.Extensions;
@@ -19,7 +18,7 @@ public static class MethodBodyExtensions
     /// <param name="processor">The IL processor used to apply the instructions.</param>
     public static void Apply(this InstructionSet instructionSet, ILProcessor processor)
     {
-        instructionSet.Instructions
-            .ForEach(processor.Append);
+        foreach (var instruction in instructionSet.Instructions)
+            processor.Append(instruction);
     }
 }

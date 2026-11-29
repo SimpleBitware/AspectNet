@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Reflection;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 using SimpleBitware.AspectNet.Cecil.Runtime;
@@ -11,22 +9,12 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 /// </summary>
 /// <remarks>
 /// This builder specializes in generating IL for object instantiation and property/field initialization.
-/// It provides a fluent API for constructing complex initialization sequences including string, int,
+/// It provides a fluent API for constructing complex initialization sequences including string,
 /// object, and dictionary property assignments.
 /// </remarks>
-public class InstanceVariableBuilder : InstructionSetBuilderBase<InstanceVariableBuilder>
+public class InstanceVariableBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
+    : InstructionSetBuilderBase<InstanceVariableBuilder>(method, processor, moduleCache)
 {
-    /// <summary>
-    /// Builds IL instructions for creating and initializing instances of a specified type.
-    /// </summary>
-    /// <remarks>
-    /// This builder specializes in generating IL for object instantiation and property/field initialization.
-    /// It provides a fluent API for constructing complex initialization sequences including string, int,
-    /// object, and dictionary property assignments.
-    /// </remarks>
-    public InstanceVariableBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache) : base(method, processor, moduleCache)
-    {
-    }
 
     /// <summary>
     /// Creates a new instance of type T using its parameterless constructor.
@@ -116,36 +104,6 @@ public class InstanceVariableBuilder : InstructionSetBuilderBase<InstanceVariabl
     }
 
     /// <summary>
-    /// Sets an integer property on the instance.
-    /// </summary>
-    /// <param name="variableDefinition">The instance variable, or null to skip operation.</param>
-    /// <param name="setMethodReference">The property setter method.</param>
-    /// <param name="propertyValue">The integer value to set, or null to set the property to null.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// If <paramref name="variableDefinition"/> is null, this method has no effect.
-    /// Generates IL that loads the instance, loads the integer value, and calls the setter method.
-    /// </remarks>
-    public InstanceVariableBuilder SetIntProperty(
-        VariableDefinition? variableDefinition,
-        MethodReference setMethodReference,
-        int? propertyValue)
-    {
-        if (variableDefinition is not null)
-        {
-            Instructions.AddRange([
-                Processor.Create(OpCodes.Ldloc, variableDefinition),
-                propertyValue is null
-                    ? Processor.Create(OpCodes.Ldnull)
-                    : Processor.Create(OpCodes.Ldc_I4, propertyValue.Value),
-                Processor.Create(OpCodes.Callvirt, setMethodReference)
-            ]);
-        }
-
-        return this;
-    }
-
-    /// <summary>
     /// Sets an object property on the instance using a method reference and parameter.
     /// </summary>
     /// <param name="variableDefinition">The instance variable, or null to skip operation.</param>
@@ -176,24 +134,23 @@ public class InstanceVariableBuilder : InstructionSetBuilderBase<InstanceVariabl
     }
 
     /// <summary>
-    /// Sets an object property on the instance using reflection metadata and a variable.
+    /// Sets an object property on the instance using a setter method reference and a variable.
     /// </summary>
     /// <param name="variableDefinition">The instance variable, or null to skip operation.</param>
-    /// <param name="propertyInfo">The property metadata, or null to skip operation.</param>
+    /// <param name="setMethodReference">The property setter method, or null to skip operation.</param>
     /// <param name="valueVariable">The variable containing the value to set, or null to pass null.</param>
     /// <returns>The current builder instance for method chaining.</returns>
     /// <remarks>
-    /// If either <paramref name="variableDefinition"/> or <paramref name="propertyInfo"/> is null, this method has no effect.
+    /// If either <paramref name="variableDefinition"/> or <paramref name="setMethodReference"/> is null, this method has no effect.
     /// Value types are automatically boxed before being passed to the property setter.
     /// </remarks>
     public InstanceVariableBuilder SetObjectProperty(
         VariableDefinition? variableDefinition,
-        PropertyInfo? propertyInfo,
+        MethodReference? setMethodReference,
         VariableDefinition? valueVariable)
     {
-        if (variableDefinition is not null && propertyInfo is not null)
+        if (variableDefinition is not null && setMethodReference is not null)
         {
-            var setMethodReference = ModuleCache.ImportReference(propertyInfo.SetMethod);
             Instructions.Add(Processor.Create(OpCodes.Ldloc, variableDefinition));
 
             if (valueVariable == null)
@@ -217,25 +174,24 @@ public class InstanceVariableBuilder : InstructionSetBuilderBase<InstanceVariabl
     /// Sets a Type property on the instance to the declaring type.
     /// </summary>
     /// <param name="variableDefinition">The instance variable, or null to skip operation.</param>
-    /// <param name="propertyInfo">The property metadata, or null to skip operation.</param>
+    /// <param name="setMethodReference">The property setter method, or null to skip operation.</param>
     /// <param name="declaringType">The type to assign to the property.</param>
     /// <returns>The current builder instance for method chaining.</returns>
     /// <remarks>
-    /// If either <paramref name="variableDefinition"/> or <paramref name="propertyInfo"/> is null, this method has no effect.
+    /// If either <paramref name="variableDefinition"/> or <paramref name="setMethodReference"/> is null, this method has no effect.
     /// Uses <c>ldtoken</c> and <see cref="Type.GetTypeFromHandle"/> to obtain the runtime type.
     /// </remarks>
     public InstanceVariableBuilder SetStaticTypeProperty(
         VariableDefinition? variableDefinition,
-        PropertyInfo? propertyInfo,
+        MethodReference? setMethodReference,
         TypeReference declaringType)
     {
-        if (variableDefinition is not null && propertyInfo is not null)
+        if (variableDefinition is not null && setMethodReference is not null)
         {
-            var getTypeFromHandleMethod = ModuleCache.ImportReference(typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)]));
-            var setMethodReference = ModuleCache.ImportReference(propertyInfo.SetMethod);
+            var getTypeFromHandleMethod = ModuleCache.ImportReference(typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
             Instructions.AddRange([
                 Processor.Create(OpCodes.Ldloc, variableDefinition),
-                Processor.Create(OpCodes.Ldtoken, declaringType), // typeof(DeclaringClass)
+                Processor.Create(OpCodes.Ldtoken, declaringType),
                 Processor.Create(OpCodes.Call, getTypeFromHandleMethod),
                 Processor.Create(OpCodes.Callvirt, setMethodReference)
             ]);
@@ -246,16 +202,15 @@ public class InstanceVariableBuilder : InstructionSetBuilderBase<InstanceVariabl
     
     public InstanceVariableBuilder SetRuntimeTypeProperty(
         VariableDefinition? variableDefinition,
-        PropertyInfo? propertyInfo,
-        MethodReference? methodReference)
+        MethodReference? setMethodReference,
+        MethodReference? getTypeMethodReference)
     {
-        if (variableDefinition is not null && methodReference is not null && propertyInfo is not null)
+        if (variableDefinition is not null && getTypeMethodReference is not null && setMethodReference is not null)
         {
-            var setMethodReference = ModuleCache.ImportReference(propertyInfo.SetMethod);
             Instructions.AddRange([
                 Processor.Create(OpCodes.Ldloc, variableDefinition),
-                Processor.Create(OpCodes.Ldarg_0), // this
-                Processor.Create(OpCodes.Callvirt, methodReference),
+                Processor.Create(OpCodes.Ldarg_0),
+                Processor.Create(OpCodes.Callvirt, getTypeMethodReference),
                 Processor.Create(OpCodes.Callvirt, setMethodReference)
             ]);
         }
@@ -269,31 +224,30 @@ public class InstanceVariableBuilder : InstructionSetBuilderBase<InstanceVariabl
     /// <typeparam name="TKey">The key type of the dictionary.</typeparam>
     /// <typeparam name="TValue">The value type of the dictionary.</typeparam>
     /// <param name="variableDefinition">The instance variable, or null to skip operation.</param>
-    /// <param name="propertyInfo">The dictionary property metadata, or null to skip operation.</param>
+    /// <param name="getMethodReference">The dictionary property getter method, or null to skip operation.</param>
     /// <param name="parameters">The parameters to add to the dictionary.</param>
     /// <returns>The current builder instance for method chaining.</returns>
     /// <remarks>
-    /// If either <paramref name="variableDefinition"/> or <paramref name="propertyInfo"/> is null, this method has no effect.
+    /// If either <paramref name="variableDefinition"/> or <paramref name="getMethodReference"/> is null, this method has no effect.
     /// Each parameter is added to the dictionary with its name as the key and its value as the dictionary value.
     /// Value types are automatically boxed.
     /// </remarks>
     public InstanceVariableBuilder SetDictionaryProperty<TKey, TValue>(
         VariableDefinition? variableDefinition,
-        PropertyInfo? propertyInfo,
+        MethodReference? getMethodReference,
         IList<ParameterDefinition> parameters)
     {
-        if (variableDefinition is not null && propertyInfo is not null)
+        if (variableDefinition is not null && getMethodReference is not null)
         {
-            var getMethodReference = ModuleCache.ImportReference(propertyInfo.GetMethod);
-            var addToDictionary = ModuleCache.ImportReference(typeof(Dictionary<TKey, TValue>).GetMethod(nameof(IList.Add), [typeof(TKey), typeof(TValue)]));
+            var addToDictionary = ModuleCache.ImportReference(typeof(Dictionary<TKey, TValue>).GetMethod(nameof(Dictionary<TKey, TValue>.Add), [typeof(TKey), typeof(TValue)])!);
             foreach (var param in parameters)
             {
                 Instructions.AddRange(
                 [
                     Processor.Create(OpCodes.Ldloc, variableDefinition),
-                    Processor.Create(OpCodes.Callvirt, getMethodReference), // Push Dictionary
-                    Processor.Create(OpCodes.Ldstr, param.Name), // Push Key                            //TODO: use TKey
-                    Processor.Create(OpCodes.Ldarg, param), // Push Value                               //TODO: use TValue
+                    Processor.Create(OpCodes.Callvirt, getMethodReference),
+                    Processor.Create(OpCodes.Ldstr, param.Name),
+                    Processor.Create(OpCodes.Ldarg, param),
                 ]);
 
                 if (param.ParameterType.IsValueType || param.ParameterType is GenericParameter)
@@ -312,7 +266,7 @@ public class InstanceVariableBuilder : InstructionSetBuilderBase<InstanceVariabl
         object value)
     {
         Instructions.Add(Processor.Create(OpCodes.Ldloc, instanceVariableDefinition));
-        GetValue(value);
+        AddConstantValue(value);
         Instructions.Add(Processor.Create(OpCodes.Callvirt, propertySetter));
         
         return this;
@@ -320,107 +274,65 @@ public class InstanceVariableBuilder : InstructionSetBuilderBase<InstanceVariabl
     
     public InstanceVariableBuilder GetDefaultValue(TypeReference type)
     {
-        var instructions = new List<Instruction>();
-
-        if (type.IsValueType)
+        if (!type.IsValueType)
         {
-            switch (type.MetadataType)
-            {
-                case MetadataType.Boolean:
-                case MetadataType.Int32:
-                case MetadataType.SByte:
-                case MetadataType.Int16:
-                case MetadataType.Byte:
-                case MetadataType.UInt16:
-                case MetadataType.Char:
-                    instructions.Add(Processor.Create(OpCodes.Ldc_I4_0));
-                    break;
-                case MetadataType.Int64:
-                case MetadataType.UInt64:
-                    instructions.Add(Processor.Create(OpCodes.Ldc_I8, 0L));
-                    break;
-                case MetadataType.Single:
-                    instructions.Add(Processor.Create(OpCodes.Ldc_R4, 0f));
-                    break;
-                case MetadataType.Double:
-                    instructions.Add(Processor.Create(OpCodes.Ldc_R8, 0d));
-                    break;
-                case MetadataType.Pointer:
-                case MetadataType.FunctionPointer:
-                    instructions.Add(Processor.Create(OpCodes.Ldc_I4_0));
-                    instructions.Add(Processor.Create(OpCodes.Conv_I));
-                    break;
-                case MetadataType.Void:
-                case MetadataType.UInt32:
-                case MetadataType.String:
-                case MetadataType.ByReference:
-                case MetadataType.ValueType:
-                case MetadataType.Class:
-                case MetadataType.Var:
-                case MetadataType.Array:
-                case MetadataType.GenericInstance:
-                case MetadataType.TypedByReference:
-                case MetadataType.IntPtr:
-                case MetadataType.UIntPtr:
-                case MetadataType.Object:
-                case MetadataType.MVar:
-                case MetadataType.RequiredModifier:
-                case MetadataType.OptionalModifier:
-                case MetadataType.Sentinel:
-                case MetadataType.Pinned:
-                default:
-                    var tempVar = new VariableDefinition(type);
-                    Processor.Body.Variables.Add(tempVar);
-                    instructions.Add(Processor.Create(OpCodes.Ldloca, tempVar));
-                    instructions.Add(Processor.Create(OpCodes.Initobj, type));
-                    instructions.Add(Processor.Create(OpCodes.Ldloc, tempVar));
-                    break;
-            }
-        }
-        else
-        {
-            instructions.Add(Processor.Create(OpCodes.Ldnull));
+            Instructions.Add(Processor.Create(OpCodes.Ldnull));
+            return this;
         }
 
-        Instructions.AddRange(instructions);
-        
+        switch (type.MetadataType)
+        {
+            case MetadataType.Boolean:
+            case MetadataType.Int32:
+            case MetadataType.SByte:
+            case MetadataType.Int16:
+            case MetadataType.Byte:
+            case MetadataType.UInt16:
+            case MetadataType.Char:
+                Instructions.Add(Processor.Create(OpCodes.Ldc_I4_0));
+                break;
+            case MetadataType.Int64:
+            case MetadataType.UInt64:
+                Instructions.Add(Processor.Create(OpCodes.Ldc_I8, 0L));
+                break;
+            case MetadataType.Single:
+                Instructions.Add(Processor.Create(OpCodes.Ldc_R4, 0f));
+                break;
+            case MetadataType.Double:
+                Instructions.Add(Processor.Create(OpCodes.Ldc_R8, 0d));
+                break;
+            case MetadataType.Pointer:
+            case MetadataType.FunctionPointer:
+                Instructions.Add(Processor.Create(OpCodes.Ldc_I4_0));
+                Instructions.Add(Processor.Create(OpCodes.Conv_I));
+                break;
+            default:
+                var tempVar = new VariableDefinition(type);
+                Processor.Body.Variables.Add(tempVar);
+                Instructions.Add(Processor.Create(OpCodes.Ldloca, tempVar));
+                Instructions.Add(Processor.Create(OpCodes.Initobj, type));
+                Instructions.Add(Processor.Create(OpCodes.Ldloc, tempVar));
+                break;
+        }
+
         return this;
     }
 
-    private InstanceVariableBuilder GetValue(object value)
+    private void AddConstantValue(object? value)
     {
-        var instructions = new List<Instruction>();
-        
-        switch (value)
+        var instruction = value switch
         {
-            case int i:
-                instructions.Add(Processor.Create(OpCodes.Ldc_I4, i));
-                break;
-            case long l:
-                instructions.Add(Processor.Create(OpCodes.Ldc_I8, l));
-                break;
-            case float f:
-                instructions.Add(Processor.Create(OpCodes.Ldc_R4, f));
-                break;
-            case double d:
-                instructions.Add(Processor.Create(OpCodes.Ldc_R8, d));
-                break;
-            case string s:
-                instructions.Add(Processor.Create(OpCodes.Ldstr, s));
-                break;
-            case bool b:
-                instructions.Add(Processor.Create(b ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0));
-                break;
-            case null:
-                Processor.Emit(OpCodes.Ldnull);
-                break;
-            default:
-                throw new NotSupportedException($"Type {value.GetType()} is not supported as a constant.");
-        }
-        
-        Instructions.AddRange(instructions);
-        
-        return this;
+            int i => Processor.Create(OpCodes.Ldc_I4, i),
+            long l => Processor.Create(OpCodes.Ldc_I8, l),
+            float f => Processor.Create(OpCodes.Ldc_R4, f),
+            double d => Processor.Create(OpCodes.Ldc_R8, d),
+            string s => Processor.Create(OpCodes.Ldstr, s),
+            bool b => Processor.Create(b ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0),
+            null => Processor.Create(OpCodes.Ldnull),
+            _ => throw new NotSupportedException($"Type {value.GetType()} is not supported as a constant.")
+        };
+
+        Instructions.Add(instruction);
     }
     
     public InstanceVariableBuilder GetTrue()
