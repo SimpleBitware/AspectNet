@@ -38,10 +38,8 @@ public static class AsyncAspectRunner
         }
         catch (Exception ex)
         {
-            context.Exception = ex;
-            aspect.OnException(context);
-            if (context.Exception == ex) throw;
-            if (context.Exception != null) throw context.Exception;
+            if (ShouldRethrowOriginalException(ex, aspect, context))
+                throw;
         }
         finally
         {
@@ -79,10 +77,8 @@ public static class AsyncAspectRunner
         }
         catch (Exception ex)
         {
-            context.Exception = ex;
-            aspect.OnException(context);
-            if (context.Exception == ex) throw;
-            if (context.Exception != null) throw context.Exception;
+            if (ShouldRethrowOriginalException(ex, aspect, context))
+                throw;
         }
         finally
         {
@@ -110,10 +106,8 @@ public static class AsyncAspectRunner
         }
         catch (Exception ex)
         {
-            context.Exception = ex;
-            aspect.OnException(context);
-            if (context.Exception == ex) throw;
-            if (context.Exception != null) throw context.Exception;
+            if (ShouldRethrowOriginalException(ex, aspect, context))
+                throw;
         }
         finally
         {
@@ -139,10 +133,8 @@ public static class AsyncAspectRunner
         }
         catch (Exception ex)
         {
-            context.Exception = ex;
-            aspect.OnException(context);
-            if (context.Exception == ex) throw;
-            if (context.Exception != null) throw context.Exception;
+            if (ShouldRethrowOriginalException(ex, aspect, context))
+                throw;
         }
         finally
         {
@@ -150,5 +142,16 @@ public static class AsyncAspectRunner
             result = context.ReturnValue != null ? (T)context.ReturnValue : default!;
         }
         return result;
+    }
+
+    private static bool ShouldRethrowOriginalException(Exception ex, IAspectNetAttribute aspect, AspectNetAttributeContext context)
+    {
+        context.Exception = ex;
+        aspect.OnException(context);
+        if (context.Exception == ex)
+            return true;
+        if (context.Exception != null)
+            throw context.Exception;
+        return false;
     }
 }

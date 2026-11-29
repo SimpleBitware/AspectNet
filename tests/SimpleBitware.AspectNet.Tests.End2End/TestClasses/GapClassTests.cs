@@ -12,7 +12,7 @@ public class GapClassTests
     private readonly GapClass testClass = new(10);
     
     [Test]
-    public void Should_NOT_Weave_NOT_Decorated_Inherited_Constructor()
+    public void Should_Not_Weave_Undecorated_Inherited_Constructor()
     {
         //given
         var classType = testClass.GetType();
@@ -20,15 +20,81 @@ public class GapClassTests
         var activityKey = new ActivityKey(classType, methodName);
 
         //when
-        testClass.ExcludedMethod();
         var hasActivities = ActivitiesStorage.Activities.TryGetValue(activityKey, out _);
 
         //then
         Assert.That(hasActivities, Is.False);
     }
+
+    [Test]
+    public void Should_Not_Weave_Inherited_ExcludedMethod()
+    {
+        //given
+        var classType = testClass.GetType();
+        const string methodName = nameof(testClass.ExcludedMethod);
+        var activityKey = new ActivityKey(classType, methodName);
+
+        //when
+        testClass.ExcludedMethod();
+
+        //then
+        Assert.That(
+            ActivitiesStorage.Activities.TryGetValue(activityKey, out _),
+            Is.False);
+    }
     
     [Test]
-    public async Task Should_NOT_Weave_Inherited_AsyncValueTaskMethod()
+    public void Should_Not_Weave_Undecorated_Inherited_Method()
+    {
+        //given
+        var classType = testClass.GetType();
+        const string methodName = nameof(testClass.MethodWithReturn);
+        var activityKey = new ActivityKey(classType, methodName);
+
+        //when
+        _ = testClass.MethodWithReturn();
+
+        //then
+        Assert.That(
+            ActivitiesStorage.Activities.TryGetValue(activityKey, out _),
+            Is.False);
+    }
+
+    [Test]
+    public void Should_Weave_Inherited_VoidMethod()
+    {
+        //given
+        var classType = testClass.GetType();
+        const string methodName = nameof(testClass.VoidMethod);
+        var context = new AspectNetAttributeContext
+        {
+            Instance = testClass,
+            ClassType = classType,
+            MemberName = methodName,
+            Parameters = classType.GetMethodParameters(methodName)
+        };
+        var activityKey = context.GetActivityKey();
+        ExpectedAspectAttribute[] expectedAspectAttributes =
+        [
+            new(typeof(RecordActivityAttribute), 10, context)
+        ];
+        var expectedActivities = expectedAspectAttributes.GetActivities().ToArray();
+
+        //when
+        testClass.VoidMethod();
+
+        //then
+        Assert.That(
+            ActivitiesStorage.Activities.TryGetValue(activityKey, out var activities),
+            Is.True);
+        Assert.That(activities, Is.Not.Null);
+        Assert.That(
+            activities!.ToExpectedActivities(),
+            Is.EqualTo(expectedActivities).Using<ExpectedActivity>(ActivityComparer.Instance));
+    }
+
+    [Test]
+    public async Task Should_Weave_Inherited_AsyncValueTaskMethod()
     {
         //given
         var inputParameter = default(decimal);

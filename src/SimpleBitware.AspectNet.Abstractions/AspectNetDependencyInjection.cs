@@ -21,7 +21,6 @@ public static class AspectNetDependencyInjection
     /// <returns>An instance of the requested service type.</returns>
     public static T GetRequiredService<T>() where T : class, new()
     {
-        var instance = ServiceProvider?.GetService<T>();
-        return instance ?? new T();
+        return ServiceProvider?.GetService<T>() ?? new T();
     }
 }

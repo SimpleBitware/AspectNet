@@ -1,6 +1,5 @@
 using Microsoft.Build.Framework;
 using Microsoft.Extensions.Logging;
-using MoreLinq;
 using SimpleBitware.AspectNet.Debugging;
 using SimpleBitware.AspectNet.Extensions;
 using SimpleBitware.AspectNet.Cecil.Runtime;
@@ -50,17 +49,17 @@ public class AspectNetWeaverTask : Microsoft.Build.Utilities.Task
     /// <returns>true if weaving completed successfully; false if an error occurred.</returns>
     public override bool Execute()
     {
-        Initialize();
+        logger = new TaskLogger(Log, logLevel);
 
         try
         {
-            if(string.IsNullOrWhiteSpace(AssemblyPath))
+            if (string.IsNullOrWhiteSpace(AssemblyPath))
                 throw new ArgumentNullException(nameof(AssemblyPath));
 
             if (!File.Exists(AssemblyPath))
                 throw new FileNotFoundException($"File not found: {AssemblyPath}", AssemblyPath);
-            
-            logger?.LogInformation("Starting to weave assembly {0}", AssemblyPath);
+
+            logger.LogInformation("Starting to weave assembly {0}", AssemblyPath);
 
             var targetAssemblyDirectory = FileHelper.GetTargetAssemblyDirectory(AssemblyPath);
             var taskDllDirectory = Path.GetDirectoryName(GetType().Assembly.Location) ?? throw new DirectoryNotFoundException($"{GetType().Name} location not found.");
@@ -68,25 +67,20 @@ public class AspectNetWeaverTask : Microsoft.Build.Utilities.Task
             var pdbFilePath = FileHelper.GetPdbFilePath(AssemblyPath);
             var references = GetReferences();
             var generateDebugFiles = logLevel == Microsoft.Extensions.Logging.LogLevel.Trace;
-            
-            logger?.LogDebug("Searching dlls in {0} folders", string.Join(",", dllSearchDirectories));
-            var result = cecilWeaver.ProcessAssembly([taskDllDirectory, targetAssemblyDirectory], references, AssemblyPath, pdbFilePath, generateDebugFiles);
 
-            logger?.Log(result);
-            logger?.LogInformation("Weaving completed.");
+            logger.LogDebug("Searching dlls in {0} folders", string.Join(",", dllSearchDirectories));
+            var result = cecilWeaver.ProcessAssembly(dllSearchDirectories, references, AssemblyPath, pdbFilePath, generateDebugFiles);
+
+            logger.Log(result);
+            logger.LogInformation("Weaving completed.");
             return true;
         }
         catch (Exception ex)
         {
-            logger?.LogErrorFromException(ex);
-            logger?.LogError("An error occurred while weaving assembly {0}", AssemblyPath);
+            logger.LogErrorFromException(ex);
+            logger.LogError("An error occurred while weaving assembly {0}", AssemblyPath);
             return false;
         }
-    }
-
-    private void Initialize()
-    {
-        logger = new TaskLogger(Log, logLevel);
     }
 
     private string[] GetReferences()
@@ -98,8 +92,8 @@ public class AspectNetWeaverTask : Microsoft.Build.Utilities.Task
             .ToArray();
 
         logger?.LogInformation("Using {0} external assemblies.", references.Length);
-        references
-            .ForEach(x => logger?.LogDebug("External assembly: {0}", x));
+        foreach (var reference in references)
+            logger?.LogDebug("External assembly: {0}", reference);
 
         return references;
     }

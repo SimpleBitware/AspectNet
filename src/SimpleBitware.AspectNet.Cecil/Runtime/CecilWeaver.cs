@@ -1,7 +1,5 @@
-using System.Reflection;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
-using MoreLinq;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Cecil.Debugging;
 using SimpleBitware.AspectNet.Cecil.Extensions;
@@ -92,34 +90,38 @@ public class CecilWeaver
         TypeReference processedByAspectNetAttributeTypeReference,
         MethodReference processedByAspectNetAttributeDefaultConstructorMethodReference)
     {
-        moduleTypes.ForEach(type =>
+        foreach (var type in moduleTypes)
         {
             var classAspects = type.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttributeTypeDefinition);
-            if (classAspects.Any())
+            if (classAspects.Length > 0)
             {
                 var memberToMaterialize = type.GetInheritedMembersToBridge(aspectNetExcludeAttributeTypeReference);
                 type.MaterializeInheritedBridges(memberToMaterialize);
             }
 
-            type
-                .GetMethodsDecoratedWithAspectNetDerivedAttributes(
-                    classAspects,
-                    baseAspectNetAttributeTypeDefinition,
-                    [aspectNetExcludeAttributeTypeReference, processedByAspectNetAttributeTypeReference]
-                )
-                .ForEach(method => method
+            var decoratedMethods = type.GetMethodsDecoratedWithAspectNetDerivedAttributes(
+                classAspects,
+                baseAspectNetAttributeTypeDefinition,
+                [aspectNetExcludeAttributeTypeReference, processedByAspectNetAttributeTypeReference]);
+
+            foreach (var method in decoratedMethods)
+            {
+                method
                     .WeaveMethod()
                     .OptimizeMacros()
-                    .ApplyMarkerAttribute(processedByAspectNetAttributeDefaultConstructorMethodReference)
-                );
-            classAspects.ForEach(attr => { type.CustomAttributes.Remove(attr); });
-        });
+                    .ApplyMarkerAttribute(processedByAspectNetAttributeDefaultConstructorMethodReference);
+            }
+
+            foreach (var attr in classAspects)
+                type.CustomAttributes.Remove(attr);
+        }
     }
     
     private static ReaderParameters GetReaderParameters(string[] dllSearchDirectories, string[] references, string? pdbFilePath)
     {
         var resolver = new DefaultAssemblyResolver();
-        dllSearchDirectories.ForEach(resolver.AddSearchDirectory);
+        foreach (var directory in dllSearchDirectories)
+            resolver.AddSearchDirectory(directory);
 
         foreach (var reference in references)
         {

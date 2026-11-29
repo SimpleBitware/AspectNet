@@ -1,6 +1,5 @@
 using Mono.Cecil;
 using Mono.Cecil.Cil;
-using MoreLinq;
 using SimpleBitware.AspectNet.Cecil.Extensions;
 using SimpleBitware.AspectNet.Cecil.Runtime;
 
@@ -34,12 +33,12 @@ public abstract class InstructionSetBlockBuilderBase<TBuilder>(MethodDefinition 
     public TBuilder ForEachAsOnion<T>(IEnumerable<T> items, InstructionSet initialInstructionSet, Func<InstructionsSetBlockBuilder, T, InstructionSet, InstructionSet> function)
     {
         var currentInstructionSet = initialInstructionSet;
-        items
-            .ForEach(x =>
-            {
-                var blockBuilder = new InstructionsSetBlockBuilder(Method, Processor, ModuleCache);
-                currentInstructionSet = function(blockBuilder, x, currentInstructionSet);
-            });
+        foreach (var item in items)
+        {
+            var blockBuilder = new InstructionsSetBlockBuilder(Method, Processor, ModuleCache);
+            currentInstructionSet = function(blockBuilder, item, currentInstructionSet);
+        }
+
         Instructions.AddRange(currentInstructionSet.Instructions);
         return (TBuilder)this;
     }

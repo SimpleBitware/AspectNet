@@ -1,7 +1,5 @@
-using System.Reflection;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
-using SimpleBitware.AspectNet.Cecil.Extensions;
 using SimpleBitware.AspectNet.Cecil.Runtime;
 
 namespace SimpleBitware.AspectNet.Cecil.Builders;
@@ -33,12 +31,9 @@ public class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor pr
     {
         if (instanceVariableDefinition is not null && methodReference is not null)
         {
-            var parameterInstructions = parameters
-                .Select(p => Processor.Create(OpCodes.Ldloc, p))
-                .ToArray();
-            
             Instructions.Add(Processor.Create(OpCodes.Ldloc, instanceVariableDefinition));
-            Instructions.AddRange(parameterInstructions);
+            foreach (var parameter in parameters)
+                Instructions.Add(Processor.Create(OpCodes.Ldloc, parameter));
             Instructions.Add(Processor.Create(OpCodes.Callvirt, methodReference));
         }
         
@@ -60,11 +55,8 @@ public class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor pr
     {
         if (methodReference is not null)
         {
-            var parameterInstructions = parameters
-                .Select(p => Processor.Create(OpCodes.Ldloc, p))
-                .ToArray();
-            
-            Instructions.AddRange(parameterInstructions);
+            foreach (var parameter in parameters)
+                Instructions.Add(Processor.Create(OpCodes.Ldloc, parameter));
             Instructions.Add(Processor.Create(OpCodes.Call, methodReference));
         }
         
@@ -137,17 +129,6 @@ public class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor pr
         return this;
     }
 
-    public InstructionsSetBlockBuilder Execute(MethodInfo? methodInfo, TypeReference returnType)
-    {
-        if (methodInfo is null) return this;
-
-        var methodReference = ModuleCache.ImportReference(methodInfo)?.MakeGeneric(returnType);
-        if (methodReference is not null)
-            ExecuteStaticMethod(methodReference);
-
-        return this;
-    }
-
     /// <summary>
     /// Generates IL to rethrow an exception when a condition is equal to a specific value.
     /// </summary>
@@ -193,7 +174,7 @@ public class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor pr
 
     public InstructionsSetBlockBuilder GoToWhenFalse(VariableDefinition condition, Instruction targetInstruction)
     {
-        this.AddInstructions([
+        AddInstructions([
             Processor.Create(OpCodes.Ldloc, condition),
             Processor.Create(OpCodes.Brfalse_S, targetInstruction)
         ]);

@@ -1,7 +1,5 @@
 using Mono.Cecil;
 using Mono.Cecil.Cil;
-using MoreLinq;
-using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Abstractions.Runtime;
 using SimpleBitware.AspectNet.Cecil.Builders;
 using SimpleBitware.AspectNet.Cecil.Runtime;
@@ -37,29 +35,19 @@ public static class InstructionSetBlockBuilderBaseExtensions
                 m.Parameters.Any(p => isValueTask ? p.ParameterType.IsValueTaskType() : p.ParameterType.IsTaskType())
             );
 
-        MethodReference importedMethod;
+        var importedMethod = moduleCache.Module.ImportReference(runAsyncRunnerMethodDefinition);
         if (isGeneric && returnTypeReference is GenericInstanceType genericVt)
         {
             // Extract the T from Task<T> or ValueTask<T>
-            var T = genericVt.GenericArguments[0];
-            var methodRef = moduleCache.Module.ImportReference(runAsyncRunnerMethodDefinition);
-            var closedMethod = new GenericInstanceMethod(methodRef);
-
-            // Ensure T is imported into the current module to avoid verification errors
-            closedMethod.GenericArguments.Add(moduleCache.ImportReference(T));
+            var closedMethod = new GenericInstanceMethod(importedMethod);
+            closedMethod.GenericArguments.Add(moduleCache.ImportReference(genericVt.GenericArguments[0]));
             importedMethod = closedMethod;
-        }
-        else
-        {
-            importedMethod = moduleCache.Module.ImportReference(runAsyncRunnerMethodDefinition);
         }
 
         var successLandingInstruction = builder.CreateEmptyInstruction();
         var oldReturnInstruction = currentInstructionSet.Instructions.LastOrDefault(x => x.OpCode.Code == Code.Ret);
 
-        var sanitizedInnerInstructions = currentInstructionSet.Instructions
-            .SkipLastWhile(x => x.OpCode.Code == Code.Ret)
-            .ToList()
+        var sanitizedInnerInstructions = TrimTrailingRet(currentInstructionSet.Instructions)
             .ApplyPeepholeOptimization();
 
         if (oldReturnInstruction != null)
@@ -102,6 +90,7 @@ public static class InstructionSetBlockBuilderBaseExtensions
         this InstructionsSetBlockBuilder blockBuilder,
         VariableDefinition? returnValueVariableDefinition,
         VariableDefinition contextVariableDefinition,
+        AspectContextReferences contextReferences,
         VariableDefinition aspectVariableDefinition,
         AspectReferences aspectReferences,
         bool isInnermost,
@@ -109,9 +98,7 @@ public static class InstructionSetBlockBuilderBaseExtensions
     {
         var successLandingInstruction = blockBuilder.CreateEmptyInstruction();
         var oldReturnInstruction = currentInstructionSet.Instructions.LastOrDefault(x => x.OpCode.Code == Code.Ret);
-        var sanitizedInnerInstructions = currentInstructionSet.Instructions
-            .SkipLastWhile(x => x.OpCode == OpCodes.Ret)
-            .ToList();
+        var sanitizedInnerInstructions = TrimTrailingRet(currentInstructionSet.Instructions);
 
         if (oldReturnInstruction != null)
             RedirectLogicalBranches(sanitizedInnerInstructions, oldReturnInstruction, successLandingInstruction);
@@ -134,7 +121,7 @@ public static class InstructionSetBlockBuilderBaseExtensions
                         assignReturnValueToContextBlockBuilder
                             .SetObjectProperty(
                                 contextVariableDefinition,
-                                typeof(AspectNetAttributeContext).GetProperty(nameof(AspectNetAttributeContext.ReturnValue)),
+                                contextReferences.ReturnValueSetMethod,
                                 returnValueVariableDefinition)
                             .Build()
                     )
@@ -156,6 +143,19 @@ public static class InstructionSetBlockBuilderBaseExtensions
             .ExecuteInstanceMethod(aspectVariableDefinition, aspectReferences.OnExit, contextVariableDefinition)
             .If(returnValueVariableDefinition != null, ifBuilder =>
                 ifBuilder.SetPropertyOrDefault(returnValueVariableDefinition, contextVariableDefinition, contextReferences.ReturnValueGetMethod, returnTypeReference));
+    }
+
+    private static List<Instruction> TrimTrailingRet(Instruction[] instructions)
+    {
+        var length = instructions.Length;
+        while (length > 0 && instructions[length - 1].OpCode.Code == Code.Ret)
+            length--;
+
+        var result = new List<Instruction>(length);
+        for (var i = 0; i < length; i++)
+            result.Add(instructions[i]);
+
+        return result;
     }
 
     private static void RedirectLogicalBranches(IEnumerable<Instruction> instructions, Instruction oldTarget, Instruction newTarget)

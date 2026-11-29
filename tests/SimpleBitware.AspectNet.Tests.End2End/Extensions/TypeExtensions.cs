@@ -10,38 +10,29 @@ public static class TypeExtensions
     {
         var method = type.GetMethod(methodName, Flags);
         if (method is not null)
-        {
-            return method.GetParameters()
-                .Select(x=>x.Name)
-                .Where(x => x is not null)
-                .ToDictionary(x => x!, object? (_) => null);
-        }
+            return ToParameterDictionary(method);
 
         var constructor = type.GetConstructor(Flags, []);
         if (constructor is not null)
-        {
-            return constructor.GetParameters()
-                .Select(x=>x.Name)
-                .Where(x => x is not null)
-                .ToDictionary(x => x!, object? (_) => null);
-        }
+            return ToParameterDictionary(constructor);
 
         var propertyMethod = type.GetProperty(methodName, Flags);
         if (propertyMethod is not null)
         {
-            var getter = propertyMethod.GetGetMethod(true);
-            var setter = propertyMethod.GetSetMethod(true);
+            if (propertyMethod.GetGetMethod(true) is not null)
+                return [];
 
-            if (getter is not null)
-                return new Dictionary<string, object?>();
-            
-            if(setter is not null)
-                return setter.GetParameters()
-                    .Select(x=>x.Name)
-                    .Where(x => x is not null)
-                    .ToDictionary(x => x!, object? (_) => null);
+            var setter = propertyMethod.GetSetMethod(true);
+            if (setter is not null)
+                return ToParameterDictionary(setter);
         }
         
-        return new Dictionary<string, object?>();
+        return [];
     }
+
+    private static Dictionary<string, object?> ToParameterDictionary(MethodBase method) =>
+        method.GetParameters()
+            .Select(x => x.Name)
+            .Where(x => x is not null)
+            .ToDictionary(x => x!, object? (_) => null);
 }

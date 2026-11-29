@@ -66,7 +66,7 @@ public static class TypeDefinitionExtensions
             .Select(group => new KeyValuePair<MethodDefinition, CustomAttribute[]>(
                 group.Key,
                 group.SelectMany(x => x.Value)
-                    .Distinct(new AttributeInstanceComparer())
+                    .Distinct(AttributeInstanceComparer.Instance)
                     .ToArray()
             ))
             .Where(kvp => kvp.Value.Length > 0)
@@ -205,7 +205,7 @@ public static class TypeDefinitionExtensions
         }
 
         // 5. Build Base Call Reference
-        var baseMethodRef = new MethodReference(baseMethod.Name, SubstituteType(CloneUnmapped(baseMethod.ReturnType, module), substitutions, module), baseType)
+        var baseMethodRef = new MethodReference(baseMethod.Name, SubstituteType(baseMethod.ReturnType, substitutions, module), baseType)
         {
             HasThis = baseMethod.HasThis,
             ExplicitThis = baseMethod.ExplicitThis,
@@ -213,7 +213,7 @@ public static class TypeDefinitionExtensions
         };
 
         foreach (var p in baseMethod.Parameters)
-            baseMethodRef.Parameters.Add(new ParameterDefinition(p.Name, p.Attributes, SubstituteType(CloneUnmapped(p.ParameterType, module), substitutions, module)));
+            baseMethodRef.Parameters.Add(new ParameterDefinition(p.Name, p.Attributes, SubstituteType(p.ParameterType, substitutions, module)));
 
         // 6. Generate IL
         var proc = bridge.Body.GetILProcessor();
@@ -276,24 +276,6 @@ public static class TypeDefinitionExtensions
         }
 
         return module.Cache().ImportReference(type);
-    }
-
-    private static TypeReference CloneUnmapped(TypeReference type, ModuleDefinition module)
-    {
-        if (type.IsGenericParameter) return type;
-
-        if (type.IsArray) return new ArrayType(CloneUnmapped(type.GetElementType(), module), ((ArrayType)type).Rank);
-        if (type.IsByReference) return new ByReferenceType(CloneUnmapped(type.GetElementType(), module));
-
-        if (!type.IsGenericInstance) 
-            return module.Cache().ImportReference(type);
-        
-        var git = (GenericInstanceType)type;
-        var newGit = new GenericInstanceType(module.Cache().ImportReference(git.ElementType));
-        foreach (var arg in git.GenericArguments)
-            newGit.GenericArguments.Add(CloneUnmapped(arg, module));
-        return newGit;
-
     }
 
     private static Dictionary<GenericParameter, TypeReference> GetGenericSubstitutions(TypeDefinition targetType, TypeDefinition declaringType, ModuleDefinition module)
@@ -428,31 +410,26 @@ public static class TypeDefinitionExtensions
         TypeDefinition baseAspectNetAttribute,
         TypeReference[] excludeFromWeavingAttributes)
     {
-        return properties
-            .Where(p => !p.CustomAttributes.ContainsFilterAttributes(excludeFromWeavingAttributes))
-            .SelectMany(p =>
+        foreach (var property in properties)
+        {
+            if (property.CustomAttributes.ContainsFilterAttributes(excludeFromWeavingAttributes))
+                continue;
+
+            var propertyAspects = property.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttribute);
+            foreach (var accessor in new[] { property.GetMethod, property.SetMethod })
             {
-                var propertyAspects = p.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttribute);
+                if (accessor is null || accessor.CustomAttributes.ContainsFilterAttributes(excludeFromWeavingAttributes))
+                    continue;
 
-                var accessors = new List<MethodDefinition>();
-                if (p.GetMethod != null) accessors.Add(p.GetMethod);
-                if (p.SetMethod != null) accessors.Add(p.SetMethod);
+                var methodAspects = accessor.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttribute);
+                var merged = methodAspects
+                    .Concat(propertyAspects)
+                    .Concat(classAspects)
+                    .ToArray();
 
-                return accessors.Select(method =>
-                {
-                    if (method.CustomAttributes.ContainsFilterAttributes(excludeFromWeavingAttributes))
-                        return new KeyValuePair<MethodDefinition, CustomAttribute[]>(method, []);
-
-                    var methodAspects = method.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttribute);
-
-                    var merged = methodAspects
-                        .Concat(propertyAspects)
-                        .Concat(classAspects)
-                        .ToArray();
-
-                    return new KeyValuePair<MethodDefinition, CustomAttribute[]>(method, merged);
-                });
-            })
-            .Where(kvp => kvp.Value.Length > 0);
+                if (merged.Length > 0)
+                    yield return new KeyValuePair<MethodDefinition, CustomAttribute[]>(accessor, merged);
+            }
+        }
     }
 }

@@ -107,7 +107,7 @@ public class ModuleCache(ModuleDefinition module)
 
         return importedMethodReference ?? throw new ArgumentException($"MethodReference not found for {method.Name} in class {method.DeclaringType?.FullName ?? "unknown"}");
     }
-    
+
     /// <summary>
     /// Imports a method definition into the target module.
     /// </summary>
@@ -116,25 +116,13 @@ public class ModuleCache(ModuleDefinition module)
     public MethodReference ImportReference(MethodDefinition methodDefinition)
     {
         var key = methodDefinition.FullName;
-        if(methodReferences.TryGetValue(key, out var cachedMethodReference))
+        if (methodReferences.TryGetValue(key, out var cachedMethodReference))
             return cachedMethodReference;
-        
+
         var methodReference = Module.ImportReference(methodDefinition);
         methodReferences.TryAdd(key, methodReference);
-        
-        return methodReference;
-    }
 
-    /// <summary>
-    /// Imports a method reference from a type definition by name and parameter count.
-    /// </summary>
-    /// <param name="typeReference">The type reference containing the method.</param>
-    /// <param name="name">The name of the method.</param>
-    /// <param name="paramCount">The number of parameters the method should have.</param>
-    /// <returns>The imported method reference.</returns>
-    public MethodReference ImportReference(TypeReference typeReference, string name, int paramCount)
-    {
-        return ImportReference(Resolve(typeReference), name, paramCount);
+        return methodReference;
     }
     
     /// <summary>
