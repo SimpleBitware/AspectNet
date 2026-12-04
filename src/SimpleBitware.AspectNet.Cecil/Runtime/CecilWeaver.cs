@@ -91,29 +91,52 @@ public class CecilWeaver
         MethodReference processedByAspectNetAttributeDefaultConstructorMethodReference)
     {
         foreach (var type in moduleTypes)
-        {
-            var classAspects = type.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttributeTypeDefinition);
-            if (classAspects.Length > 0)
-            {
-                var memberToMaterialize = type.GetInheritedMembersToBridge(aspectNetExcludeAttributeTypeReference);
-                type.MaterializeInheritedBridges(memberToMaterialize);
-            }
-
-            var decoratedMethods = type.GetMethodsDecoratedWithAspectNetDerivedAttributes(
-                classAspects,
+            WeaveType(
+                type,
                 baseAspectNetAttributeTypeDefinition,
-                [aspectNetExcludeAttributeTypeReference, processedByAspectNetAttributeTypeReference]);
+                aspectNetExcludeAttributeTypeReference,
+                processedByAspectNetAttributeTypeReference,
+                processedByAspectNetAttributeDefaultConstructorMethodReference);
+    }
 
-            foreach (var method in decoratedMethods)
-            {
-                method
-                    .WeaveMethod()
-                    .OptimizeMacros()
-                    .ApplyMarkerAttribute(processedByAspectNetAttributeDefaultConstructorMethodReference);
-            }
+    private static void WeaveType(
+        TypeDefinition type,
+        TypeDefinition baseAspectNetAttributeTypeDefinition,
+        TypeReference aspectNetExcludeAttributeTypeReference,
+        TypeReference processedByAspectNetAttributeTypeReference,
+        MethodReference processedByAspectNetAttributeDefaultConstructorMethodReference)
+    {
+        var classAspects = type.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttributeTypeDefinition);
+        if (classAspects.Length > 0)
+            MaterializeInheritedBridges(type, aspectNetExcludeAttributeTypeReference);
 
-            foreach (var attr in classAspects)
-                type.CustomAttributes.Remove(attr);
+        var decoratedMethods = type.GetMethodsDecoratedWithAspectNetDerivedAttributes(
+            classAspects,
+            baseAspectNetAttributeTypeDefinition,
+            [aspectNetExcludeAttributeTypeReference, processedByAspectNetAttributeTypeReference]);
+
+        WeaveMethods(decoratedMethods, processedByAspectNetAttributeDefaultConstructorMethodReference);
+
+        foreach (var aspect in classAspects)
+            type.CustomAttributes.Remove(aspect);
+    }
+
+    private static void MaterializeInheritedBridges(TypeDefinition type, TypeReference aspectNetExcludeAttributeTypeReference)
+    {
+        var membersToMaterialize = type.GetInheritedMembersToBridge(aspectNetExcludeAttributeTypeReference);
+        type.MaterializeInheritedBridges(membersToMaterialize);
+    }
+
+    private static void WeaveMethods(
+        IEnumerable<KeyValuePair<MethodDefinition, CustomAttribute[]>> decoratedMethods,
+        MethodReference processedByAspectNetAttributeDefaultConstructorMethodReference)
+    {
+        foreach (var decoratedMethod in decoratedMethods)
+        {
+            decoratedMethod
+                .WeaveMethod()
+                .OptimizeMacros()
+                .ApplyMarkerAttribute(processedByAspectNetAttributeDefaultConstructorMethodReference);
         }
     }
     
