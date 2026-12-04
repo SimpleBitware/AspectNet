@@ -6,7 +6,7 @@ This is a library which provide a build task and an IL weaver to enable Aspect O
 
 ## Technology Stack
 
-It uses C# and Cecil for weaving
+It uses C# and Cecil for IL weaving
 
 ## Repository Structure
 
