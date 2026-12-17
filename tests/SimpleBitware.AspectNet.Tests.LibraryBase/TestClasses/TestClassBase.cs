@@ -65,6 +65,20 @@ public class TestClassBase<T> : ITestClass<T>
         return default(T);
     }
 
+    [RecordActivity(SkipExecution = true)]
+    public virtual int SkippedMethod()
+    {
+        Console.WriteLine("SkippedMethod called");
+        return 100;
+    }
+
+    [RecordActivity(SkipExecution = true)]
+    public virtual async Task<int> SkippedAsyncMethod()
+    {
+        Console.WriteLine("SkippedAsyncMethod called");
+        return await Task.FromResult(50);
+    }
+
     [RecordActivity(Priority = 5)]
     public virtual T MethodWithReturnAndOneParameter(T? parameter)
     {

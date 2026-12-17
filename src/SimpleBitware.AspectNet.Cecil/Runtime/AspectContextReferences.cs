@@ -56,4 +56,9 @@ public class AspectContextReferences(ModuleCache moduleCache)
     /// Gets the method reference for the ReturnValue property setter.
     /// </summary>
     public MethodReference ReturnValueSetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.ReturnValue)).SetMethod!);
+
+    /// <summary>
+    /// Gets the method reference for the SkipMethodExecution property getter.
+    /// </summary>
+    public MethodReference SkipMethodExecutionGetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.SkipMethodExecution)).GetMethod!);
 }

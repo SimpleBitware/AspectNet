@@ -41,6 +41,12 @@ public sealed class AspectNetAttributeContext
     public object? ReturnValue { get; set; }
     
     /// <summary>
+    /// Gets or sets a value indicating whether to skip executing the decorated method.
+    /// <paramref name="ReturnValue"/> value or method's default return type value is returned when this property is set to true.
+    /// </summary>
+    public bool SkipMethodExecution { get; set; }
+    
+    /// <summary>
     /// Gets or sets arbitrary data that can be shared between aspect lifecycle method calls for the same execution.
     /// Useful for passing state between OnEntry, OnSuccess/OnException, and OnExit calls.
     /// </summary>

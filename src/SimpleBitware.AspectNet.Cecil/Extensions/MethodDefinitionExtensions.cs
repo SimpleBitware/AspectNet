@@ -151,6 +151,7 @@ public static class MethodDefinitionExtensions
                                             moduleCache,
                                             returnValueVariableDefinition,
                                             contextVariableDefinition,
+                                            contextReferences,
                                             aspectVariableDefinition,
                                             returnTypeReference,
                                             isInnermost,
