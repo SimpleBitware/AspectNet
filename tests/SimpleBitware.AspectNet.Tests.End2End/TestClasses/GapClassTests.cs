@@ -94,6 +94,48 @@ public class GapClassTests
     }
 
     [Test]
+    public void Should_Skip_Method_Execution_When_Requested_By_OnEntry()
+    {
+        //given
+        var classType = testClass.GetType();
+        const string methodName = nameof(testClass.SkippedMethod);
+        var activityKey = new ActivityKey(classType, methodName);
+
+        //when
+        var result = testClass.SkippedMethod();
+
+        //then
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Zero);
+            Assert.That(ActivitiesStorage.Activities.TryGetValue(activityKey, out var activities), Is.True);
+            Assert.That(activities!.Select(activity => activity.AspectMethodName),
+                Is.EqualTo([nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnSuccess), nameof(IAspectNetAttribute.OnExit)]));
+        }
+    }
+
+    [Test]
+    public async Task Should_Skip_Async_Method_Execution_When_Requested_By_OnEntry()
+    {
+        //given
+        var classType = testClass.GetType();
+        const string methodName = nameof(testClass.SkippedAsyncMethod);
+        var activityKey = new ActivityKey(classType, methodName);
+
+        //when
+        var result = await testClass.SkippedAsyncMethod();
+
+        //then
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Zero);
+            Assert.That(ActivitiesStorage.Activities.TryGetValue(activityKey, out var activities), Is.True);
+            Assert.That(activities!.Select(activity => activity.AspectMethodName),
+                Is.EqualTo([nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnSuccess), nameof(IAspectNetAttribute.OnExit)]));
+        }
+    }
+
+    [Test]
     public async Task Should_Weave_Inherited_AsyncValueTaskMethod()
     {
         //given

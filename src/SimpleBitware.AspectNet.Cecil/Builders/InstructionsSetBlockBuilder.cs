@@ -181,4 +181,18 @@ public class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor pr
 
         return this;
     }
+
+    public InstructionsSetBlockBuilder GoToWhenTrue(
+        VariableDefinition instance,
+        MethodReference conditionGetter,
+        Instruction targetInstruction)
+    {
+        AddInstructions([
+            Processor.Create(OpCodes.Ldloc, instance),
+            Processor.Create(OpCodes.Callvirt, conditionGetter),
+            Processor.Create(OpCodes.Brtrue, targetInstruction)
+        ]);
+
+        return this;
+    }
 }

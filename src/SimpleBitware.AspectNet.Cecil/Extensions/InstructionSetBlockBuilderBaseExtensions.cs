@@ -13,6 +13,7 @@ public static class InstructionSetBlockBuilderBaseExtensions
         ModuleCache moduleCache,
         VariableDefinition? returnValueVariableDefinition,
         VariableDefinition contextVariableDefinition,
+        AspectContextReferences contextReferences,
         VariableDefinition aspectVariableDefinition,
         TypeReference returnTypeReference,
         bool isInnermost,
@@ -45,6 +46,7 @@ public static class InstructionSetBlockBuilderBaseExtensions
         }
 
         var successLandingInstruction = builder.CreateEmptyInstruction();
+        var skipMethodExecutionLandingInstruction = builder.CreateEmptyInstruction();
         var oldReturnInstruction = currentInstructionSet.Instructions.LastOrDefault(x => x.OpCode.Code == Code.Ret);
 
         var sanitizedInnerInstructions = TrimTrailingRet(currentInstructionSet.Instructions)
@@ -54,6 +56,7 @@ public static class InstructionSetBlockBuilderBaseExtensions
             RedirectLogicalBranches(sanitizedInnerInstructions, oldReturnInstruction, successLandingInstruction);
 
         return builder
+            .GoToWhenTrue(contextVariableDefinition, contextReferences.SkipMethodExecutionGetMethod, skipMethodExecutionLandingInstruction)
             .AddInstructions(sanitizedInnerInstructions)
             .AddInstructions([successLandingInstruction]) // The "Gate"
             .If(isInnermost,
@@ -65,11 +68,11 @@ public static class InstructionSetBlockBuilderBaseExtensions
                     )
                     .Build()
             )
+            .AddInstructions([skipMethodExecutionLandingInstruction])
             .ExecuteStaticMethod(importedMethod, returnValueVariableDefinition, aspectVariableDefinition, contextVariableDefinition)
             .SetVariable(variableBuilder => variableBuilder
                 .AssignResultToVariable(returnValueVariableDefinition)
-                .Build()
-            );
+                .Build());
     }
     
     public static InstructionsSetBlockBuilder AddFinallyBlockForAsyncMethods(
@@ -97,6 +100,7 @@ public static class InstructionSetBlockBuilderBaseExtensions
         InstructionSet currentInstructionSet)
     {
         var successLandingInstruction = blockBuilder.CreateEmptyInstruction();
+        var skipMethodExecutionLandingInstruction = blockBuilder.CreateEmptyInstruction();
         var oldReturnInstruction = currentInstructionSet.Instructions.LastOrDefault(x => x.OpCode.Code == Code.Ret);
         var sanitizedInnerInstructions = TrimTrailingRet(currentInstructionSet.Instructions);
 
@@ -104,6 +108,7 @@ public static class InstructionSetBlockBuilderBaseExtensions
             RedirectLogicalBranches(sanitizedInnerInstructions, oldReturnInstruction, successLandingInstruction);
 
         return blockBuilder
+            .GoToWhenTrue(contextVariableDefinition, contextReferences.SkipMethodExecutionGetMethod, skipMethodExecutionLandingInstruction)
             .AddInstructions(sanitizedInnerInstructions)
             .AddInstructions([successLandingInstruction])
             .If(returnValueVariableDefinition != null,
@@ -127,6 +132,7 @@ public static class InstructionSetBlockBuilderBaseExtensions
                     )
                     .Build()
             )
+            .AddInstructions([skipMethodExecutionLandingInstruction])
             .ExecuteInstanceMethod(aspectVariableDefinition, aspectReferences.OnSuccess, contextVariableDefinition);
     }
 
