@@ -127,6 +127,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
 
     steps:
       - uses: actions/download-artifact@v8
@@ -139,10 +140,16 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USERNAME }}
+
       - name: Push to NuGet
         run: |
           cd ${{ env.NuGetDirectory }}
           dotnet nuget push "*.nupkg" \
-            --api-key "${{ secrets.NUGET_API_KEY }}" \
+            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --source ${{ vars.NUGET_REPO_URL }} \
             --skip-duplicate
