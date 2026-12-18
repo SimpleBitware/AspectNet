@@ -42,7 +42,8 @@ public sealed class AspectNetAttributeContext
     
     /// <summary>
     /// Gets or sets a value indicating whether to skip executing the decorated method.
-    /// <paramref name="ReturnValue"/> value or method's default return type value is returned when this property is set to true.
+    /// This property has effect only when set within <see cref="AbstractAspectNetAttribute.OnEntry"/>.
+    /// <see cref="ReturnValue"/> value or method's default return type value is returned when this property is set to true.
     /// </summary>
     public bool SkipMethodExecution { get; set; }
     
