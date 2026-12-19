@@ -2,6 +2,7 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Tests.End2End.Extensions;
 using SimpleBitware.AspectNet.Tests.End2End.Helpers;
 using SimpleBitware.AspectNet.Tests.Library.TestClasses;
+using SimpleBitware.AspectNet.Tests.LibraryBase;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Extensions;
 
@@ -112,6 +113,7 @@ public class GapClassTests
             Assert.That(ActivitiesStorage.Activities.TryGetValue(activityKey, out var activities), Is.True);
             Assert.That(activities!.Select(activity => activity.AspectMethodName),
                 Is.EqualTo([nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnSuccess), nameof(IAspectNetAttribute.OnExit)]));
+            Assert.That(activities!.All(activity => activity.Context.ReturnType == typeof(int)), Is.True);
         }
     }
 
@@ -133,6 +135,7 @@ public class GapClassTests
             Assert.That(ActivitiesStorage.Activities.TryGetValue(activityKey, out var activities), Is.True);
             Assert.That(activities!.Select(activity => activity.AspectMethodName),
                 Is.EqualTo([nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnSuccess), nameof(IAspectNetAttribute.OnExit)]));
+            Assert.That(activities!.All(activity => activity.Context.ReturnType == typeof(Task<int>)), Is.True);
         }
     }
 

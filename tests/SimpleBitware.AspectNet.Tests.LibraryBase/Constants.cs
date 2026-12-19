@@ -1,6 +1,6 @@
-namespace SimpleBitware.AspectNet.Tests.End2End;
+namespace SimpleBitware.AspectNet.Tests.LibraryBase;
 
-internal static class Constants
+public static class Constants
 {
     public const string InstanceConstructorMethodName = ".ctor";
     public const string StaticConstructorMethodName = ".cctor";

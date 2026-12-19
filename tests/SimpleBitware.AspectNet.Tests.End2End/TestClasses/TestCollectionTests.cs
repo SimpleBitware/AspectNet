@@ -3,6 +3,7 @@ using SimpleBitware.AspectNet.Tests.End2End.Extensions;
 using SimpleBitware.AspectNet.Tests.End2End.Helpers;
 using SimpleBitware.AspectNet.Tests.Library.Attributes;
 using SimpleBitware.AspectNet.Tests.Library.TestClasses;
+using SimpleBitware.AspectNet.Tests.LibraryBase;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Extensions;
 
