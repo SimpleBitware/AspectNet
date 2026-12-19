@@ -22,29 +22,41 @@ public static class AsyncAspectRunner
     /// If the task is null, only OnSuccess and OnExit aspect methods are called.
     /// Otherwise, the task is awaited and aspect lifecycle methods are applied.
     /// </remarks>
-    public static async Task RunAsync(Task? task, IAspectNetAttribute aspect, AspectNetAttributeContext context)
+    public static Task RunAsync(Task? task, IAspectNetAttribute aspect, AspectNetAttributeContext context)
     {
-        if (task == null) 
+        if (task is null)
         {
             aspect.OnSuccess(context);
             aspect.OnExit(context);
-            return;
+            return Task.CompletedTask;
         }
-        
-        try
-        {
-            await task;
-            aspect.OnSuccess(context);
-        }
-        catch (Exception ex)
-        {
-            if (ShouldRethrowOriginalException(ex, aspect, context))
-                throw;
-        }
-        finally
-        {
-            aspect.OnExit(context);
-        }
+
+        return task.ContinueWith(t =>
+            {
+                if (t.IsFaulted && t.Exception is not null)
+                {
+                    // ContinueWith wraps exceptions in AggregateException
+                    var ex = t.Exception.InnerExceptions.Count == 1
+                        ? t.Exception.InnerExceptions[0]
+                        : t.Exception;
+
+                    if (ShouldRethrowOriginalException(ex, aspect, context))
+                        return Task.FromException(ex); // Preserves original exception & stack trace
+                }
+                else if (t.IsCanceled)
+                    return Task.FromCanceled(t.IsCanceled ? new CancellationToken(true) : CancellationToken.None);
+                else
+                    aspect.OnSuccess(context);
+                
+                return Task.CompletedTask;
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default)
+            .Unwrap()
+            .ContinueWith(t =>
+            {
+                aspect.OnExit(context);
+                return t; // Propagates the exact faulted/canceled/completed state
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default)
+            .Unwrap();
     }
 
     /// <summary>
@@ -59,35 +71,43 @@ public static class AsyncAspectRunner
     /// If the task is null, only OnSuccess and OnExit aspect methods are called and default(T) is returned.
     /// Otherwise, the task is awaited, the result is processed through aspects, and the final result is returned.
     /// </remarks>
-    public static async Task<T> RunAsync<T>(Task<T>? task, IAspectNetAttribute aspect, AspectNetAttributeContext context)
+    public static Task<T> RunAsync<T>(Task<T>? task, IAspectNetAttribute aspect, AspectNetAttributeContext context)
     {
-        if (task == null) 
+        if (task is null)
         {
             aspect.OnSuccess(context);
             aspect.OnExit(context);
-            return default!;
+            return Task.FromResult<T>(default!);
         }
 
-        T result;
-        try
-        {
-            result = await task;
-            context.ReturnValue = result;
-            aspect.OnSuccess(context);
-        }
-        catch (Exception ex)
-        {
-            if (ShouldRethrowOriginalException(ex, aspect, context))
-                throw;
-        }
-        finally
-        {
-            aspect.OnExit(context);
-            var returnValue = context.ReturnValue;
-            result = returnValue != null ? (T)returnValue : default!;
-        }
-        
-        return result;
+        return task.ContinueWith(t =>
+            {
+                if (t.IsFaulted && t.Exception is not null)
+                {
+                    var ex = t.Exception.InnerExceptions.Count == 1
+                        ? t.Exception.InnerExceptions[0]
+                        : t.Exception;
+
+                    return ShouldRethrowOriginalException(ex, aspect, context) 
+                        ? Task.FromException<T>(ex) 
+                        : Task.FromResult<T>(default!);
+                }
+
+                if (t.IsCanceled)
+                    return Task.FromCanceled<T>(new CancellationToken(true));
+
+                aspect.OnSuccess(context);
+                return Task.FromResult(t.Result);
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default)
+            .Unwrap()
+            .ContinueWith(t =>
+            {
+                aspect.OnExit(context);
+                return context.ReturnValue is T contextReturnValue
+                    ? Task.FromResult<T>(contextReturnValue)
+                    : t;
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default)
+            .Unwrap();
     }
 
     /// <summary>
@@ -141,6 +161,7 @@ public static class AsyncAspectRunner
             aspect.OnExit(context);
             result = context.ReturnValue != null ? (T)context.ReturnValue : default!;
         }
+
         return result;
     }
 
