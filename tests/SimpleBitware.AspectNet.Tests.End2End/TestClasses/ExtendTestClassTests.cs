@@ -43,6 +43,7 @@ public class ExtendTestClassTests
         {
             Assert.That(hasActivities, Is.True);
             Assert.That(activities, Is.Not.Null);
+            Assert.That(activities!.All(activity => activity.Context.ReturnType is null), Is.True);
             Assert.That(activities, Has.Count.EqualTo(expectedActivities.Length));
             Assert.That(activities!.ToExpectedActivities(), Is.EqualTo(expectedActivities).Using<ExpectedActivity>(ActivityComparer.Instance));
         }
@@ -77,6 +78,7 @@ public class ExtendTestClassTests
         {
             Assert.That(hasActivities, Is.True);
             Assert.That(activities, Is.Not.Null);
+            Assert.That(activities!.All(activity => activity.Context.ReturnType == typeof(string)), Is.True);
             Assert.That(activities, Has.Count.EqualTo(expectedActivities.Length));
             Assert.That(activities!.ToExpectedActivities(), Is.EqualTo(expectedActivities).Using<ExpectedActivity>(ActivityComparer.Instance));
         }

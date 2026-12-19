@@ -49,6 +49,7 @@ public class TestCollectionTests
         {
             Assert.That(hasActivities, Is.True);
             Assert.That(activities, Is.Not.Null);
+            Assert.That(activities!.All(activity => activity.Context.ReturnType == typeof(int)), Is.True);
             Assert.That(activities, Has.Count.EqualTo(expectedActivities.Length));
             Assert.That(activities!.ToExpectedActivities(), Is.EqualTo(expectedActivities).Using<ExpectedActivity>(ActivityComparer.Instance));
         }
@@ -59,7 +60,7 @@ public class TestCollectionTests
     {
         //given
         var classType = testClass.GetType();
-        var methodName = Constants.IndexerSetterName;
+        const string methodName = Constants.IndexerSetterName;
         var context = new AspectNetAttributeContext
         {
             Instance = testClass,
@@ -84,6 +85,7 @@ public class TestCollectionTests
         {
             Assert.That(hasActivities, Is.True);
             Assert.That(activities, Is.Not.Null);
+            Assert.That(activities!.All(activity => activity.Context.ReturnType == typeof(int)), Is.True);
             Assert.That(activities, Has.Count.EqualTo(expectedActivities.Length));
             Assert.That(activities!.ToExpectedActivities(), Is.EqualTo(expectedActivities).Using<ExpectedActivity>(ActivityComparer.Instance));
         }

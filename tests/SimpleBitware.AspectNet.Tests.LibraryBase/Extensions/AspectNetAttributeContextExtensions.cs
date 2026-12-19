@@ -14,6 +14,7 @@ public static class AspectNetAttributeContextExtensions
             ClassType = context.ClassType,
             MemberName = context.MemberName,
             Parameters = context.Parameters.DeepCopy(),
+            ReturnType = context.ReturnType,
             ReturnValue = context.ReturnValue,
             Exception = context.Exception?.NewInstance(),
             Instance = context.Instance,

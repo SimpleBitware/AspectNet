@@ -88,8 +88,9 @@ public class GapClassTests
             ActivitiesStorage.Activities.TryGetValue(activityKey, out var activities),
             Is.True);
         Assert.That(activities, Is.Not.Null);
+        Assert.That(activities!.All(activity => activity.Context.ReturnType is null), Is.True);
         Assert.That(
-            activities!.ToExpectedActivities(),
+            activities.ToExpectedActivities(),
             Is.EqualTo(expectedActivities).Using<ExpectedActivity>(ActivityComparer.Instance));
     }
 

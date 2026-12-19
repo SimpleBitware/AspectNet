@@ -33,6 +33,11 @@ public class AspectContextReferences(ModuleCache moduleCache)
     public MethodReference ClassTypeSetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.ClassType)).SetMethod!);
 
     /// <summary>
+    /// Gets the method reference for the ReturnType property setter.
+    /// </summary>
+    public MethodReference ReturnTypeSetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.ReturnType)).SetMethod!);
+
+    /// <summary>
     /// Gets the method reference for the Parameters property getter.
     /// </summary>
     public MethodReference ParametersGetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.Parameters)).GetMethod!);

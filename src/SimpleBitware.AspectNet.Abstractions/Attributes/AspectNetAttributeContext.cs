@@ -22,6 +22,11 @@ public sealed class AspectNetAttributeContext
     public required string MemberName { get; init; }
     
     /// <summary>
+    /// Gets or sets the return value type of the decorated method, property, or <value>null</value> for constructors and methods/properties which return void.
+    /// </summary>
+    public Type? ReturnType { get; init; }
+    
+    /// <summary>
     /// Gets or sets a dictionary of method parameters and their values.
     /// </summary>
     public Dictionary<string, object?> Parameters { get; init; } = [];
