@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
 namespace SimpleBitware.AspectNet.Tests.End2End.Attributes;
@@ -29,6 +30,7 @@ public partial class SingleFlightAttributeTests
         const int callerCount = 3;
         using var singleFlightSyncTestClass = new SingleFlightSyncTestClass(blockExecution: true);
         var operationId = Guid.NewGuid();
+        var waitTimeout = Debugger.IsAttached ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(5);
         var start = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var ready = Enumerable.Range(0, callerCount)
             .Select(_ => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously))
@@ -64,21 +66,21 @@ public partial class SingleFlightAttributeTests
         try
         {
             Assert.That(
-                Task.WhenAll(ready.Select(signal => signal.Task)).Wait(TimeSpan.FromSeconds(5)),
+                Task.WhenAll(ready.Select(signal => signal.Task)).Wait(waitTimeout),
                 Is.True,
                 "Callers did not become ready.");
             start.TrySetResult(true);
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(
-                    Task.WhenAll(callsStarted.Select(signal => signal.Task)).Wait(TimeSpan.FromSeconds(5)),
+                    Task.WhenAll(callsStarted.Select(signal => signal.Task)).Wait(waitTimeout),
                     Is.True,
                     "Callers did not start invoking the method.");
-                Assert.That(singleFlightSyncTestClass.WaitForExecution(TimeSpan.FromSeconds(5)), Is.True, "The leader did not enter the method.");
+                Assert.That(singleFlightSyncTestClass.WaitForExecution(waitTimeout), Is.True, "The leader did not enter the method.");
                 Assert.That(
                     SpinWait.SpinUntil(
-                        () => threads.All(thread => (thread.ThreadState & ThreadState.WaitSleepJoin) != 0),
-                        TimeSpan.FromSeconds(5)),
+                        () => threads.All(thread => (thread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0),
+                        waitTimeout),
                     Is.True,
                     "Not all callers reached the in-flight method.");
             }
@@ -87,7 +89,7 @@ public partial class SingleFlightAttributeTests
         {
             start.TrySetResult(true);
             singleFlightSyncTestClass.ReleaseExecution();
-            joinedThreads = threads.Select(thread => thread.Join(TimeSpan.FromSeconds(5))).ToArray();
+            joinedThreads = threads.Select(thread => thread.Join(waitTimeout)).ToArray();
         }
 
         //then
