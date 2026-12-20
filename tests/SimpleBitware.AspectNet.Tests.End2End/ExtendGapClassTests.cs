@@ -6,7 +6,7 @@ using SimpleBitware.AspectNet.Tests.Library.TestClasses;
 using SimpleBitware.AspectNet.Tests.LibraryBase;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
 
-namespace SimpleBitware.AspectNet.Tests.End2End.TestClasses;
+namespace SimpleBitware.AspectNet.Tests.End2End;
 
 public class ExtendGapClassTests
 {

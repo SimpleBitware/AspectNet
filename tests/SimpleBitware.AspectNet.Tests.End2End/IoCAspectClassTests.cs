@@ -6,7 +6,7 @@ using SimpleBitware.AspectNet.Abstractions.Extensions.DependencyInjection;
 using SimpleBitware.AspectNet.Attributes;
 using SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
-namespace SimpleBitware.AspectNet.Tests.End2End.TestClasses;
+namespace SimpleBitware.AspectNet.Tests.End2End;
 
 public partial class IoCAspectClassTests
 {
