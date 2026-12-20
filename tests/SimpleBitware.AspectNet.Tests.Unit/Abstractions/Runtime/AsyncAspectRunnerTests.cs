@@ -1,7 +1,7 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Abstractions.Runtime;
 
-namespace SimpleBitware.AspectNet.Tests.Unit;
+namespace SimpleBitware.AspectNet.Tests.Unit.Abstractions.Runtime;
 
 public partial class AsyncAspectRunnerTests
 {
@@ -10,7 +10,7 @@ public partial class AsyncAspectRunnerTests
     {
         //given
         var aspect = new RecordingAspect();
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         await AsyncAspectRunner.RunAsync(null, aspect, context);
@@ -24,7 +24,7 @@ public partial class AsyncAspectRunnerTests
     {
         //given
         var aspect = new RecordingAspect();
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         await AsyncAspectRunner.RunAsync(Task.CompletedTask, aspect, context);
@@ -39,7 +39,7 @@ public partial class AsyncAspectRunnerTests
         //given
         var original = new InvalidOperationException("original");
         var aspect = new RecordingAspect();
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
@@ -60,7 +60,7 @@ public partial class AsyncAspectRunnerTests
         //given
         var replacement = new ArgumentException("replacement");
         var aspect = new RecordingAspect { ExceptionHandler = (_, context) => context.Exception = replacement };
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var exception = await Assert.ThrowsAsync<ArgumentException>(
@@ -79,7 +79,7 @@ public partial class AsyncAspectRunnerTests
     {
         //given
         var aspect = new RecordingAspect { ExceptionHandler = (_, context) => context.Exception = null };
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         await AsyncAspectRunner.RunAsync(Task.FromException(new InvalidOperationException()), aspect, context);
@@ -100,7 +100,7 @@ public partial class AsyncAspectRunnerTests
         {
             SuccessHandler = (_, context) => context.ReturnValue = 42
         };
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var result = await AsyncAspectRunner.RunAsync(Task.FromResult(7), aspect, context);
@@ -118,7 +118,7 @@ public partial class AsyncAspectRunnerTests
     {
         //given
         var aspect = new RecordingAspect();
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var result = await AsyncAspectRunner.RunAsync<string>(null, aspect, context);
@@ -137,7 +137,7 @@ public partial class AsyncAspectRunnerTests
         //given
         var original = new InvalidOperationException("original");
         var aspect = new RecordingAspect();
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
@@ -156,7 +156,7 @@ public partial class AsyncAspectRunnerTests
     {
         //given
         var aspect = new RecordingAspect { ExceptionHandler = (_, context) => context.Exception = null };
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var result = await AsyncAspectRunner.RunAsync(Task.FromException<int>(new InvalidOperationException()), aspect, context);
@@ -174,7 +174,7 @@ public partial class AsyncAspectRunnerTests
     {
         //given
         var aspect = new RecordingAspect();
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         await AsyncAspectRunner.RunAsync(ValueTask.CompletedTask, aspect, context);
@@ -189,7 +189,7 @@ public partial class AsyncAspectRunnerTests
         //given
         var original = new InvalidOperationException("original");
         var aspect = new RecordingAspect();
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
@@ -209,14 +209,14 @@ public partial class AsyncAspectRunnerTests
         //given
         var replacement = new ArgumentException("replacement");
         var replaceAspect = new RecordingAspect { ExceptionHandler = (_, context) => context.Exception = replacement };
-        var replaceContext = CreateContext();
+        var replaceContext = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var exception = await Assert.ThrowsAsync<ArgumentException>(
             () => AsyncAspectRunner.RunAsync(new ValueTask(Task.FromException(new InvalidOperationException())), replaceAspect, replaceContext).AsTask());
 
         var suppressAspect = new RecordingAspect { ExceptionHandler = (_, context) => context.Exception = null };
-        var suppressContext = CreateContext();
+        var suppressContext = AspectNetAttributeContextFactory.CreateContext();
 
         await AsyncAspectRunner.RunAsync(new ValueTask(Task.FromException(new InvalidOperationException())), suppressAspect, suppressContext);
 
@@ -237,7 +237,7 @@ public partial class AsyncAspectRunnerTests
         {
             SuccessHandler = (_, context) => context.ReturnValue = 42
         };
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var result = await AsyncAspectRunner.RunAsync(new ValueTask<int>(7), aspect, context);
@@ -256,7 +256,7 @@ public partial class AsyncAspectRunnerTests
         //given
         var original = new InvalidOperationException("original");
         var aspect = new RecordingAspect();
-        var context = CreateContext();
+        var context = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
@@ -276,7 +276,7 @@ public partial class AsyncAspectRunnerTests
         //given
         var replacement = new ArgumentException("replacement");
         var replaceAspect = new RecordingAspect { ExceptionHandler = (_, context) => context.Exception = replacement };
-        var replaceContext = CreateContext();
+        var replaceContext = AspectNetAttributeContextFactory.CreateContext();
 
         //when
         var exception = await Assert.ThrowsAsync<ArgumentException>(
@@ -284,7 +284,7 @@ public partial class AsyncAspectRunnerTests
                 replaceAspect, replaceContext).AsTask());
 
         var suppressAspect = new RecordingAspect { ExceptionHandler = (_, context) => context.Exception = null };
-        var suppressContext = CreateContext();
+        var suppressContext = AspectNetAttributeContextFactory.CreateContext();
 
         var result = await AsyncAspectRunner.RunAsync(
             new ValueTask<int>(Task.FromException<int>(new InvalidOperationException())),

@@ -1,10 +1,10 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 
-namespace SimpleBitware.AspectNet.Tests.Unit;
+namespace SimpleBitware.AspectNet.Tests.Unit.Abstractions.Runtime;
 
-public partial class AsyncAspectRunnerTests
+internal static class AspectNetAttributeContextFactory
 {
-    private static AspectNetAttributeContext CreateContext()
+    public static AspectNetAttributeContext CreateContext()
     {
         return new AspectNetAttributeContext
         {
