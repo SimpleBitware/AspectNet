@@ -4,6 +4,9 @@ using SimpleBitware.AspectNet.Attributes.Extensions;
 
 namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
 
+/// <summary>
+/// Coordinates callers sharing an asynchronous operation, including per-caller cancellation.
+/// </summary>
 public sealed class AsyncFlight : IDisposable
 {
     private static readonly ConcurrentDictionary<Type, Func<Task<Task>, Task>> GenericUnwrapCache = new();
@@ -19,6 +22,10 @@ public sealed class AsyncFlight : IDisposable
     private int completedOrAllCallersCanceled;
     private int disposed;
 
+    /// <summary>
+    /// Gets the cancellation token supplied to the shared asynchronous operation.
+    /// It is canceled when every active caller cancels.
+    /// </summary>
     public CancellationToken ExecutionToken => flightCancellationTokenSource.Token;
 
     /// <summary>
@@ -41,6 +48,13 @@ public sealed class AsyncFlight : IDisposable
         }
     }
 
+    /// <summary>
+    /// Publishes the leader's result so waiting callers can complete with the shared outcome.
+    /// </summary>
+    /// <param name="taskResultType">
+    /// The result type for <see cref="Task{TResult}"/>, or <see langword="null"/> for a non-generic <see cref="Task"/>.
+    /// </param>
+    /// <param name="result">The result value, or <see langword="null"/> for a non-generic task.</param>
     public void AttachResult(Type? taskResultType, object? result)
     {
         var task = taskResultType == null
@@ -51,6 +65,10 @@ public sealed class AsyncFlight : IDisposable
         taskCompletionSource.TrySetResult(task);
     }
 
+    /// <summary>
+    /// Completes waiting callers with an exception when the leader fails before attaching its task result.
+    /// </summary>
+    /// <param name="exception">The exception raised by the leader.</param>
     public void FailBeforeAttach(Exception exception)
     {
         MarkCompleted();
@@ -58,6 +76,9 @@ public sealed class AsyncFlight : IDisposable
         Dispose();
     }
 
+    /// <summary>
+    /// Marks the flight as complete and prevents additional callers from joining it.
+    /// </summary>
     public void MarkCompleted()
     {
         if (Interlocked.Exchange(ref completedOrAllCallersCanceled, 1) == 0)
@@ -69,9 +90,13 @@ public sealed class AsyncFlight : IDisposable
     /// reference-counted cancellation. Pass null for <paramref name="taskResultType"/>
     /// for non-generic Task return types.
     /// </summary>
+    /// <param name="taskResultType">The generic task result type, or <see langword="null"/> for a non-generic task.</param>
+    /// <param name="callerToken">The token that cancels only this caller's returned task.</param>
+    /// <param name="onAllCancelled">The callback invoked when every active caller has canceled.</param>
+    /// <returns>A task that represents the shared outcome or this caller's cancellation.</returns>
     public Task WrapForCaller(Type? taskResultType, CancellationToken callerToken, Action onAllCancelled)
     {
-        Task sharedTask = GetOrAwaitSharedTask(taskResultType);
+        var sharedTask = GetOrAwaitSharedTask(taskResultType);
 
         if (!callerToken.CanBeCanceled)
             return sharedTask;
@@ -97,6 +122,9 @@ public sealed class AsyncFlight : IDisposable
             : WrapGenericWaitAsync(sharedTask, taskResultType, callerToken);
     }
 
+    /// <summary>
+    /// Releases the flight's cancellation registrations and cancellation source.
+    /// </summary>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0)

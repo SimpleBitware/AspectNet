@@ -1,8 +1,16 @@
 using System.Collections.Concurrent;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
+using SimpleBitware.AspectNet.Attributes.Extensions;
 
 namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
 
+/// <summary>
+/// Handles the aspect lifecycle for callers sharing an asynchronous flight.
+/// </summary>
+/// <param name="flightKey">The key identifying equivalent method invocations.</param>
+/// <param name="taskResultType">The result type for a generic task, or <see langword="null"/> for other return types.</param>
+/// <param name="callerCancellationToken">The current caller's cancellation token.</param>
+/// <param name="cancellationTokenParamName">The name of the method parameter that receives the shared execution token, if present.</param>
 public sealed class AsyncFlightHandler(
     string flightKey,
     Type? taskResultType,
@@ -15,6 +23,7 @@ public sealed class AsyncFlightHandler(
     private AsyncFlight? activeFlight;
     private bool isLeader;
 
+    /// <inheritdoc cref="ISingleFlightHandler.OnEntry"/>
     public void OnEntry(AspectNetAttributeContext context)
     {
         if (callerCancellationToken.IsCancellationRequested)
@@ -33,11 +42,10 @@ public sealed class AsyncFlightHandler(
                 if (!activeInFlight.TryJoin())
                     continue;
 
-                string key = flightKey;
-                Task followerTask = activeInFlight.WrapForCaller(
+                var followerTask = activeInFlight.WrapForCaller(
                     taskResultType,
                     callerCancellationToken,
-                    () => RemoveFlight(key, activeInFlight));
+                    () => InFlight.TryRemoveWhenMatch(flightKey, activeInFlight));
 
                 context.ReturnValue = followerTask;
                 context.SkipMethodExecution = true;
@@ -55,31 +63,32 @@ public sealed class AsyncFlightHandler(
         }
     }
 
+    /// <inheritdoc cref="ISingleFlightHandler.OnSuccess"/>
     public void OnSuccess(AspectNetAttributeContext context)
     {
         if (!isLeader || activeFlight == null)
             return;
 
-        AsyncFlight asyncFlight = activeFlight;
-        string key = flightKey;
-
+        var asyncFlight = activeFlight;
         asyncFlight.AttachResult(taskResultType, context.ReturnValue);
         asyncFlight.MarkCompleted();
-        RemoveFlight(key, asyncFlight);
+        InFlight.TryRemoveWhenMatch(flightKey, activeFlight);
         asyncFlight.Dispose();
         isLeader = false;
     }
 
+    /// <inheritdoc cref="ISingleFlightHandler.OnException"/>
     public void OnException(AspectNetAttributeContext context)
     {
         if (!isLeader || activeFlight == null || context.Exception == null)
             return;
 
-        RemoveFlight(flightKey, activeFlight);
+        InFlight.TryRemoveWhenMatch(flightKey, activeFlight);
         activeFlight.FailBeforeAttach(context.Exception);
         isLeader = false;
     }
 
+    /// <inheritdoc cref="ISingleFlightHandler.OnExit"/>
     public void OnExit(AspectNetAttributeContext context)
     {
         // Defensive cleanup in case a leader exits without hitting OnSuccess or OnException
@@ -88,14 +97,9 @@ public sealed class AsyncFlightHandler(
 
         var fallbackError = new InvalidOperationException($"SingleFlight leader for '{flightKey}' exited without completing.");
 
-        RemoveFlight(flightKey, activeFlight);
+        InFlight.TryRemoveWhenMatch(flightKey, activeFlight);
         activeFlight.FailBeforeAttach(fallbackError);
         isLeader = false;
     }
-
-    // Atomic key+value removal compatible with netstandard2.0
-    private static void RemoveFlight(string key, AsyncFlight flight)
-        => ((ICollection<KeyValuePair<string, AsyncFlight>>)InFlight)
-            .Remove(new KeyValuePair<string, AsyncFlight>(key, flight));
 }
 

@@ -5,6 +5,11 @@ using SimpleBitware.AspectNet.Attributes.Extensions;
 
 namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
 
+/// <summary>
+/// Handles the aspect lifecycle for callers sharing a synchronous flight.
+/// </summary>
+/// <param name="flightKey">The key identifying equivalent method invocations.</param>
+/// <param name="cancellationToken">The token that can cancel a follower's wait.</param>
 public sealed class SyncFlightHandler(string flightKey, CancellationToken cancellationToken) : ISingleFlightHandler
 {
     private static readonly ConcurrentDictionary<string, SyncFlight> InFlight = new();
@@ -13,6 +18,7 @@ public sealed class SyncFlightHandler(string flightKey, CancellationToken cancel
     private SyncFlight? activeFlight;
     private bool isLeader;
 
+    /// <inheritdoc cref="ISingleFlightHandler.OnEntry"/>
     public void OnEntry(AspectNetAttributeContext context)
     {
         var candidate = new SyncFlight();
@@ -36,6 +42,7 @@ public sealed class SyncFlightHandler(string flightKey, CancellationToken cancel
         activeFlight = candidate;
     }
 
+    /// <inheritdoc cref="ISingleFlightHandler.OnSuccess"/>
     public void OnSuccess(AspectNetAttributeContext context)
     {
         if (!isLeader || activeFlight == null)
@@ -46,6 +53,7 @@ public sealed class SyncFlightHandler(string flightKey, CancellationToken cancel
         isLeader = false;
     }
 
+    /// <inheritdoc cref="ISingleFlightHandler.OnException"/>
     public void OnException(AspectNetAttributeContext context)
     {
         if (!isLeader || activeFlight == null || context.Exception == null)
@@ -56,6 +64,7 @@ public sealed class SyncFlightHandler(string flightKey, CancellationToken cancel
         isLeader = false;
     }
 
+    /// <inheritdoc cref="ISingleFlightHandler.OnExit"/>
     public void OnExit(AspectNetAttributeContext context)
     {
         // Defensive cleanup in case a leader exits without hitting OnSuccess or OnException

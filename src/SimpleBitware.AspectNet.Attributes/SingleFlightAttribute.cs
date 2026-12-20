@@ -4,9 +4,20 @@ using SimpleBitware.AspectNet.Attributes.SingleFlight;
 
 namespace SimpleBitware.AspectNet.Attributes;
 
+/// <summary>
+/// Ensures concurrent invocations of the same method with the same arguments share one execution and its outcome.
+/// </summary>
+/// <remarks>
+/// Supports synchronous methods and methods returning <see cref="Task"/> or <see cref="Task{TResult}"/>.
+/// <see cref="ValueTask"/> return types are not supported since they are designed to be awaited only once.
+/// </remarks>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
 {
+    /// <summary>
+    /// Starts or joins the in-flight execution associated with the method and its arguments.
+    /// </summary>
+    /// <param name="context">The context containing the method metadata and arguments.</param>
     public override void OnEntry(AspectNetAttributeContext context)
     {
         var returnType = context.ReturnType ?? typeof(void);
@@ -26,12 +37,24 @@ public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
         singleFlightHandler.OnEntry(context);
     }
 
+    /// <summary>
+    /// Publishes the successful outcome of the leader invocation to its waiting callers.
+    /// </summary>
+    /// <param name="context">The context containing the successful return value.</param>
     public override void OnSuccess(AspectNetAttributeContext context)
         => (context.Data as ISingleFlightHandler)?.OnSuccess(context);
 
+    /// <summary>
+    /// Publishes the leader invocation's exception to its waiting callers.
+    /// </summary>
+    /// <param name="context">The context containing the exception.</param>
     public override void OnException(AspectNetAttributeContext context)
         => (context.Data as ISingleFlightHandler)?.OnException(context);
 
+    /// <summary>
+    /// Performs cleanup for an in-flight execution that did not complete successfully or exceptionally.
+    /// </summary>
+    /// <param name="context">The context for the method invocation.</param>
     public override void OnExit(AspectNetAttributeContext context)
         => (context.Data as ISingleFlightHandler)?.OnExit(context);
 }
