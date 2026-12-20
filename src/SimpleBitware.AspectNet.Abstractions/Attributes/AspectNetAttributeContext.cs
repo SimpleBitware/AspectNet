@@ -41,7 +41,6 @@ public sealed class AspectNetAttributeContext
     /// <summary>
     /// Gets or sets the return value of the decorated method.
     /// The method returns the default value of its return type when this value is <value>null</value>.
-    /// This property has no effect on async methods.
     /// </summary>
     public object? ReturnValue { get; set; }
     
