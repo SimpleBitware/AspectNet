@@ -13,6 +13,7 @@ public sealed class SingleFlightAsyncTestClass(bool blockExecution = false) : ID
     [SingleFlight]
     public async Task<int> ExecuteAsync(Guid operationId)
     {
+        Console.WriteLine($"{nameof(SingleFlightAsyncTestClass)} executing {nameof(ExecuteAsync)} with operation {operationId}");
         var invocationCount = Interlocked.Increment(ref executionCount);
         executionStarted.Set();
 
