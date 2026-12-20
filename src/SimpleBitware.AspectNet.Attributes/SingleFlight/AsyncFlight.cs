@@ -6,6 +6,10 @@ namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
 
 internal sealed class AsyncFlight : IDisposable
 {
+    private static readonly ConcurrentDictionary<Type, Func<Task<Task>, Task>> GenericUnwrapCache = new();
+    private static readonly ConcurrentDictionary<Type, Func<Task, CancellationToken, Task>> GenericWaitAsyncCache = new();
+    private static readonly ConcurrentDictionary<Type, Func<object?, Task>> CompletedTaskCache = new();
+    
     private readonly CancellationTokenSource flightCancellationTokenSource = new();
     private readonly TaskCompletionSource<Task> taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly ConcurrentBag<CancellationTokenRegistration> registrations = [];
@@ -39,7 +43,7 @@ internal sealed class AsyncFlight : IDisposable
 
     public void AttachResult(Type? taskResultType, object? result)
     {
-        Task task = taskResultType == null
+        var task = taskResultType == null
             ? Task.CompletedTask
             : CompletedTaskCache.GetOrAdd(taskResultType, CreateCompletedTaskFactory)(result);
 
@@ -73,20 +77,16 @@ internal sealed class AsyncFlight : IDisposable
             return sharedTask;
 
         // Per-caller guard so the ref count can never be decremented twice
-        int decremented = 0;
-
-        void DecrementOnce()
-        {
-            if (Interlocked.Exchange(ref decremented, 1) == 0)
-            {
-                OnCallerCancelled(onAllCancelled);
-            }
-        }
+        var decremented = 0;
 
         // Register invokes the callback synchronously if callerToken is already cancelled
-        CancellationTokenRegistration registration = callerToken.Register(
+        var registration = callerToken.Register(
             state => ((Action)state!)(),
-            (Action)DecrementOnce,
+            () =>
+            {
+                if (Interlocked.Exchange(ref decremented, 1) == 0)
+                    OnCallerCancelled(onAllCancelled);
+            },
             useSynchronizationContext: false);
 
         registrations.Add(registration);
@@ -97,42 +97,6 @@ internal sealed class AsyncFlight : IDisposable
             : WrapGenericWaitAsync(sharedTask, taskResultType, callerToken);
     }
 
-    private void OnCallerCancelled(Action onAllCancelled)
-    {
-        if (Volatile.Read(ref completedOrAllCallersCanceled) != 0)
-            return;
-
-        if (Interlocked.Decrement(ref activeCallers) == 0)
-        {
-            if (Interlocked.Exchange(ref completedOrAllCallersCanceled, 1) == 0)
-            {
-                onAllCancelled();
-                flightCancellationTokenSource.Cancel();
-                DisposeRegistrations();
-                // _flightCts is disposed when the underlying Task finishes (in Dispose())
-            }
-        }
-    }
-
-    private Task GetOrAwaitSharedTask(Type? taskResultType)
-    {
-        Task? ready = attachedTask;
-        if (ready != null)
-            return ready;
-
-        if (taskResultType == null)
-            return taskCompletionSource.Task.Unwrap();
-
-        Func<Task<Task>, Task> unwrapper = GenericUnwrapCache.GetOrAdd(taskResultType, CreateGenericUnwrapper);
-        return unwrapper(taskCompletionSource.Task);
-    }
-
-    private void DisposeRegistrations()
-    {
-        while (registrations.TryTake(out CancellationTokenRegistration reg))
-            reg.Dispose();
-    }
-
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0)
@@ -141,15 +105,45 @@ internal sealed class AsyncFlight : IDisposable
         DisposeRegistrations();
         flightCancellationTokenSource.Dispose();
     }
+    
+    private void OnCallerCancelled(Action onAllCancelled)
+    {
+        if (Volatile.Read(ref completedOrAllCallersCanceled) != 0)
+            return;
 
-    // --- Cached generic delegates (allocated once per T) ---
+        if (Interlocked.Decrement(ref activeCallers) != 0)
+            return;
+        
+        if (Interlocked.Exchange(ref completedOrAllCallersCanceled, 1) != 0)
+            return;
+        
+        onAllCancelled();
+        flightCancellationTokenSource.Cancel();
+        DisposeRegistrations();
+    }
 
-    private static readonly ConcurrentDictionary<Type, Func<Task<Task>, Task>> GenericUnwrapCache = new();
+    private Task GetOrAwaitSharedTask(Type? taskResultType)
+    {
+        var ready = attachedTask;
+        if (ready != null)
+            return ready;
 
-    private static readonly ConcurrentDictionary<Type, Func<Task, CancellationToken, Task>> GenericWaitAsyncCache = new();
+        if (taskResultType == null)
+            return taskCompletionSource.Task.Unwrap();
 
-    private static readonly ConcurrentDictionary<Type, Func<object?, Task>> CompletedTaskCache = new();
+        var unwrapper = GenericUnwrapCache.GetOrAdd(taskResultType, CreateGenericUnwrapper);
+        return unwrapper(taskCompletionSource.Task);
+    }
 
+    private void DisposeRegistrations()
+    {
+        while (registrations.TryTake(out var reg))
+            reg.Dispose();
+    }
+    
+    private static Task<T> WaitAsyncGeneric<T>(Task sharedTask, CancellationToken ct) => ((Task<T>)sharedTask).WaitAsync(ct);
+    private static Task CreateCompletedTask<T>(object? result) => Task.FromResult((T)result!);
+    
     private static readonly MethodInfo UnwrapGenericMethod =
         typeof(AsyncFlight).GetMethod(nameof(UnwrapGeneric), BindingFlags.NonPublic | BindingFlags.Static)!;
 
@@ -164,27 +158,18 @@ internal sealed class AsyncFlight : IDisposable
             .MakeGenericMethod(resultType)
             .CreateDelegate(typeof(Func<Task<Task>, Task>));
 
-    private static Task WrapGenericWaitAsync(Task sharedTask, Type resultType, CancellationToken ct)
-        => GenericWaitAsyncCache.GetOrAdd(resultType, t =>
-            (Func<Task, CancellationToken, Task>)WaitAsyncGenericMethod
-                .MakeGenericMethod(t)
-                .CreateDelegate(typeof(Func<Task, CancellationToken, Task>)))(sharedTask, ct);
+    private static Task WrapGenericWaitAsync(Task sharedTask, Type resultType, CancellationToken ct) => GenericWaitAsyncCache.GetOrAdd(resultType, t =>
+        (Func<Task, CancellationToken, Task>)WaitAsyncGenericMethod
+            .MakeGenericMethod(t)
+            .CreateDelegate(typeof(Func<Task, CancellationToken, Task>)))(sharedTask, ct);
 
-    private static Func<object?, Task> CreateCompletedTaskFactory(Type resultType)
-        => (Func<object?, Task>)CreateCompletedTaskMethod
-            .MakeGenericMethod(resultType)
-            .CreateDelegate(typeof(Func<object?, Task>));
-
-    private static Task CreateCompletedTask<T>(object? result)
-        => Task.FromResult((T)result!);
-
+    private static Func<object?, Task> CreateCompletedTaskFactory(Type resultType) => (Func<object?, Task>)CreateCompletedTaskMethod
+        .MakeGenericMethod(resultType)
+        .CreateDelegate(typeof(Func<object?, Task>));
+    
     private static async Task<T> UnwrapGeneric<T>(Task<Task> taskSource)
     {
         var inner = (Task<T>)await taskSource.ConfigureAwait(false);
         return await inner.ConfigureAwait(false);
     }
-
-    private static Task<T> WaitAsyncGeneric<T>(Task sharedTask, CancellationToken ct)
-        => ((Task<T>)sharedTask).WaitAsync(ct);
 }
-
