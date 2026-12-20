@@ -7,7 +7,7 @@ namespace SimpleBitware.AspectNet.Abstractions.Attributes;
 public sealed class AspectNetAttributeContext
 {
     /// <summary>
-    /// Gets or sets the instance of the class containing the decorated method or <value>null</value> for static methods.
+    /// Gets or sets the instance of the class containing the decorated method or null for static methods.
     /// </summary>
     public object? Instance { get; init; }
     
@@ -20,6 +20,11 @@ public sealed class AspectNetAttributeContext
     /// Gets or sets the name of the decorated method, property, or constructor.
     /// </summary>
     public required string MemberName { get; init; }
+    
+    /// <summary>
+    /// Gets or sets the return value type of the decorated method, property, or null for constructors and methods/properties which return void.
+    /// </summary>
+    public Type? ReturnType { get; init; }
     
     /// <summary>
     /// Gets or sets a dictionary of method parameters and their values.
@@ -35,15 +40,14 @@ public sealed class AspectNetAttributeContext
     
     /// <summary>
     /// Gets or sets the return value of the decorated method.
-    /// The method returns the default value of its return type when this value is <value>null</value>.
-    /// This property has no effect on async methods.
+    /// The method returns the default value of its return type when this value is null.
     /// </summary>
     public object? ReturnValue { get; set; }
     
     /// <summary>
     /// Gets or sets a value indicating whether to skip executing the decorated method.
     /// This property has effect only when set within <see cref="AbstractAspectNetAttribute.OnEntry"/>.
-    /// <see cref="ReturnValue"/> value or method's default return type value is returned when this property is set to <value>true</value>.
+    /// <see cref="ReturnValue"/> value or method's default return type value is returned when this property is set to true.
     /// </summary>
     public bool SkipMethodExecution { get; set; }
     

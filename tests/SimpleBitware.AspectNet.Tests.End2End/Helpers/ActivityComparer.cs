@@ -15,6 +15,7 @@ public class ActivityComparer : Comparer<ExpectedActivity>
             x.AspectMethodName == y.AspectMethodName &&
             x.Context.ClassType == y.Context.ClassType &&
             x.Context.MemberName == y.Context.MemberName &&
+            x.Context.ReturnType == y.Context.ReturnType &&
             x.Context.Parameters.Keys.SequenceEqual(y.Context.Parameters.Keys) &&
             x.Context.Instance == y.Context.Instance &&
             x.Context.Exception?.GetType() == y.Context.Exception?.GetType() &&

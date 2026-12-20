@@ -26,35 +26,45 @@ public static class AsyncAspectRunner
     {
         if (task is null)
         {
-            aspect.OnSuccess(context);
-            aspect.OnExit(context);
-            return Task.CompletedTask;
+            if (context.ReturnValue is Task replacementTask)
+            {
+                task = replacementTask;
+            }
+            else
+            {
+                aspect.OnSuccess(context);
+                aspect.OnExit(context);
+                return Task.CompletedTask;
+            }
         }
 
         return task.ContinueWith(t =>
             {
                 if (t.IsFaulted && t.Exception is not null)
                 {
-                    // ContinueWith wraps exceptions in AggregateException
                     var ex = t.Exception.InnerExceptions.Count == 1
                         ? t.Exception.InnerExceptions[0]
                         : t.Exception;
 
                     if (ShouldRethrowOriginalException(ex, aspect, context))
-                        return Task.FromException(ex); // Preserves original exception & stack trace
+                        return Task.FromException(ex);
                 }
                 else if (t.IsCanceled)
-                    return Task.FromCanceled(t.IsCanceled ? new CancellationToken(true) : CancellationToken.None);
+                {
+                    return Task.FromCanceled(new CancellationToken(true));
+                }
                 else
+                {
                     aspect.OnSuccess(context);
-                
+                }
+
                 return Task.CompletedTask;
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default)
             .Unwrap()
             .ContinueWith(t =>
             {
                 aspect.OnExit(context);
-                return t; // Propagates the exact faulted/canceled/completed state
+                return t;
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default)
             .Unwrap();
     }
@@ -75,9 +85,18 @@ public static class AsyncAspectRunner
     {
         if (task is null)
         {
-            aspect.OnSuccess(context);
-            aspect.OnExit(context);
-            return Task.FromResult<T>(default!);
+            if (context.ReturnValue is Task<T> replacementTask)
+            {
+                task = replacementTask;
+            }
+            else
+            {
+                aspect.OnSuccess(context);
+                aspect.OnExit(context);
+                return context.ReturnValue is T value
+                    ? Task.FromResult(value)
+                    : Task.FromResult<T>(default!);
+            }
         }
 
         return task.ContinueWith(t =>
@@ -88,23 +107,26 @@ public static class AsyncAspectRunner
                         ? t.Exception.InnerExceptions[0]
                         : t.Exception;
 
-                    return ShouldRethrowOriginalException(ex, aspect, context) 
-                        ? Task.FromException<T>(ex) 
+                    return ShouldRethrowOriginalException(ex, aspect, context)
+                        ? Task.FromException<T>(ex)
                         : Task.FromResult<T>(default!);
                 }
 
                 if (t.IsCanceled)
                     return Task.FromCanceled<T>(new CancellationToken(true));
 
+                context.ReturnValue = t.Result;
                 aspect.OnSuccess(context);
-                return Task.FromResult(t.Result);
+                return context.ReturnValue is T updated
+                    ? Task.FromResult(updated)
+                    : Task.FromResult(t.Result);
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default)
             .Unwrap()
             .ContinueWith(t =>
             {
                 aspect.OnExit(context);
-                return context.ReturnValue is T contextReturnValue
-                    ? Task.FromResult<T>(contextReturnValue)
+                return t.Status == TaskStatus.RanToCompletion && context.ReturnValue is T contextReturnValue
+                    ? Task.FromResult(contextReturnValue)
                     : t;
             }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default)
             .Unwrap();

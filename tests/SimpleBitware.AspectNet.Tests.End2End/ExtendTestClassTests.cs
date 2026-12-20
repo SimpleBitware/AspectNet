@@ -2,10 +2,11 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Tests.End2End.Extensions;
 using SimpleBitware.AspectNet.Tests.End2End.Helpers;
 using SimpleBitware.AspectNet.Tests.Library.TestClasses;
+using SimpleBitware.AspectNet.Tests.LibraryBase;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Extensions;
 
-namespace SimpleBitware.AspectNet.Tests.End2End.TestClasses;
+namespace SimpleBitware.AspectNet.Tests.End2End;
 
 public class ExtendTestClassTests
 {
@@ -43,6 +44,7 @@ public class ExtendTestClassTests
         {
             Assert.That(hasActivities, Is.True);
             Assert.That(activities, Is.Not.Null);
+            Assert.That(activities!.All(activity => activity.Context.ReturnType is null), Is.True);
             Assert.That(activities, Has.Count.EqualTo(expectedActivities.Length));
             Assert.That(activities!.ToExpectedActivities(), Is.EqualTo(expectedActivities).Using<ExpectedActivity>(ActivityComparer.Instance));
         }
@@ -77,6 +79,7 @@ public class ExtendTestClassTests
         {
             Assert.That(hasActivities, Is.True);
             Assert.That(activities, Is.Not.Null);
+            Assert.That(activities!.All(activity => activity.Context.ReturnType == typeof(string)), Is.True);
             Assert.That(activities, Has.Count.EqualTo(expectedActivities.Length));
             Assert.That(activities!.ToExpectedActivities(), Is.EqualTo(expectedActivities).Using<ExpectedActivity>(ActivityComparer.Instance));
         }

@@ -1,3 +1,4 @@
+using System.Reflection;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
 
@@ -6,7 +7,7 @@ namespace SimpleBitware.AspectNet.Tests.LibraryBase.Extensions;
 public static class AspectNetAttributeContextExtensions
 {
     public static ActivityKey GetActivityKey(this AspectNetAttributeContext context) => new(context.ClassType, context.MemberName, context.Parameters?.Count ?? 0);
-    
+
     public static AspectNetAttributeContext PartialDeepCopy(this AspectNetAttributeContext context)
     {
         return new AspectNetAttributeContext()
@@ -14,10 +15,36 @@ public static class AspectNetAttributeContextExtensions
             ClassType = context.ClassType,
             MemberName = context.MemberName,
             Parameters = context.Parameters.DeepCopy(),
+            ReturnType = GetReturnType(context),
             ReturnValue = context.ReturnValue,
             Exception = context.Exception?.NewInstance(),
             Instance = context.Instance,
             Data = context.Data?.DeepCopy()
         };
+    }
+    
+    private static Type? GetReturnType(AspectNetAttributeContext context)
+    {
+        if (context.MemberName is Constants.InstanceConstructorMethodName or Constants.StaticConstructorMethodName)
+            return null;
+
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+        var property = context.ClassType
+            .GetProperties(flags)
+            .FirstOrDefault(candidate =>
+                candidate.GetMethod?.Name == context.MemberName ||
+                candidate.SetMethod?.Name == context.MemberName);
+        if (property is not null)
+            return property.PropertyType;
+
+        var method = context.ClassType
+            .GetMethods(flags)
+            .FirstOrDefault(candidate =>
+                candidate.Name == context.MemberName &&
+                candidate.GetParameters().Select(parameter => parameter.Name).SequenceEqual(context.Parameters.Keys));
+        if (method is null)
+            throw new InvalidOperationException($"Could not find method {context.ClassType.FullName}.{context.MemberName} for the expected return type.");
+
+        return method.ReturnType == typeof(void) ? null : method.ReturnType;
     }
 }

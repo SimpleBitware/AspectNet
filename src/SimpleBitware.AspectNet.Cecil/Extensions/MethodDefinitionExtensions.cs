@@ -72,6 +72,7 @@ public static class MethodDefinitionExtensions
         var contextVariableDefinition = new VariableDefinition(moduleCache.ImportReference(typeof(AspectNetAttributeContext)));
         var returnValueVariableDefinition = method.FindOrCreateReturnVariable();
         var returnTypeReference = moduleCache.ImportReference(method.ReturnType);
+        var contextReturnType = method.GetContextReturnType();
         var catchExecutedVariableDefinition = new VariableDefinition(moduleCache.ImportReference(typeof(bool)));
         var instructionSet = new InstructionSet()
         {
@@ -106,6 +107,12 @@ public static class MethodDefinitionExtensions
                             moduleCache.ImportReference(typeof(object).GetMethod(nameof(GetType))!))
                         .Build()
                 )
+                .If(contextReturnType is not null, returnTypeBuilder => returnTypeBuilder
+                    .SetStaticTypeProperty(
+                        contextVariableDefinition,
+                        contextReferences.ReturnTypeSetMethod,
+                        moduleCache.ImportReference(contextReturnType!))
+                    .Build())
                 .SetDictionaryProperty<string, object>(contextVariableDefinition, contextReferences.ParametersGetMethod, method.Parameters)
                 .Build()
             )
@@ -217,6 +224,17 @@ public static class MethodDefinitionExtensions
             .Apply(processor);
 
         return method;
+    }
+
+    private static TypeReference? GetContextReturnType(this MethodDefinition method)
+    {
+        if (method.IsConstructor)
+            return null;
+
+        var property = method.DeclaringType.Properties
+            .FirstOrDefault(p => p.GetMethod == method || p.SetMethod == method);
+        var returnType = property?.PropertyType ?? method.ReturnType;
+        return returnType.MetadataType == MetadataType.Void ? null : returnType;
     }
 
     /// <summary>
