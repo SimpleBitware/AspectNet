@@ -13,7 +13,7 @@ public sealed class SingleFlightSyncTestClass(bool blockExecution = false) : IDi
     [SingleFlight]
     public int Execute(Guid operationId)
     {
-        int invocationCount = Interlocked.Increment(ref executionCount);
+        var invocationCount = Interlocked.Increment(ref executionCount);
         executionStarted.Set();
         executionGate.Wait();
         return invocationCount;
