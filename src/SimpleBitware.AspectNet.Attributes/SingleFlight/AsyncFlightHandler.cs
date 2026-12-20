@@ -3,28 +3,17 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 
 namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
 
-internal sealed class AsyncFlightHandler : ISingleFlightHandler
+public sealed class AsyncFlightHandler(
+    string flightKey,
+    Type? taskResultType,
+    CancellationToken callerCancellationToken,
+    string? cancellationTokenParamName) : ISingleFlightHandler
 {
     private static readonly ConcurrentDictionary<string, AsyncFlight> InFlight = new();
 
-    private readonly string flightKey;
-    private readonly Type? taskResultType;
-    private readonly CancellationToken callerCancellationToken;
-    private readonly string? cancellationTokenParamName;
+    private readonly CancellationToken callerCancellationToken = callerCancellationToken;
     private AsyncFlight? activeFlight;
     private bool isLeader;
-
-    public AsyncFlightHandler(
-        string flightKey,
-        Type? taskResultType,
-        CancellationToken callerCancellationToken,
-        string? cancellationTokenParamName)
-    {
-        this.flightKey = flightKey;
-        this.taskResultType = taskResultType;
-        this.callerCancellationToken = callerCancellationToken;
-        this.cancellationTokenParamName = cancellationTokenParamName;
-    }
 
     public void OnEntry(AspectNetAttributeContext context)
     {

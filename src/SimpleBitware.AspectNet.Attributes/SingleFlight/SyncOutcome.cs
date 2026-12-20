@@ -1,3 +1,3 @@
 namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
 
-internal sealed record SyncOutcome(object? Value, Exception? Exception, bool IsFaulted);
+public sealed record SyncOutcome(object? Value, Exception? Exception, bool IsFaulted);

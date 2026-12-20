@@ -1,4 +1,3 @@
-using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.SingleFlight;
@@ -6,7 +5,7 @@ namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.SingleFlight;
 public partial class SingleFlightAttributeTests
 {
     [Test]
-    public async Task OnSuccessShould_Share_Result_When_TaskOfT_Calls_Are_Concurrent()
+    public async Task OnSuccess_Should_Share_Result_When_TaskOfT_Calls_Are_Concurrent()
     {
         //given
         var attribute = new SingleFlightAttribute();
@@ -34,7 +33,7 @@ public partial class SingleFlightAttributeTests
     }
 
     [Test]
-    public async Task OnSuccessShould_Complete_Follower_When_Task_Calls_Are_Concurrent()
+    public async Task OnSuccess_Should_Complete_Follower_When_Task_Calls_Are_Concurrent()
     {
         //given
         var attribute = new SingleFlightAttribute();
@@ -61,7 +60,7 @@ public partial class SingleFlightAttributeTests
     }
 
     [Test]
-    public async Task OnExceptionShould_Propagate_Leader_Exception_When_TaskOfT_Calls_Are_Concurrent()
+    public async Task OnException_Should_Propagate_Leader_Exception_When_TaskOfT_Calls_Are_Concurrent()
     {
         //given
         var attribute = new SingleFlightAttribute();
@@ -89,7 +88,7 @@ public partial class SingleFlightAttributeTests
     }
 
     [Test]
-    public async Task OnEntryShould_Cancel_Only_The_Follower_Task_When_Its_Token_Is_Canceled()
+    public async Task OnEntry_Should_Cancel_Only_The_Follower_Task_When_Its_Token_Is_Canceled()
     {
         //given
         var attribute = new SingleFlightAttribute();
@@ -115,7 +114,7 @@ public partial class SingleFlightAttributeTests
         attribute.OnEntry(activeFollowerContext);
 
         //when
-        canceledCaller.Cancel();
+        await canceledCaller.CancelAsync();
         var canceledTask = (Task<int>)canceledFollowerContext.ReturnValue!;
         var activeTask = (Task<int>)activeFollowerContext.ReturnValue!;
         var canceledException = await Assert.ThrowsAsync<OperationCanceledException>(async () => await canceledTask);
@@ -138,7 +137,7 @@ public partial class SingleFlightAttributeTests
     }
 
     [Test]
-    public void OnEntryShould_Throw_And_Skip_Execution_When_Async_Call_Is_PreCanceled()
+    public void OnEntry_Should_Throw_And_Skip_Execution_When_Async_Call_Is_PreCanceled()
     {
         //given
         var attribute = new SingleFlightAttribute();
@@ -160,7 +159,7 @@ public partial class SingleFlightAttributeTests
     }
 
     [Test]
-    public void OnEntryShould_Reject_ValueTask_Return_Type()
+    public void OnEntry_Should_Reject_ValueTask_Return_Type()
     {
         //given
         var attribute = new SingleFlightAttribute();

@@ -1,6 +1,6 @@
 namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
 
-internal sealed class SyncFlight
+public sealed class SyncFlight
 {
     private readonly ManualResetEventSlim done = new(initialState: false);
     private SyncOutcome? syncOutcome;

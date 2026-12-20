@@ -5,7 +5,7 @@ using SimpleBitware.AspectNet.Attributes.Extensions;
 
 namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
 
-internal sealed class SyncFlightHandler(string flightKey, CancellationToken cancellationToken) : ISingleFlightHandler
+public sealed class SyncFlightHandler(string flightKey, CancellationToken cancellationToken) : ISingleFlightHandler
 {
     private static readonly ConcurrentDictionary<string, SyncFlight> InFlight = new();
 

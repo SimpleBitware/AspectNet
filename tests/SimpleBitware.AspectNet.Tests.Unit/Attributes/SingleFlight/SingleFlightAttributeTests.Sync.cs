@@ -60,18 +60,23 @@ public partial class SingleFlightAttributeTests
         followerThread.Start((followerStarted, followerFinished));
         try
         {
-            Assert.That(followerStarted.Wait(TimeSpan.FromSeconds(5)), Is.True);
-            Assert.That(
-                SpinWait.SpinUntil(
-                    () => (followerThread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
-                    TimeSpan.FromSeconds(5)),
-                Is.True,
-                "The follower did not wait for the in-flight call.");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(followerStarted.Wait(TimeSpan.FromSeconds(5)), Is.True);
+                Assert.That(
+                    SpinWait.SpinUntil(
+                        () => (followerThread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+                        TimeSpan.FromSeconds(5)),
+                    Is.True,
+                    "The follower did not wait for the in-flight call.");
+            }
 
             //when
             leaderContext.ReturnValue = 23;
             attribute.OnSuccess(leaderContext);
+            
             Assert.That(followerFinished.Wait(TimeSpan.FromSeconds(5)), Is.True);
+            
             attribute.OnSuccess(followerContext);
             attribute.OnExit(leaderContext);
             attribute.OnExit(followerContext);
@@ -132,13 +137,16 @@ public partial class SingleFlightAttributeTests
         followerThread.Start((followerStarted, followerFinished));
         try
         {
-            Assert.That(followerStarted.Wait(TimeSpan.FromSeconds(5)), Is.True);
-            Assert.That(
-                SpinWait.SpinUntil(
-                    () => (followerThread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
-                    TimeSpan.FromSeconds(5)),
-                Is.True,
-                "The follower did not wait for the in-flight call.");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(followerStarted.Wait(TimeSpan.FromSeconds(5)), Is.True);
+                Assert.That(
+                    SpinWait.SpinUntil(
+                        () => (followerThread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+                        TimeSpan.FromSeconds(5)),
+                    Is.True,
+                    "The follower did not wait for the in-flight call.");
+            }
 
             //when
             leaderContext.Exception = originalException;

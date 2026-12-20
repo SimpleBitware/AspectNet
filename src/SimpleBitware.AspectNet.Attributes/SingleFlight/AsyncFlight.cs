@@ -4,7 +4,7 @@ using SimpleBitware.AspectNet.Attributes.Extensions;
 
 namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
 
-internal sealed class AsyncFlight : IDisposable
+public sealed class AsyncFlight : IDisposable
 {
     private static readonly ConcurrentDictionary<Type, Func<Task<Task>, Task>> GenericUnwrapCache = new();
     private static readonly ConcurrentDictionary<Type, Func<Task, CancellationToken, Task>> GenericWaitAsyncCache = new();
