@@ -47,7 +47,9 @@ public partial class SingleFlightAttributeTests
             {
                 attribute.OnEntry(followerContext);
             }
+#pragma warning disable CA1031
             catch (Exception exception)
+#pragma warning restore CA1031
             {
                 followerException = exception;
             }
@@ -124,7 +126,9 @@ public partial class SingleFlightAttributeTests
             {
                 attribute.OnEntry(followerContext);
             }
+#pragma warning disable CA1031
             catch (Exception exception)
+#pragma warning restore CA1031
             {
                 followerException = exception;
             }

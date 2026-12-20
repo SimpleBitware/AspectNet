@@ -51,7 +51,9 @@ public partial class SingleFlightAttributeTests
                 {
                     results[index] = testClass.ExecuteAsync(operationId);
                 }
+#pragma warning disable CA1031
                 catch (Exception exception)
+#pragma warning restore CA1031
                 {
                     errors[index] = exception;
                 }

@@ -8,12 +8,12 @@ internal static class AspectNetAttributeContextExtensions
     {
         public CancellationToken GetCancellationToken(out string? paramName)
         {
-            foreach (var parameter in aspectNetAttributeContext.Parameters)
+            var match = aspectNetAttributeContext.Parameters
+                .FirstOrDefault(p => p.Value is CancellationToken);
+
+            if (match.Value is CancellationToken ct)
             {
-                if (parameter.Value is not CancellationToken ct) 
-                    continue;
-            
-                paramName = parameter.Key;
+                paramName = match.Key;
                 return ct;
             }
 
