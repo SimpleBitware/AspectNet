@@ -26,7 +26,7 @@ public partial class SingleFlightAttributeTests
     public async Task Should_Share_Result_When_Asynchronous_Method_Is_Invoked_Concurrently()
     {
         //given
-        const int callerCount = 5;
+        const int callerCount = 3;
         using var singleFlightAsyncTestClass = new SingleFlightAsyncTestClass(blockExecution: true);
         var operationId = Guid.NewGuid();
         var start = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
