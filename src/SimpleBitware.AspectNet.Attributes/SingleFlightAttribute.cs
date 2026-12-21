@@ -11,7 +11,7 @@ namespace SimpleBitware.AspectNet.Attributes;
 /// Supports synchronous methods and methods returning <see cref="Task"/> or <see cref="Task{TResult}"/>.
 /// <see cref="ValueTask"/> return types are not supported since they are designed to be awaited only once.
 /// </remarks>
-[AttributeUsage(AttributeTargets.Method)]
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Property)]
 public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
 {
     /// <summary>
@@ -25,12 +25,12 @@ public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
         var taskResultType = kind == ReturnKind.GenericTask
             ? returnType.GetGenericArguments()[0]
             : null;
-        var callerToken = context.GetCancellationToken(out var cancellationTokenParamName);
-        var flightKey = context.BuildFlightKey();
+        var callerCancellationToken = context.GetCancellationToken(out var cancellationTokenParamName);
+        var memberExecutionReference = context.GetUniqueMethodExecutionReference();
 
         ISingleFlightHandler singleFlightHandler = kind == ReturnKind.Sync
-            ? new SyncFlightHandler(flightKey, callerToken)
-            : new AsyncFlightHandler(flightKey, taskResultType, callerToken, cancellationTokenParamName);
+            ? new SyncFlightHandler(memberExecutionReference, callerCancellationToken)
+            : new AsyncFlightHandler(memberExecutionReference, taskResultType, callerCancellationToken, cancellationTokenParamName);
 
         // pass the handler reference via Data bag to keep the aspect stateless and thread safe.
         context.Data = singleFlightHandler;

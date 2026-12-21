@@ -1,4 +1,6 @@
 using SimpleBitware.AspectNet.Attributes.SingleFlight;
+using SimpleBitware.AspectNet.Tests.Unit.Extensions;
+using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.SingleFlight;
 
@@ -8,11 +10,11 @@ public class SyncFlightHandlerTests
     public void OnEntry_Should_Share_Leader_Result_With_Follower()
     {
         //given
-        var key = Guid.NewGuid().ToString("N");
-        var leaderHandler = new SyncFlightHandler(key, CancellationToken.None);
-        var followerHandler = new SyncFlightHandler(key, CancellationToken.None);
-        var leaderContext = SingleFlightTestContextFactory.Create(typeof(int));
-        var followerContext = SingleFlightTestContextFactory.Create(typeof(int));
+        var memberName = Guid.NewGuid().ToString("N");
+        var leaderContext = SingleFlightTestContextFactory.Create(typeof(int), memberName);
+        var followerContext = SingleFlightTestContextFactory.Create(typeof(int), memberName);
+        var leaderHandler = SyncFlightHandlerFactory.Create(leaderContext);
+        var followerHandler = SyncFlightHandlerFactory.Create(followerContext);
         leaderHandler.OnEntry(leaderContext);
 
         using var followerStarted = new ManualResetEventSlim();
@@ -44,7 +46,7 @@ public class SyncFlightHandlerTests
                 Assert.That(followerStarted.Wait(TimeSpan.FromSeconds(5)), Is.True);
                 Assert.That(
                     SpinWait.SpinUntil(
-                        () => (followerThread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+                        () => (followerThread.ThreadState & ThreadState.WaitSleepJoin) != 0,
                         TimeSpan.FromSeconds(5)),
                     Is.True,
                     "The follower did not wait for the in-flight call.");
@@ -84,11 +86,11 @@ public class SyncFlightHandlerTests
     public void OnException_Should_Propagate_Leader_Exception_To_Follower()
     {
         //given
-        var key = Guid.NewGuid().ToString("N");
-        var leaderHandler = new SyncFlightHandler(key, CancellationToken.None);
-        var followerHandler = new SyncFlightHandler(key, CancellationToken.None);
-        var leaderContext = SingleFlightTestContextFactory.Create(typeof(int));
-        var followerContext = SingleFlightTestContextFactory.Create(typeof(int));
+        var memberName = Guid.NewGuid().ToString("N");
+        var leaderContext = SingleFlightTestContextFactory.Create(typeof(int), memberName);
+        var followerContext = SingleFlightTestContextFactory.Create(typeof(int), memberName);
+        var leaderHandler = SyncFlightHandlerFactory.Create(leaderContext);
+        var followerHandler = SyncFlightHandlerFactory.Create(followerContext);
         var originalException = new InvalidOperationException("leader failure");
         leaderHandler.OnEntry(leaderContext);
 
@@ -155,11 +157,11 @@ public class SyncFlightHandlerTests
     public void OnExit_Should_Fail_Follower_When_Leader_Has_No_Outcome()
     {
         //given
-        var key = Guid.NewGuid().ToString("N");
-        var leaderHandler = new SyncFlightHandler(key, CancellationToken.None);
-        var followerHandler = new SyncFlightHandler(key, CancellationToken.None);
-        var leaderContext = SingleFlightTestContextFactory.Create(typeof(int));
-        var followerContext = SingleFlightTestContextFactory.Create(typeof(int));
+        var memberName = Guid.NewGuid().ToString("N");
+        var leaderContext = SingleFlightTestContextFactory.Create(typeof(int), memberName);
+        var followerContext = SingleFlightTestContextFactory.Create(typeof(int), memberName);
+        var leaderHandler = SyncFlightHandlerFactory.Create(leaderContext);
+        var followerHandler = SyncFlightHandlerFactory.Create(followerContext);
         leaderHandler.OnEntry(leaderContext);
 
         Exception? followerException = null;
@@ -205,7 +207,7 @@ public class SyncFlightHandlerTests
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(followerException, Is.TypeOf<InvalidOperationException>());
-                Assert.That(followerException!.Message, Does.Contain(key));
+                Assert.That(followerException!.Message, Does.Contain(followerContext.GetUniqueMethodExecutionReference().GetHashCode().ToString()));
             }
         }
         finally
@@ -221,12 +223,14 @@ public class SyncFlightHandlerTests
     public void OnEntry_Should_Throw_When_Follower_Cancellation_Is_Requested()
     {
         //given
-        var key = Guid.NewGuid().ToString("N");
-        var leaderHandler = new SyncFlightHandler(key, CancellationToken.None);
-        using var cancellation = new CancellationTokenSource();
-        var followerHandler = new SyncFlightHandler(key, cancellation.Token);
-        var leaderContext = SingleFlightTestContextFactory.Create(typeof(int));
-        var followerContext = SingleFlightTestContextFactory.Create(typeof(int));
+        var memberName = Guid.NewGuid().ToString("N");
+        const string parameterName = "cancellationToken";
+        var leaderContext = SingleFlightTestContextFactory.Create(typeof(int), memberName, parameters: [(parameterName, CancellationToken.None)]);
+        var leaderHandler = SyncFlightHandlerFactory.Create(leaderContext);
+        
+        using var cancellationTokenSource = new CancellationTokenSource();
+        var followerContext = SingleFlightTestContextFactory.Create(typeof(int), memberName);
+        var followerHandler = SyncFlightHandlerFactory.Create(followerContext, cancellationTokenSource.Token);
         leaderHandler.OnEntry(leaderContext);
 
         using var followerReady = new ManualResetEventSlim();
@@ -253,14 +257,14 @@ public class SyncFlightHandlerTests
                 Assert.That(followerReady.Wait(TimeSpan.FromSeconds(5)), Is.True);
                 Assert.That(
                     SpinWait.SpinUntil(
-                        () => (followerThread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+                        () => (followerThread.ThreadState & ThreadState.WaitSleepJoin) != 0,
                         TimeSpan.FromSeconds(5)),
                     Is.True,
                     "The follower did not wait for the in-flight call.");
             }
 
             //when
-            cancellation.Cancel();
+            cancellationTokenSource.Cancel();
 
             //then
             using (Assert.EnterMultipleScope())

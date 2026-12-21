@@ -1,4 +1,6 @@
+using System.Text;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
+using SimpleBitware.AspectNet.Attributes.Cache;
 
 namespace SimpleBitware.AspectNet.Attributes.Extensions;
 
@@ -21,19 +23,51 @@ internal static class AspectNetAttributeContextExtensions
             return CancellationToken.None;
         }
 
-        public string BuildFlightKey()
+        public MemberExecutionReference GetUniqueMethodExecutionReference()
         {
-            var args = string.Join("|", aspectNetAttributeContext.Parameters.Select(p =>
-            {
-                return p.Value switch
-                {
-                    null => $"{p.Key}=<null>",
-                    CancellationToken => $"{p.Key}=<ct>",
-                    _ => $"{p.Key}={p.Value}"
-                };
-            }));
+            return MemberExecutionReference.Create(
+                aspectNetAttributeContext.ClassType, 
+                aspectNetAttributeContext.MemberName, 
+                aspectNetAttributeContext.ReturnType, 
+                aspectNetAttributeContext.Instance, 
+                aspectNetAttributeContext.Parameters);
+        }
+        
+        public string GetMemberUniqueIdentifier()
+        {
+            var declaringType = aspectNetAttributeContext.ClassType.AssemblyQualifiedName
+                                ?? aspectNetAttributeContext.ClassType.FullName
+                                ?? aspectNetAttributeContext.ClassType.Name;
 
-            return $"{aspectNetAttributeContext.ClassType.FullName}.{aspectNetAttributeContext.MemberName}({args})";
+            if (aspectNetAttributeContext.Parameters.Count == 0)
+                return $"{declaringType}::{aspectNetAttributeContext.MemberName}()";
+
+            var sb = new StringBuilder();
+            sb.Append(declaringType)
+                .Append("::")
+                .Append(aspectNetAttributeContext.MemberName)
+                .Append('(');
+
+            var first = true;
+            foreach (var paramName in aspectNetAttributeContext.Parameters.Keys)
+            {
+                if (!first)
+                    sb.Append(',');
+
+                sb.Append(paramName);
+                first = false;
+            }
+
+            sb.Append(')');
+            return sb.ToString();
+        }
+
+        public bool IsCacheable()
+        {
+            if (aspectNetAttributeContext.ReturnType is null || aspectNetAttributeContext.ReturnType == typeof(void))
+                return false;
+
+            return aspectNetAttributeContext.ReturnType != typeof(Task);
         }
     }
 }

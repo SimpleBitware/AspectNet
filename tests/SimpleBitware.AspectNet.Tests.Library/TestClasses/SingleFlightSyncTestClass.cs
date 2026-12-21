@@ -6,18 +6,18 @@ public sealed class SingleFlightSyncTestClass(bool blockExecution = false) : IDi
 {
     private readonly ManualResetEventSlim executionGate = new(initialState: !blockExecution);
     private readonly ManualResetEventSlim executionStarted = new();
-    private int executionCount;
+    private int methodExecutionCount;
 
-    public int ExecutionCount => Volatile.Read(ref executionCount);
+    public int ExecutionCount => Volatile.Read(ref methodExecutionCount);
 
     [SingleFlight]
     public int Execute(Guid operationId)
     {
         Console.WriteLine($"{nameof(SingleFlightSyncTestClass)} executing {nameof(Execute)} with operation {operationId}");
-        var invocationCount = Interlocked.Increment(ref executionCount);
+        var executionCount = Interlocked.Increment(ref methodExecutionCount);
         executionStarted.Set();
         executionGate.Wait();
-        return invocationCount;
+        return executionCount;
     }
 
     public bool WaitForExecution(TimeSpan timeout) => executionStarted.Wait(timeout);

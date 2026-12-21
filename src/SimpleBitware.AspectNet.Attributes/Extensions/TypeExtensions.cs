@@ -4,21 +4,23 @@ namespace SimpleBitware.AspectNet.Attributes.Extensions;
 
 internal static class TypeExtensions
 {
-    extension(Type returnType)
+    extension(Type type)
     {
         public ReturnKind ClassifyReturnType()
         {
-            if (returnType == typeof(ValueTask) ||
-                (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(ValueTask<>)))
+            if (type == typeof(ValueTask) ||
+                (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>)))
                 throw new NotSupportedException($"ValueTask or ValueTask<T> return types not supported. Return Task or Task<T> instead.");
 
-            if (returnType == typeof(Task))
+            if (type == typeof(Task))
                 return ReturnKind.Task;
 
-            if (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(Task<>))
-                return ReturnKind.GenericTask;
-
-            return ReturnKind.Sync;
+            return type.IsGenericTask() 
+                ? ReturnKind.GenericTask 
+                : ReturnKind.Sync;
         }
+        
+        public bool IsGenericTask()
+            => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Task<>);
     }
 }

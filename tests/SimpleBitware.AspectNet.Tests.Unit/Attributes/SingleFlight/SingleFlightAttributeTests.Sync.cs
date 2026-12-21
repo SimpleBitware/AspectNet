@@ -1,4 +1,5 @@
 using SimpleBitware.AspectNet.Attributes;
+using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.SingleFlight;
 
@@ -9,7 +10,8 @@ public partial class SingleFlightAttributeTests
     {
         //given
         var attribute = new SingleFlightAttribute();
-        var context = SingleFlightTestContextFactory.Create(typeof(int));
+        var memberName = Guid.NewGuid().ToString("N");
+        var context = SingleFlightTestContextFactory.Create(typeof(int), memberName);
 
         //when
         attribute.OnEntry(context);

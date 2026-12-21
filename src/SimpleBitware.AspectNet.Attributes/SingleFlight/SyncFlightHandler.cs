@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
+using SimpleBitware.AspectNet.Attributes.Cache;
 using SimpleBitware.AspectNet.Attributes.Extensions;
 
 namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
@@ -8,13 +9,11 @@ namespace SimpleBitware.AspectNet.Attributes.SingleFlight;
 /// <summary>
 /// Handles the aspect lifecycle for callers sharing a synchronous flight.
 /// </summary>
-/// <param name="flightKey">The key identifying equivalent method invocations.</param>
+/// <param name="memberExecutionReference">The key identifying equivalent method invocations.</param>
 /// <param name="cancellationToken">The token that can cancel a follower's wait.</param>
-public sealed class SyncFlightHandler(string flightKey, CancellationToken cancellationToken) : ISingleFlightHandler
+public sealed class SyncFlightHandler(MemberExecutionReference memberExecutionReference, CancellationToken cancellationToken) : ISingleFlightHandler
 {
-    private static readonly ConcurrentDictionary<string, SyncFlight> InFlight = new();
-
-    private readonly string flightKey = flightKey ?? throw new ArgumentNullException(nameof(flightKey));
+    private static readonly ConcurrentDictionary<MemberExecutionReference, SyncFlight> InFlight = new();
     private SyncFlight? activeFlight;
     private bool isLeader;
 
@@ -22,7 +21,7 @@ public sealed class SyncFlightHandler(string flightKey, CancellationToken cancel
     public void OnEntry(AspectNetAttributeContext context)
     {
         var candidate = new SyncFlight();
-        var active = InFlight.GetOrAdd(flightKey, candidate);
+        var active = InFlight.GetOrAdd(memberExecutionReference, candidate);
 
         if (!ReferenceEquals(active, candidate))
         {
@@ -48,7 +47,7 @@ public sealed class SyncFlightHandler(string flightKey, CancellationToken cancel
         if (!isLeader || activeFlight == null)
             return;
 
-        InFlight.TryRemoveWhenMatch(flightKey, activeFlight);
+        InFlight.TryRemoveWhenMatch(memberExecutionReference, activeFlight);
         activeFlight.CompleteWithValue(context.ReturnValue);
         isLeader = false;
     }
@@ -59,7 +58,7 @@ public sealed class SyncFlightHandler(string flightKey, CancellationToken cancel
         if (!isLeader || activeFlight == null || context.Exception == null)
             return;
 
-        InFlight.TryRemoveWhenMatch(flightKey, activeFlight);
+        InFlight.TryRemoveWhenMatch(memberExecutionReference, activeFlight);
         activeFlight.CompleteWithException(context.Exception);
         isLeader = false;
     }
@@ -71,9 +70,9 @@ public sealed class SyncFlightHandler(string flightKey, CancellationToken cancel
         if (!isLeader || activeFlight == null)
             return;
 
-        var fallbackError = new InvalidOperationException($"SingleFlight leader for '{flightKey}' exited without completing.");
+        var fallbackError = new InvalidOperationException($"SingleFlight leader for '{memberExecutionReference}' and hash '{memberExecutionReference.GetHashCode()}' exited without completing.");
 
-        InFlight.TryRemoveWhenMatch(flightKey, activeFlight);
+        InFlight.TryRemoveWhenMatch(memberExecutionReference, activeFlight);
         activeFlight.CompleteWithException(fallbackError);
         isLeader = false;
     }
