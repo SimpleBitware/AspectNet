@@ -1,0 +1,126 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using Microsoft.Extensions.Caching.Memory;
+using SimpleBitware.AspectNet.Abstractions.Attributes;
+using SimpleBitware.AspectNet.Attributes.Cache;
+using SimpleBitware.AspectNet.Attributes.Extensions;
+
+namespace SimpleBitware.AspectNet.Attributes;
+
+/// <summary>
+/// Caches method or property getter results for a configurable duration based on exact parameter values.
+/// <see cref="CancellationToken"/> parameters are ignored.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Property)]
+public sealed class CacheAttribute : AbstractAspectNetAttribute
+{
+    private static readonly ConcurrentDictionary<string, MemoryCache> Caches = new();
+    private TimeSpan duration;
+
+    /// <summary>
+    /// The cache entry lifetime.
+    /// Defaults to 15m (unbounded).
+    /// </summary>
+    public string Duration
+    {
+        get => field;
+        set
+        {
+            duration = TimeSpan.Parse(value, CultureInfo.InvariantCulture);
+            field = value;
+        }
+    } = "15m";
+    
+    /// <summary>
+    /// Gets or sets the maximum number of cached entries for each decorated method or property.
+    /// Defaults to <see cref="int.MaxValue"/> (unbounded).
+    /// </summary>
+    public int SizeLimit 
+    {
+        get => field;
+        set
+        {
+            if(value <= 0)
+                throw new ArgumentException("Limit must be greater than zero.");
+                
+            field = value;
+        }
+    } = int.MaxValue;
+    
+    public override void OnEntry(AspectNetAttributeContext context)
+    {
+        if (!context.IsCacheable())
+            return;
+
+        var memberUniqueIdentifier = context.GetMemberUniqueIdentifier();
+        var cache = Caches.GetOrAdd(
+            memberUniqueIdentifier,
+            _ => new MemoryCache(new MemoryCacheOptions
+            {
+                SizeLimit = SizeLimit == int.MaxValue ? null : SizeLimit
+            }));
+
+        var cacheKey = context.GetUniqueMethodExecutionReference();
+        if (cache.TryGetValue(cacheKey, out var cachedValue))
+        {
+            context.ReturnValue = cachedValue;
+            context.SkipMethodExecution = true;
+            return;
+        }
+
+        context.Data = new PendingCacheWrite(cache, cacheKey, duration, context.ReturnType!);
+    }
+
+    public override void OnSuccess(AspectNetAttributeContext context)
+    {
+        if (context.Data is not PendingCacheWrite pendingCacheWrite)
+            return;
+
+        var returnValue = context.ReturnValue;
+
+        if (returnValue is Task task && pendingCacheWrite.ReturnType.IsGenericTask())
+        {
+            if (task.Status == TaskStatus.RanToCompletion)
+            {
+                Store(pendingCacheWrite, returnValue);
+            }
+            else if (!task.IsCompleted)
+            {
+                task.ContinueWith(
+                    completedTask =>
+                    {
+                        if (completedTask.Status == TaskStatus.RanToCompletion)
+                            Store(pendingCacheWrite, completedTask);
+                    },
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+            }
+
+            return;
+        }
+
+        Store(pendingCacheWrite, returnValue);
+    }
+
+    public override void OnException(AspectNetAttributeContext context)
+    {
+        context.Data = null;
+    }
+
+    public override void OnExit(AspectNetAttributeContext context)
+    {
+        context.Data = null;
+    }
+
+    private static void Store(PendingCacheWrite pending, object? value)
+    {
+        var options = new MemoryCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = pending.Duration,
+            Size = 1
+        };
+
+        pending.Cache.Set(pending.Key, value, options);
+    }
+}
