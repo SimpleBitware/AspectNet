@@ -15,7 +15,7 @@ namespace SimpleBitware.AspectNet.Attributes;
 public sealed class CacheAttribute : AbstractAspectNetAttribute
 {
     private static readonly ConcurrentDictionary<string, MemoryCache> Caches = new();
-    private TimeSpan duration;
+    private TimeSpan duration = TimeSpan.FromMinutes(15);
 
     /// <summary>
     /// The cache entry lifetime.
