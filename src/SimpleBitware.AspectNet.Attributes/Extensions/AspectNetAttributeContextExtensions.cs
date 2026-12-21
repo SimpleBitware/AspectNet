@@ -35,31 +35,11 @@ internal static class AspectNetAttributeContextExtensions
         
         public string GetMemberUniqueIdentifier()
         {
-            var declaringType = aspectNetAttributeContext.ClassType.AssemblyQualifiedName
-                                ?? aspectNetAttributeContext.ClassType.FullName
-                                ?? aspectNetAttributeContext.ClassType.Name;
+            var type = aspectNetAttributeContext.ClassType;
+            var declaringType = type.AssemblyQualifiedName ?? type.FullName ?? type.Name;
+            var parameters = string.Join(",", aspectNetAttributeContext.Parameters.Keys);
 
-            if (aspectNetAttributeContext.Parameters.Count == 0)
-                return $"{declaringType}::{aspectNetAttributeContext.MemberName}()";
-
-            var sb = new StringBuilder();
-            sb.Append(declaringType)
-                .Append("::")
-                .Append(aspectNetAttributeContext.MemberName)
-                .Append('(');
-
-            var first = true;
-            foreach (var paramName in aspectNetAttributeContext.Parameters.Keys)
-            {
-                if (!first)
-                    sb.Append(',');
-
-                sb.Append(paramName);
-                first = false;
-            }
-
-            sb.Append(')');
-            return sb.ToString();
+            return $"{declaringType}::{aspectNetAttributeContext.MemberName}({parameters})";
         }
 
         public bool IsCacheable()
