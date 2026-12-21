@@ -74,6 +74,7 @@ public partial class CacheAttributeTests
 
         //when
         var firstResult = cacheTestClass.ExecuteWithSizeLimit(1);
+        var cachedFirstResult = cacheTestClass.ExecuteWithSizeLimit(1);
         var secondResult = cacheTestClass.ExecuteWithSizeLimit(2);
         cacheTestClass.ExecuteWithSizeLimit(1);
         cacheTestClass.ExecuteWithSizeLimit(2);
@@ -82,8 +83,9 @@ public partial class CacheAttributeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(firstResult, Is.EqualTo(2));
+            Assert.That(cachedFirstResult, Is.EqualTo(2));
             Assert.That(secondResult, Is.EqualTo(4));
-            Assert.That(cacheTestClass.SizeLimitedMethodExecutionCount, Is.GreaterThan(2));
+            Assert.That(cacheTestClass.SizeLimitedMethodExecutionCount, Is.EqualTo(3));
         }
     }
 }

@@ -12,6 +12,7 @@ public partial class SingleFlightAttributeTests
         var attribute = new SingleFlightAttribute();
         var memberName = Guid.NewGuid().ToString("N");
         var context = SingleFlightTestContextFactory.Create(typeof(int), memberName);
+        context.Data["Existing"] = "value";
 
         //when
         attribute.OnEntry(context);
@@ -24,7 +25,8 @@ public partial class SingleFlightAttributeTests
         {
             Assert.That(context.SkipMethodExecution, Is.False);
             Assert.That(context.ReturnValue, Is.EqualTo(17));
-            Assert.That(context.Data, Is.Not.Null);
+            Assert.That(context.Data["Existing"], Is.EqualTo("value"));
+            Assert.That(context.Data[nameof(SingleFlightAttribute)], Is.Not.Null);
         }
     }
 

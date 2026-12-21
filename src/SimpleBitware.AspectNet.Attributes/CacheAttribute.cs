@@ -16,6 +16,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
 {
     private static readonly ConcurrentDictionary<string, MemoryCache> Caches = new();
     private TimeSpan duration = TimeSpan.FromMinutes(15);
+    private PendingCacheWrite? pendingCacheWrite;
 
     /// <summary>
     /// The cache entry lifetime.
@@ -68,21 +69,21 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
             return;
         }
 
-        context.Data = new PendingCacheWrite(cache, cacheKey, duration, context.ReturnType!);
+        pendingCacheWrite = new PendingCacheWrite(cache, cacheKey, duration, context.ReturnType!);
     }
 
     public override void OnSuccess(AspectNetAttributeContext context)
     {
-        if (context.Data is not PendingCacheWrite pendingCacheWrite)
+        if (pendingCacheWrite is not { } pending)
             return;
 
         var returnValue = context.ReturnValue;
 
-        if (returnValue is Task task && pendingCacheWrite.ReturnType.IsGenericTask())
+        if (returnValue is Task task && pending.ReturnType.IsGenericTask())
         {
             if (task.Status == TaskStatus.RanToCompletion)
             {
-                Store(pendingCacheWrite, returnValue);
+                Store(pending, returnValue);
             }
             else if (!task.IsCompleted)
             {
@@ -90,7 +91,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
                     completedTask =>
                     {
                         if (completedTask.Status == TaskStatus.RanToCompletion)
-                            Store(pendingCacheWrite, completedTask);
+                            Store(pending, completedTask);
                     },
                     CancellationToken.None,
                     TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously,
@@ -100,17 +101,17 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
             return;
         }
 
-        Store(pendingCacheWrite, returnValue);
+        Store(pending, returnValue);
     }
 
     public override void OnException(AspectNetAttributeContext context)
     {
-        context.Data = null;
+        pendingCacheWrite = null;
     }
 
     public override void OnExit(AspectNetAttributeContext context)
     {
-        context.Data = null;
+        pendingCacheWrite = null;
     }
 
     private static void Store(PendingCacheWrite pending, object? value)

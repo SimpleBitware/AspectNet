@@ -20,7 +20,8 @@ public class ActivityComparer : Comparer<ExpectedActivity>
             x.Context.Instance == y.Context.Instance &&
             x.Context.Exception?.GetType() == y.Context.Exception?.GetType() &&
             x.Context.ReturnValue?.ToString() == y.Context.ReturnValue?.ToString() &&
-            x.Context.Data == y.Context.Data;
+            x.Context.Data.Count == y.Context.Data.Count &&
+            x.Context.Data.All(data => y.Context.Data.TryGetValue(data.Key, out var value) && Equals(data.Value, value));
 
         return isEqual ? 0 : 1;
     }

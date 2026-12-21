@@ -52,8 +52,8 @@ public sealed class AspectNetAttributeContext
     public bool SkipMethodExecution { get; set; }
     
     /// <summary>
-    /// Gets or sets arbitrary data that can be shared between aspect lifecycle method calls for the same execution.
+    /// Gets arbitrary named data that can be shared between aspect lifecycle method calls for the same execution.
     /// Useful for passing state between <see cref="AbstractAspectNetAttribute.OnEntry"/>, <see cref="AbstractAspectNetAttribute.OnSuccess"/>/<see cref="AbstractAspectNetAttribute.OnException"/>, and <see cref="AbstractAspectNetAttribute.OnExit"/> calls.
     /// </summary>
-    public object? Data { get; set; }
+    public Dictionary<string, object?> Data { get; init; } = [];
 }

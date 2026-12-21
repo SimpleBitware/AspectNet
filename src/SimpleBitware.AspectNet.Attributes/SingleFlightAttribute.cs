@@ -14,6 +14,8 @@ namespace SimpleBitware.AspectNet.Attributes;
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property)]
 public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
 {
+    private const string HandlerDataKey = nameof(SingleFlightAttribute);
+
     /// <summary>
     /// Starts or joins the in-flight execution associated with the method and its arguments.
     /// </summary>
@@ -32,8 +34,7 @@ public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
             ? new SyncFlightHandler(memberExecutionReference, callerCancellationToken)
             : new AsyncFlightHandler(memberExecutionReference, taskResultType, callerCancellationToken, cancellationTokenParamName);
 
-        // pass the handler reference via Data bag to keep the aspect stateless and thread safe.
-        context.Data = singleFlightHandler;
+        context.Data[HandlerDataKey] = singleFlightHandler;
         singleFlightHandler.OnEntry(context);
     }
 
@@ -42,19 +43,22 @@ public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
     /// </summary>
     /// <param name="context">The context containing the successful return value.</param>
     public override void OnSuccess(AspectNetAttributeContext context)
-        => (context.Data as ISingleFlightHandler)?.OnSuccess(context);
+        => GetHandler(context)?.OnSuccess(context);
 
     /// <summary>
     /// Publishes the leader invocation's exception to its waiting callers.
     /// </summary>
     /// <param name="context">The context containing the exception.</param>
     public override void OnException(AspectNetAttributeContext context)
-        => (context.Data as ISingleFlightHandler)?.OnException(context);
+        => GetHandler(context)?.OnException(context);
 
     /// <summary>
     /// Performs cleanup for an in-flight execution that did not complete successfully or exceptionally.
     /// </summary>
     /// <param name="context">The context for the method invocation.</param>
     public override void OnExit(AspectNetAttributeContext context)
-        => (context.Data as ISingleFlightHandler)?.OnExit(context);
+        => GetHandler(context)?.OnExit(context);
+
+    private static ISingleFlightHandler? GetHandler(AspectNetAttributeContext context)
+        => context.Data.TryGetValue(HandlerDataKey, out var handler) ? handler as ISingleFlightHandler : null;
 }

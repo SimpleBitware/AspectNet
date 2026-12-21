@@ -12,6 +12,7 @@ namespace SimpleBitware.AspectNet.Attributes;
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor)]
 public class BenchmarkAttribute: AbstractAspectNetAttribute
 {
+    private const string StopwatchDataKey = nameof(BenchmarkAttribute);
     private readonly ILogger<BenchmarkAttribute> logger;
 
     /// <summary>
@@ -37,8 +38,9 @@ public class BenchmarkAttribute: AbstractAspectNetAttribute
     /// <inheritdoc />
     public override void OnEntry(AspectNetAttributeContext context)
     {
-        context.Data = new Stopwatch();
-        ((Stopwatch)context.Data).Start();
+        var stopwatch = new Stopwatch();
+        context.Data[StopwatchDataKey] = stopwatch;
+        stopwatch.Start();
         base.OnEntry(context);
     }
 
@@ -46,12 +48,15 @@ public class BenchmarkAttribute: AbstractAspectNetAttribute
     public override void OnExit(AspectNetAttributeContext context)
     {
         base.OnExit(context);
-        (context.Data as Stopwatch)?.Stop();
+        GetStopwatch(context)?.Stop();
         LogBenchmark(context);
     }
 
     private void LogBenchmark(AspectNetAttributeContext context)
     {
-        logger.LogInformation("{0}.{1} run for {2}", context.ClassType.FullName, context.MemberName, (context.Data as Stopwatch)?.Elapsed.ToString(Format, CultureInfo.InvariantCulture) ?? "error");
+        logger.LogInformation("{0}.{1} run for {2}", context.ClassType.FullName, context.MemberName, GetStopwatch(context)?.Elapsed.ToString(Format, CultureInfo.InvariantCulture) ?? "error");
     }
+
+    private static Stopwatch? GetStopwatch(AspectNetAttributeContext context)
+        => context.Data.TryGetValue(StopwatchDataKey, out var stopwatch) ? stopwatch as Stopwatch : null;
 }
