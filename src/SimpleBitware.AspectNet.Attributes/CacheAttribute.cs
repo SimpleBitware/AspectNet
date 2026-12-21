@@ -15,8 +15,8 @@ namespace SimpleBitware.AspectNet.Attributes;
 public sealed class CacheAttribute : AbstractAspectNetAttribute
 {
     private static readonly ConcurrentDictionary<string, MemoryCache> Caches = new();
+    private const string PendingCacheWriteDataKey = nameof(CacheAttribute);
     private TimeSpan duration = TimeSpan.FromMinutes(15);
-    private PendingCacheWrite? pendingCacheWrite;
 
     /// <summary>
     /// The cache entry lifetime.
@@ -69,12 +69,13 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
             return;
         }
 
-        pendingCacheWrite = new PendingCacheWrite(cache, cacheKey, duration, context.ReturnType!);
+        context.Data[PendingCacheWriteDataKey] = new PendingCacheWrite(cache, cacheKey, duration, context.ReturnType!);
     }
 
     public override void OnSuccess(AspectNetAttributeContext context)
     {
-        if (pendingCacheWrite is not { } pending)
+        if (!context.Data.TryGetValue(PendingCacheWriteDataKey, out var pendingValue) ||
+            pendingValue is not PendingCacheWrite pending)
             return;
 
         var returnValue = context.ReturnValue;
@@ -106,12 +107,12 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
 
     public override void OnException(AspectNetAttributeContext context)
     {
-        pendingCacheWrite = null;
+        context.Data.Remove(PendingCacheWriteDataKey);
     }
 
     public override void OnExit(AspectNetAttributeContext context)
     {
-        pendingCacheWrite = null;
+        context.Data.Remove(PendingCacheWriteDataKey);
     }
 
     private static void Store(PendingCacheWrite pending, object? value)
