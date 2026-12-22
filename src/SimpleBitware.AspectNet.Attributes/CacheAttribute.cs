@@ -20,7 +20,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
 
     /// <summary>
     /// The cache entry lifetime.
-    /// Defaults to 15m (unbounded).
+    /// Defaults to 00:15:00 (unbounded).
     /// </summary>
     public string Duration
     {
@@ -30,7 +30,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
             duration = TimeSpan.Parse(value, CultureInfo.InvariantCulture);
             field = value;
         }
-    } = "15m";
+    } = "00:15:00";
     
     /// <summary>
     /// Gets or sets the maximum number of cached entries for each decorated method or property.

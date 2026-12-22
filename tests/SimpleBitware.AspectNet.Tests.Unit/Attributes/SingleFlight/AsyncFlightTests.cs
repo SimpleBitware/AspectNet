@@ -92,7 +92,9 @@ public class AsyncFlightTests
         {
             var exception = await Assert.ThrowsAsync<OperationCanceledException>(
                 async () => await canceledCallerTasks[index]);
-            Assert.That(exception.CancellationToken, Is.EqualTo(callerTokens[index]));
+            
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception!.CancellationToken, Is.EqualTo(callerTokens[index]));
         }
 
         using (Assert.EnterMultipleScope())

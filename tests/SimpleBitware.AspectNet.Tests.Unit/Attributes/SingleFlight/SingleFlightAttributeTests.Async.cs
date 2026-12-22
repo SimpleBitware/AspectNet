@@ -131,7 +131,8 @@ public partial class SingleFlightAttributeTests
         //then
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(canceledException.CancellationToken, Is.EqualTo(canceledCaller.Token));
+            Assert.That(canceledException, Is.Not.Null);
+            Assert.That(canceledException!.CancellationToken, Is.EqualTo(canceledCaller.Token));
             Assert.That(activeResult, Is.EqualTo(7));
             Assert.That(executionToken.IsCancellationRequested, Is.False);
         }

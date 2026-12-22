@@ -112,7 +112,8 @@ public class AsyncFlightHandlerTests
         //then
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(canceledException.CancellationToken, Is.EqualTo(cancellationTokenSource.Token));
+            Assert.That(canceledException, Is.Not.Null);
+            Assert.That(canceledException!.CancellationToken, Is.EqualTo(cancellationTokenSource.Token));
             Assert.That(executionToken.IsCancellationRequested, Is.False);
         }
     }
