@@ -18,7 +18,6 @@ internal static class AnalyserVerifier<TAnalyzer>
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
         };
 
-        // Add the assembly that defines [Cache] / [SingleFlight]
         test.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(typeof(CacheAttribute).Assembly.Location));
         test.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(typeof(AbstractAspectNetAttribute).Assembly.Location));
         test.ExpectedDiagnostics.AddRange(expected);
