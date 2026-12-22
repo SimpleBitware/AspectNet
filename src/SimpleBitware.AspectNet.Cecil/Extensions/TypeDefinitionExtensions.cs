@@ -8,7 +8,7 @@ namespace SimpleBitware.AspectNet.Cecil.Extensions;
 /// <summary>
 /// Provides extension methods for working with type definitions in Mono.Cecil.
 /// </summary>
-public static class TypeDefinitionExtensions
+internal static class TypeDefinitionExtensions
 {
     // These attributes control how C# decompilers and compilers read the signature
     // (Nullability, params, tuples, ref readonly, etc.)

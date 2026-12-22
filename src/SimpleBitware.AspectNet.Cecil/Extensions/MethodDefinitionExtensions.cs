@@ -14,7 +14,7 @@ namespace SimpleBitware.AspectNet.Cecil.Extensions;
 /// This class contains the core weaving logic for AspectNet, including method body transformation,
 /// try-catch-finally block generation, and aspect attribute processing.
 /// </remarks>
-public static class MethodDefinitionExtensions
+internal static class MethodDefinitionExtensions
 {
     /// <summary>
     /// Applies a marker attribute to a weaved method to indicate it has been processed.

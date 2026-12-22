@@ -9,7 +9,7 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 /// This immutable class serves as the output of various builder classes, encapsulating
 /// the IL instructions that have been generated through the fluent builder pattern.
 /// </remarks>
-public class InstructionSet
+internal class InstructionSet
 {
     /// <summary>
     /// Gets the array of IL instructions.

@@ -2,7 +2,7 @@ using Mono.Cecil.Cil;
 
 namespace SimpleBitware.AspectNet.Cecil.Extensions;
 
-public static class InstructionExtensions
+internal static class InstructionExtensions
 {
     public static List<Instruction> ApplyPeepholeOptimization(this List<Instruction> instructions)
     {

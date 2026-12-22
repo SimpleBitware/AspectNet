@@ -12,7 +12,7 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 /// methods for constructing and modifying entire method bodies during IL weaving.
 /// It manages instruction sequences and exception handlers for the target method.
 /// </remarks>
-public class MethodBodyBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache) : InstructionSetBlockBuilderBase<MethodBodyBuilder>(method, processor, moduleCache)
+internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache) : InstructionSetBlockBuilderBase<MethodBodyBuilder>(method, processor, moduleCache)
 {
     /// <summary>
     /// Clears all instructions and exception handlers from the method body.

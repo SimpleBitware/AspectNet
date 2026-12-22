@@ -6,7 +6,7 @@ namespace SimpleBitware.AspectNet.Cecil.Extensions;
 /// <summary>
 /// Provides extension methods for working with custom attributes in Mono.Cecil.
 /// </summary>
-public static class CustomAttributeExtensions
+internal static class CustomAttributeExtensions
 {
     /// <summary>
     /// The default priority value used when no priority is explicitly specified.

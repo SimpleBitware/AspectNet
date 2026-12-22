@@ -9,7 +9,7 @@ namespace SimpleBitware.AspectNet.Cecil.Extensions;
 /// <remarks>
 /// This class contains utilities for applying instruction sets to method bodies.
 /// </remarks>
-public static class MethodBodyExtensions
+internal static class MethodBodyExtensions
 {
     /// <summary>
     /// Applies an instruction set to a method definition, replacing its current body.

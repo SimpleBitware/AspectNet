@@ -13,7 +13,7 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 /// It manages IL instructions, method definitions, IL processors, and module caching.
 /// Derived classes extend this functionality with domain-specific instruction generation methods.
 /// </remarks>
-public abstract class InstructionSetBuilderBase<TBuilder>(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
+internal abstract class InstructionSetBuilderBase<TBuilder>(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
     where TBuilder : InstructionSetBuilderBase<TBuilder>
 {
     /// <summary>

@@ -10,7 +10,7 @@ namespace SimpleBitware.AspectNet.Cecil.Runtime;
 /// This class imports and caches method references for the four main aspect lifecycle methods
 /// (OnEntry, OnSuccess, OnException, OnExit) from the IAspectNetAttribute interface.
 /// </remarks>
-public class AspectReferences
+internal class AspectReferences
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="AspectReferences"/> class.
