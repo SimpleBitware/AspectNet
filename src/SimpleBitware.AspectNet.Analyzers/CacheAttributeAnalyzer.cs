@@ -7,7 +7,7 @@ using SimpleBitware.AspectNet.Analyzers.Extensions;
 namespace SimpleBitware.AspectNet.Analyzers;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class CacheAttributeAnalyser : MemberAttributeAnalyzerBase
+public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
 {
     protected override string TargetAttributeMetadataName => "SimpleBitware.AspectNet.Attributes.CacheAttribute";
 

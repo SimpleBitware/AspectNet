@@ -24,7 +24,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Abstractions\SimpleBitware.AspectNet.Abstractions.csproj"/>
-        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Analyzers\SimpleBitware.AspectNet.Analyzers.csproj"/>
+        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Analyzers\SimpleBitware.AspectNet.Analyzers.csproj" />
         <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Attributes\SimpleBitware.AspectNet.Attributes.csproj"/>
     </ItemGroup>
 

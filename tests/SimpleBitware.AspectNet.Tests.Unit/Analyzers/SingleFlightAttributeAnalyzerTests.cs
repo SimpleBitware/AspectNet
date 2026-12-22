@@ -6,10 +6,10 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Analyzers;
 using SimpleBitware.AspectNet.Attributes;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Analysers;
+namespace SimpleBitware.AspectNet.Tests.Unit.Analyzers;
 
 [TestFixture]
-public sealed class SingleFlightAttributeAnalyserTests
+public sealed class SingleFlightAttributeAnalyzerTests
 {
     private const string Header = """
         using System;
@@ -36,7 +36,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             }
             """;
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source);
     }
 
     [Test]
@@ -52,7 +52,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             }
             """;
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source);
     }
 
     [Test]
@@ -68,7 +68,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             }
             """;
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source);
     }
 
     [Test]
@@ -84,7 +84,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             }
             """;
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source);
     }
 
     [Test]
@@ -100,7 +100,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             }
             """;
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source);
     }
 
     // =========================================================================
@@ -124,7 +124,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "a write-only property");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     // =========================================================================
@@ -150,7 +150,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(11, 6, 11, 18)
             .WithArguments("SingleFlightAttribute", "GetRef", "int", "by-ref returns cannot be cached or shared");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -170,7 +170,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "GetSpan", "Span<byte>", "ref struct types cannot be boxed or stored on the heap");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -190,7 +190,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "GetPointer", "int*", "pointer types cannot be boxed");
 
-        var test = new CSharpAnalyzerTest<SingleFlightAttributeAnalyser, DefaultVerifier>
+        var test = new CSharpAnalyzerTest<SingleFlightAttributeAnalyzer, DefaultVerifier>
         {
             TestCode = source,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
@@ -230,7 +230,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "DoWorkAsync", "ValueTask", "ValueTask cannot be awaited more than once");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -250,7 +250,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "GetValueAsync", "ValueTask<int>", "ValueTask<T> cannot be awaited more than once");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -270,7 +270,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "StreamAsync", "IAsyncEnumerable<int>", "streaming async iterators are not supported");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -290,7 +290,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "GetEnumerator", "IEnumerator<int>", "enumerators are single-use cursors");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -310,7 +310,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "GetAsyncEnumerator", "IAsyncEnumerator<int>", "enumerators are single-use cursors");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     // =========================================================================
@@ -334,7 +334,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "Compute", "ref", "value");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -358,7 +358,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "TryGet", "out", "result");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     // =========================================================================
@@ -382,7 +382,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(9, 6, 9, 18)
             .WithArguments("SingleFlightAttribute", "OpenStream", "MemoryStream", "IAsyncDisposable");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -407,7 +407,7 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(14, 6, 14, 18)
             .WithArguments("SingleFlightAttribute", "GetHandle", "Handle", "IDisposable");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -432,6 +432,6 @@ public sealed class SingleFlightAttributeAnalyserTests
             .WithSpan(14, 6, 14, 18)
             .WithArguments("SingleFlightAttribute", "GetHandleAsync", "Handle", "IDisposable");
 
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
+        return AnalyzerVerifier<SingleFlightAttributeAnalyzer>.VerifyAsync(source, expected);
     }
 }

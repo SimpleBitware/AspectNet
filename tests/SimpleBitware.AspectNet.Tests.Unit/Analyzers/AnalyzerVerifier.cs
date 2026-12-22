@@ -5,9 +5,9 @@ using Microsoft.CodeAnalysis.Testing;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Analysers;
+namespace SimpleBitware.AspectNet.Tests.Unit.Analyzers;
 
-internal static class AnalyserVerifier<TAnalyzer>
+internal static class AnalyzerVerifier<TAnalyzer>
     where TAnalyzer : DiagnosticAnalyzer, new()
 {
     public static Task VerifyAsync(string source, params DiagnosticResult[] expected)
