@@ -145,7 +145,7 @@ public class CacheAndSingleFlightTests
             Assert.That(firstResult, Is.EqualTo(2));
             Assert.That(cachedFirstResult, Is.EqualTo(2));
             Assert.That(secondResult, Is.EqualTo(4));
-            Assert.That(cacheSingleFlightTestClass.SizeLimitedMethodExecutionCount, Is.EqualTo(3));
+            Assert.That(cacheSingleFlightTestClass.SizeLimitedMethodExecutionCount, Is.EqualTo(4));
         }
     }
 }

@@ -21,7 +21,7 @@ public partial class CacheAttributeTests
             Assert.That(firstResult, Is.EqualTo(4));
             Assert.That(cachedResult, Is.EqualTo(4));
             Assert.That(differentParameterResult, Is.EqualTo(6));
-            Assert.That(cacheTestClass.SyncMethodExecutionCount, Is.EqualTo(2));
+            Assert.That(cacheTestClass.MethodExecutionCount, Is.EqualTo(2));
         }
     }
 
@@ -40,7 +40,7 @@ public partial class CacheAttributeTests
         {
             Assert.That(firstResult, Is.EqualTo(1));
             Assert.That(cachedResult, Is.EqualTo(1));
-            Assert.That(cacheTestClass.SyncPropertyExecutionCount, Is.EqualTo(1));
+            Assert.That(cacheTestClass.PropertyExecutionCount, Is.EqualTo(1));
         }
     }
 
@@ -85,7 +85,46 @@ public partial class CacheAttributeTests
             Assert.That(firstResult, Is.EqualTo(2));
             Assert.That(cachedFirstResult, Is.EqualTo(2));
             Assert.That(secondResult, Is.EqualTo(4));
-            Assert.That(cacheTestClass.SizeLimitedMethodExecutionCount, Is.EqualTo(3));
+            Assert.That(cacheTestClass.SizeLimitedMethodExecutionCount, Is.EqualTo(4));
+        }
+    }
+
+    [Test]
+    public void Should_Evict_Oldest_Entries_When_Memory_Limit_Is_Exceeded()
+    {
+        //given
+        var cacheTestClass = new CacheTestClass();
+
+        //when
+        var firstResult = cacheTestClass.ExecuteWithMemoryLimit(1);
+        var cachedFirstResult = cacheTestClass.ExecuteWithMemoryLimit(1);
+        var secondResult = cacheTestClass.ExecuteWithMemoryLimit(2);
+        var cachedSecondResult = cacheTestClass.ExecuteWithMemoryLimit(2);
+        var reloadedFirstResult = cacheTestClass.ExecuteWithMemoryLimit(1);
+
+        //then
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(firstResult, Is.EqualTo(cachedFirstResult));
+            Assert.That(secondResult, Is.EqualTo(cachedSecondResult));
+            Assert.That(reloadedFirstResult, Is.EqualTo(firstResult));
+            Assert.That(cacheTestClass.MemoryLimitedMethodExecutionCount, Is.EqualTo(3));
+        }
+    }
+
+    [Test]
+    public void Should_Throw_When_Single_Entry_Exceeds_Memory_Limit()
+    {
+        //given
+        var cacheTestClass = new CacheTestClass();
+
+        //when / then
+        var exception = Assert.Throws<InvalidOperationException>(() => cacheTestClass.ExecuteExceedingMemoryLimit(1));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception!.Message, Does.Contain("MemoryLimit").Or.Contain("bytes"));
+            Assert.That(cacheTestClass.MemoryLimitExceededMethodExecutionCount, Is.EqualTo(1));
         }
     }
 }

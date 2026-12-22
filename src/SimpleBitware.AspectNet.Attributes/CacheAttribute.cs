@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using Microsoft.Extensions.Caching.Memory;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes.Cache;
 using SimpleBitware.AspectNet.Attributes.Extensions;
@@ -16,14 +15,14 @@ namespace SimpleBitware.AspectNet.Attributes;
 /// </remarks>
 /// <example>
 /// <code>
-/// [Cache(Duration = "00:05:00")]
+/// [Cache(Duration = "00:05:00", SizeLimit = 100, MemoryLimit = 1024 * 1024)]
 /// public Product GetProduct(int id) => LoadProduct(id);
 /// </code>
 /// </example>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property)]
 public sealed class CacheAttribute : AbstractAspectNetAttribute
 {
-    private static readonly ConcurrentDictionary<string, MemoryCache> Caches = new();
+    private static readonly ConcurrentDictionary<string, BoundedCache> Caches = new();
     private const string PendingCacheWriteDataKey = nameof(CacheAttribute);
     private TimeSpan duration = TimeSpan.FromMinutes(15);
 
@@ -41,24 +40,46 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
             field = value;
         }
     } = "00:15:00";
-    
+
     /// <summary>
     /// Gets or sets the maximum number of cached entries for each decorated method or property.
     /// </summary>
-    /// <remarks>Each cached entry has a size of one; <see cref="int.MaxValue"/> disables the size limit.</remarks>
+    /// <remarks>When exceeded, the oldest entries are evicted. <see cref="int.MaxValue"/> disables the count limit.</remarks>
     /// <value>Defaults to <see cref="int.MaxValue"/>.</value>
-    public int SizeLimit 
+    public int SizeLimit
     {
         get => field;
         set
         {
-            if(value <= 0)
-                throw new ArgumentException("Limit must be greater than zero.");
-                
+            if (value <= 0)
+                throw new ArgumentException("Limit must be greater than zero.", nameof(value));
+
             field = value;
         }
     } = int.MaxValue;
-    
+
+    /// <summary>
+    /// Gets or sets the maximum estimated memory footprint (in bytes) of cached entries
+    /// for each decorated method or property.
+    /// </summary>
+    /// <remarks>
+    /// When exceeded, the oldest entries are evicted. If a single entry exceeds this limit,
+    /// an <see cref="InvalidOperationException"/> is thrown.
+    /// <see cref="long.MaxValue"/> disables the memory limit.
+    /// </remarks>
+    /// <value>Defaults to <see cref="long.MaxValue"/>.</value>
+    public long MemoryLimit
+    {
+        get => field;
+        set
+        {
+            if (value <= 0)
+                throw new ArgumentException($"{nameof(MemoryLimit)} must be greater than zero.", nameof(value));
+
+            field = value;
+        }
+    } = long.MaxValue;
+
     public override void OnEntry(AspectNetAttributeContext context)
     {
         if (!context.IsCacheable())
@@ -67,10 +88,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         var memberUniqueIdentifier = context.GetMemberUniqueIdentifier();
         var cache = Caches.GetOrAdd(
             memberUniqueIdentifier,
-            _ => new MemoryCache(new MemoryCacheOptions
-            {
-                SizeLimit = SizeLimit == int.MaxValue ? null : SizeLimit
-            }));
+            _ => new BoundedCache(SizeLimit, MemoryLimit));
 
         var cacheKey = context.GetUniqueMethodExecutionReference();
         if (cache.TryGetValue(cacheKey, out var cachedValue))
@@ -85,8 +103,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
 
     public override void OnSuccess(AspectNetAttributeContext context)
     {
-        if (!context.Data.TryGetValue(PendingCacheWriteDataKey, out var pendingValue) ||
-            pendingValue is not PendingCacheWrite pending)
+        if (!context.Data.TryGetValue(PendingCacheWriteDataKey, out var pendingValue) || pendingValue is not PendingCacheWrite pending)
             return;
 
         var returnValue = context.ReturnValue;
@@ -128,12 +145,6 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
 
     private static void Store(PendingCacheWrite pending, object? value)
     {
-        var options = new MemoryCacheEntryOptions
-        {
-            AbsoluteExpirationRelativeToNow = pending.Duration,
-            Size = 1
-        };
-
-        pending.Cache.Set(pending.Key, value, options);
+        pending.Cache.Set(pending.Key, value, pending.Duration);
     }
 }

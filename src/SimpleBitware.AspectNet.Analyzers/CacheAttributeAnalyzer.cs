@@ -169,13 +169,17 @@ public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
         if (constant.IsNull || constant.Kind != TypedConstantKind.Primitive)
             return;
 
-        if (IsDurationArgument(argumentName))
+        switch (argumentName)
         {
-            DurationArgumentValidation(context, location, attrName, memberName, argumentName, constant);
-        }
-        else if (IsCacheSizeArgument(argumentName))
-        {
-            CacheSizeArgumentValidation(context, location, attrName, memberName, argumentName, constant);
+            case var _ when IsDurationArgument(argumentName):
+                DurationArgumentValidation(context, location, attrName, memberName, argumentName, constant);
+                break;
+            case var _ when IsCacheSizeArgument(argumentName):
+                CacheSizeArgumentValidation(context, location, attrName, memberName, argumentName, constant);
+                break;
+            case var _ when IsMaxMemoryBytesArgument(argumentName):
+                MaxMemoryBytesArgumentValidation(context, location, attrName, memberName, argumentName, constant);
+                break;
         }
     }
 
@@ -195,7 +199,7 @@ public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
                     durationText));
             }
         }
-        else if (constant.Value.TryConvertToDouble(out var duration) && (duration <= 0 || double.IsInfinity(duration)))
+        else if (constant.Value.TryConvertTo<double>(out var duration) && (duration <= 0 || double.IsInfinity(duration)))
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 InvalidDurationRule,
@@ -209,7 +213,21 @@ public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
 
     private static void CacheSizeArgumentValidation(SymbolAnalysisContext context, Location location, string attrName, string memberName, string argumentName, TypedConstant constant)
     {
-        if (constant.Value.TryConvertToDouble(out var size) && size <= 0)
+        if (constant.Value.TryConvertTo<double>(out var size) && size <= 0)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                InvalidCacheSizeRule,
+                location,
+                attrName,
+                memberName,
+                argumentName,
+                constant.Value));
+        }
+    }
+    
+    private static void MaxMemoryBytesArgumentValidation(SymbolAnalysisContext context, Location location, string attrName, string memberName, string argumentName, TypedConstant constant)
+    {
+        if (constant.Value.TryConvertTo<long>(out var maxMemoryBytes) && maxMemoryBytes <= 0)
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 InvalidCacheSizeRule,
@@ -222,6 +240,6 @@ public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
     }
     
     private static bool IsDurationArgument(string name) => string.Equals(name, "Duration", StringComparison.OrdinalIgnoreCase);
-
     private static bool IsCacheSizeArgument(string name) => string.Equals(name, "SizeLimit", StringComparison.OrdinalIgnoreCase);
+    private static bool IsMaxMemoryBytesArgument(string name) => string.Equals(name, "MaxMemoryBytes", StringComparison.OrdinalIgnoreCase);
 }
