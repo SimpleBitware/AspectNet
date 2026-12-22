@@ -151,7 +151,7 @@ public sealed class CacheAttributeAnalyser : MemberAttributeAnalyzerBase
 
     private static void CacheSizeArgumentValidation(SymbolAnalysisContext context, Location location, string attrName, string memberName, string argumentName, TypedConstant constant)
     {
-        if (constant.Value.TryConvertToDouble(out var size) && !(size > 0))
+        if (constant.Value.TryConvertToDouble(out var size) && size <= 0)
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 InvalidCacheSizeRule,

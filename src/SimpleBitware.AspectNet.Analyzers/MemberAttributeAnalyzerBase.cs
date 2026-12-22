@@ -49,11 +49,8 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
     {
         var property = (IPropertySymbol)context.Symbol;
 
-        foreach (var attribute in property.GetAttributes())
+        foreach (var attribute in property.GetAttributes().Where(x=> types.IsTargetAttribute(x.AttributeClass)))
         {
-            if (!types.IsTargetAttribute(attribute.AttributeClass))
-                continue;
-
             var location = attribute.GetAttributeLocation(property);
 
             if (property.GetMethod is null)
@@ -78,11 +75,8 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
         var method = (IMethodSymbol)context.Symbol;
         var isPropertyAccessor = method.MethodKind is MethodKind.PropertyGet;
 
-        foreach (var attribute in method.GetAttributes())
+        foreach (var attribute in method.GetAttributes().Where(x=> types.IsTargetAttribute(x.AttributeClass)))
         {
-            if (!types.IsTargetAttribute(attribute.AttributeClass))
-                continue;
-
             var location = attribute.GetAttributeLocation(method);
 
             switch (method.MethodKind)
@@ -107,11 +101,8 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
                 continue;
             }
 
-            foreach (var parameter in method.Parameters)
+            foreach (var parameter in method.Parameters.Where(x=> x.RefKind is RefKind.Out or RefKind.Ref))
             {
-                if (parameter.RefKind is not (RefKind.Out or RefKind.Ref))
-                    continue;
-
                 var refKindName = parameter.RefKind == RefKind.Out ? "out" : "ref";
                 context.ReportDiagnostic(Diagnostic.Create(
                     UnsupportedByRefParameterRule,
