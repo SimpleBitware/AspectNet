@@ -1,4 +1,3 @@
-using SimpleBitware.AspectNet.Attributes.SingleFlight;
 using SimpleBitware.AspectNet.Tests.Unit.Extensions;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 

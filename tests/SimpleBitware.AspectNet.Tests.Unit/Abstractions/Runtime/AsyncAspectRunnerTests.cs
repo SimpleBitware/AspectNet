@@ -3,7 +3,7 @@ using SimpleBitware.AspectNet.Abstractions.Runtime;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Abstractions.Runtime;
 
-public partial class AsyncAspectRunnerTests
+public class AsyncAspectRunnerTests
 {
     [Test]
     public async Task RunAsync_Task_NullTask_CallsSuccessAndExit()
