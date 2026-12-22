@@ -10,4 +10,3 @@ internal sealed class ObjectReferenceEqualityComparer : IEqualityComparer<object
 
     public int GetHashCode(object obj) => RuntimeHelpers.GetHashCode(obj);
 }
-
