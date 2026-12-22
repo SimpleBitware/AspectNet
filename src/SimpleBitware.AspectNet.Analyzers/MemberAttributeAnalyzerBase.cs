@@ -5,14 +5,37 @@ using SimpleBitware.AspectNet.Analyzers.Extensions;
 
 namespace SimpleBitware.AspectNet.Analyzers;
 
+/// <summary>
+/// Provides shared validation logic for analyzers that support member-level aspect attributes.
+/// </summary>
 public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
 {
+    /// <summary>
+    /// Gets the metadata name of the member attribute handled by the analyzer.
+    /// </summary>
     protected abstract string TargetAttributeMetadataName { get; }
+    
+    /// <summary>
+    /// Gets the diagnostic for unsupported member kinds.
+    /// </summary>
     protected abstract DiagnosticDescriptor UnsupportedMemberKindRule { get; }
+    
+    /// <summary>
+    /// Gets the diagnostic for unsupported return types.
+    /// </summary>
     protected abstract DiagnosticDescriptor UnsupportedReturnTypeRule { get; }
+    
+    /// <summary>
+    /// Gets the diagnostic for unsupported by-reference parameters.
+    /// </summary>
     protected abstract DiagnosticDescriptor UnsupportedByRefParameterRule { get; }
+    
+    /// <summary>Gets the diagnostic for disposable return types.</summary>
     protected abstract DiagnosticDescriptor DisposableReturnTypeRule { get; }
 
+    /// <summary>
+    /// Gets all diagnostics that can be reported by the analyzer.
+    /// </summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(
             UnsupportedMemberKindRule,
@@ -20,6 +43,10 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
             UnsupportedByRefParameterRule,
             DisposableReturnTypeRule);
 
+    /// <summary>
+    /// Registers symbol analysis actions for members decorated with the target attribute.
+    /// </summary>
+    /// <param name="context">The analysis context used to register callbacks.</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -91,6 +118,13 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
         }
     }
 
+    /// <summary>
+    /// Performs attribute-specific validation after a target attribute is matched.
+    /// </summary>
+    /// <param name="context">The symbol analysis context.</param>
+    /// <param name="attribute">The matched attribute data.</param>
+    /// <param name="member">The member carrying the attribute.</param>
+    /// <param name="location">The source location of the attribute.</param>
     protected virtual void OnAttributeMatched(
         SymbolAnalysisContext context,
         AttributeData attribute,
@@ -99,6 +133,16 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
     {
     }
 
+    /// <summary>
+    /// Validates whether a member's return type is supported by the aspect.
+    /// </summary>
+    /// <param name="context">The symbol analysis context.</param>
+    /// <param name="location">The source location of the attribute.</param>
+    /// <param name="attrName">The target attribute name.</param>
+    /// <param name="memberName">The member name.</param>
+    /// <param name="returnType">The member return type.</param>
+    /// <param name="returnsByRef">Whether the member returns a value by reference.</param>
+    /// <param name="knownTypes">The known framework and attribute types.</param>
     protected virtual void ValidateReturnType(
         SymbolAnalysisContext context,
         Location location,
@@ -191,6 +235,15 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
         }
     }
 
+    /// <summary>
+    /// Reports a diagnostic for an unsupported member return type.
+    /// </summary>
+    /// <param name="context">The symbol analysis context.</param>
+    /// <param name="location">The source location of the attribute.</param>
+    /// <param name="attrName">The target attribute name.</param>
+    /// <param name="memberName">The member name.</param>
+    /// <param name="returnType">The unsupported return type.</param>
+    /// <param name="reason">The reason the return type is unsupported.</param>
     protected void ReportUnsupportedReturn(
         SymbolAnalysisContext context,
         Location location,

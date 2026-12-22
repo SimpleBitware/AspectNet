@@ -6,9 +6,15 @@ using SimpleBitware.AspectNet.Analyzers.Extensions;
 
 namespace SimpleBitware.AspectNet.Analyzers;
 
+/// <summary>
+/// Analyzes members decorated with <c>CacheAttribute</c> and reports invalid usage or unsupported return values.
+/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
 {
+    /// <summary>
+    /// Gets the metadata name of <c>CacheAttribute</c>.
+    /// </summary>
     protected override string TargetAttributeMetadataName => "SimpleBitware.AspectNet.Attributes.CacheAttribute";
 
     private static readonly DiagnosticDescriptor UnsupportedMemberKindDescriptor = new(
@@ -47,9 +53,24 @@ public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
         isEnabledByDefault: true,
         description: "Disposable return types should be reviewed carefully when cached.");
     
+    /// <summary>
+    /// Gets the diagnostic for unsupported cache member kinds.
+    /// </summary>
     protected override DiagnosticDescriptor UnsupportedMemberKindRule => UnsupportedMemberKindDescriptor;
+    
+    /// <summary>
+    /// Gets the diagnostic for unsupported cache return types.
+    /// </summary>
     protected override DiagnosticDescriptor UnsupportedReturnTypeRule => UnsupportedReturnTypeDescriptor;
+    
+    /// <summary>
+    /// Gets the diagnostic for cache methods that use by-reference parameters.
+    /// </summary>
     protected override DiagnosticDescriptor UnsupportedByRefParameterRule => UnsupportedByRefParameterDescriptor;
+    
+    /// <summary>
+    /// Gets the diagnostic for disposable cache return types.
+    /// </summary>
     protected override DiagnosticDescriptor DisposableReturnTypeRule => DisposableReturnTypeDescriptor;
     
     private static readonly DiagnosticDescriptor InvalidDurationRule = new(
@@ -70,11 +91,17 @@ public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
         isEnabledByDefault: true,
         description: "Cache size limits must be positive.");
     
+    /// <summary>
+    /// Gets all diagnostics that can be reported by the cache analyzer.
+    /// </summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         base.SupportedDiagnostics.AddRange(ImmutableArray.Create(
             InvalidDurationRule,
             InvalidCacheSizeRule));
 
+    /// <summary>
+    /// Validates cache duration and size arguments on a matched <c>CacheAttribute</c>.
+    /// </summary>
     protected override void OnAttributeMatched(
         SymbolAnalysisContext context,
         AttributeData attribute,
@@ -100,6 +127,9 @@ public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
         }
     }
 
+    /// <summary>
+    /// Validates cache-specific return types, including void and non-generic task types.
+    /// </summary>
     protected override void ValidateReturnType(SymbolAnalysisContext context, Location location, string attrName, string memberName, ITypeSymbol returnType, bool returnsByRef, KnownTypes knownTypes)
     {
         if (returnType.SpecialType == SpecialType.System_Void)

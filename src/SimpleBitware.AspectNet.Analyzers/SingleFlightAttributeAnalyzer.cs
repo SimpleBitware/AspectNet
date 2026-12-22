@@ -3,9 +3,15 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace SimpleBitware.AspectNet.Analyzers;
 
+/// <summary>
+/// Analyzes members decorated with <c>SingleFlightAttribute</c> and reports invalid usage or unsupported return values.
+/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SingleFlightAttributeAnalyzer : MemberAttributeAnalyzerBase
 {
+    /// <summary>
+    /// Gets the metadata name of <c>SingleFlightAttribute</c>.
+    /// </summary>
     protected override string TargetAttributeMetadataName => "SimpleBitware.AspectNet.Attributes.SingleFlightAttribute";
 
     private static readonly DiagnosticDescriptor UnsupportedMemberKindDescriptor = new(
@@ -44,11 +50,29 @@ public sealed class SingleFlightAttributeAnalyzer : MemberAttributeAnalyzerBase
         isEnabledByDefault: true,
         description: "Disposable return types should be reviewed carefully when shared across concurrent callers.");
     
+    /// <summary>
+    /// Gets the diagnostic for unsupported <c>SingleFlightAttribute</c> member kinds.
+    /// </summary>
     protected override DiagnosticDescriptor UnsupportedMemberKindRule => UnsupportedMemberKindDescriptor;
+    
+    /// <summary>
+    /// Gets the diagnostic for unsupported <c>SingleFlightAttribute</c> return types.
+    /// </summary>
     protected override DiagnosticDescriptor UnsupportedReturnTypeRule => UnsupportedReturnTypeDescriptor;
+    
+    /// <summary>
+    /// Gets the diagnostic for <c>SingleFlightAttribute</c> methods that use by-reference parameters.
+    /// </summary>
     protected override DiagnosticDescriptor UnsupportedByRefParameterRule => UnsupportedByRefParameterDescriptor;
+    
+    /// <summary>
+    /// Gets the diagnostic for disposable <c>SingleFlightAttribute</c> return types.
+    /// </summary>
     protected override DiagnosticDescriptor DisposableReturnTypeRule => DisposableReturnTypeDescriptor;
     
+    /// <summary>
+    /// Validates <c>SingleFlightAttribute</c> specific return types.
+    /// </summary>
     protected override void ValidateReturnType(SymbolAnalysisContext context, Location location, string attrName, string memberName, ITypeSymbol returnType, bool returnsByRef, KnownTypes knownTypes)
     {
         if (KnownTypes.IsExactMatch(returnType, knownTypes.ValueTask))
