@@ -45,11 +45,11 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
         });
     }
 
-    private void AnalyzeProperty(SymbolAnalysisContext context, KnownTypes types)
+    private void AnalyzeProperty(SymbolAnalysisContext context, KnownTypes knownTypes)
     {
         var property = (IPropertySymbol)context.Symbol;
 
-        foreach (var attribute in property.GetAttributes().Where(x=> types.IsTargetAttribute(x.AttributeClass)))
+        foreach (var attribute in property.GetAttributes().Where(x=> knownTypes.IsTargetAttribute(x.AttributeClass)))
         {
             var location = attribute.GetAttributeLocation(property);
 
@@ -58,69 +58,39 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
                 context.ReportDiagnostic(Diagnostic.Create(
                     UnsupportedMemberKindRule,
                     location,
-                    types.TargetAttribute.Name,
+                    knownTypes.TargetAttribute.Name,
                     "a write-only property"));
                 continue;
             }
 
-            ValidateReturnType(context, location, types.TargetAttribute.Name, property.Name, property.Type,
-                property.ReturnsByRef || property.ReturnsByRefReadonly, types);
-
+            ValidateReturnType(context, location, knownTypes.TargetAttribute.Name, property.Name, property.Type, property.ReturnsByRef || property.ReturnsByRefReadonly, knownTypes);
             OnAttributeMatched(context, attribute, property, location);
         }
     }
 
-    private void AnalyzeMethod(SymbolAnalysisContext context, KnownTypes types)
+    private void AnalyzeMethod(SymbolAnalysisContext context, KnownTypes knownTypes)
     {
         var method = (IMethodSymbol)context.Symbol;
-        var isPropertyAccessor = method.MethodKind is MethodKind.PropertyGet;
 
-        foreach (var attribute in method.GetAttributes().Where(x=> types.IsTargetAttribute(x.AttributeClass)))
+        foreach (var attribute in method.GetAttributes().Where(x=> knownTypes.IsTargetAttribute(x.AttributeClass)))
         {
             var location = attribute.GetAttributeLocation(method);
-
             switch (method.MethodKind)
             {
                 case MethodKind.PropertySet:
-                    context.ReportDiagnostic(Diagnostic.Create(UnsupportedMemberKindRule, location, types.TargetAttribute.Name, "a property setter"));
+                    context.ReportDiagnostic(Diagnostic.Create(UnsupportedMemberKindRule, location, knownTypes.TargetAttribute.Name, "a property setter"));
                     continue;
                 case MethodKind.EventAdd or MethodKind.EventRemove:
-                    context.ReportDiagnostic(Diagnostic.Create(UnsupportedMemberKindRule, location, types.TargetAttribute.Name, "an event accessor"));
+                    context.ReportDiagnostic(Diagnostic.Create(UnsupportedMemberKindRule, location, knownTypes.TargetAttribute.Name, "an event accessor"));
                     continue;
             }
 
-            if (!isPropertyAccessor && method.ReturnsVoid)
-            {
-                context.ReportDiagnostic(Diagnostic.Create(
-                    UnsupportedReturnTypeRule,
-                    location,
-                    types.TargetAttribute.Name,
-                    method.Name,
-                    "void",
-                    "no return value"));
-                continue;
-            }
-
-            foreach (var parameter in method.Parameters.Where(x=> x.RefKind is RefKind.Out or RefKind.Ref))
-            {
-                var refKindName = parameter.RefKind == RefKind.Out ? "out" : "ref";
-                context.ReportDiagnostic(Diagnostic.Create(
-                    UnsupportedByRefParameterRule,
-                    location,
-                    types.TargetAttribute.Name,
-                    method.Name,
-                    refKindName,
-                    parameter.Name));
-            }
-
-            ValidateReturnType(context, location, types.TargetAttribute.Name, method.Name, method.ReturnType,
-                method.ReturnsByRef || method.ReturnsByRefReadonly, types);
-
+            ValidateMethodParameters(context, location, method, knownTypes);
+            ValidateReturnType(context, location, knownTypes.TargetAttribute.Name, method.Name, method.ReturnType, method.ReturnsByRef || method.ReturnsByRefReadonly, knownTypes);
             OnAttributeMatched(context, attribute, method, location);
         }
     }
 
-    // Override in a subclass to add attribute-specific checks (e.g., durationSeconds > 0)
     protected virtual void OnAttributeMatched(
         SymbolAnalysisContext context,
         AttributeData attribute,
@@ -129,14 +99,14 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
     {
     }
 
-    private void ValidateReturnType(
+    protected virtual void ValidateReturnType(
         SymbolAnalysisContext context,
         Location location,
         string attrName,
         string memberName,
         ITypeSymbol returnType,
         bool returnsByRef,
-        KnownTypes types)
+        KnownTypes knownTypes)
     {
         if (returnsByRef)
         {
@@ -156,44 +126,50 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
             return;
         }
 
-        if (types.IsExactMatch(returnType, types.Task))
-        {
-            ReportUnsupportedReturn(context, location, attrName, memberName, returnType, "non-generic Task has no result value");
-            return;
-        }
-
-        if (types.IsExactMatch(returnType, types.ValueTask))
-        {
-            ReportUnsupportedReturn(context, location, attrName, memberName, returnType, "non-generic ValueTask has no result value");
-            return;
-        }
-
-        if (types.IsConstructedFrom(returnType, types.ValueTaskOfT))
+        if (KnownTypes.IsConstructedFrom(returnType, knownTypes.ValueTaskOfT))
         {
             ReportUnsupportedReturn(context, location, attrName, memberName, returnType, "ValueTask<T> cannot be awaited more than once");
             return;
         }
 
-        if (types.IsConstructedFrom(returnType, types.IAsyncEnumerableOfT))
+        if (KnownTypes.IsConstructedFrom(returnType, knownTypes.IAsyncEnumerableOfT))
         {
             ReportUnsupportedReturn(context, location, attrName, memberName, returnType, "streaming async iterators are not supported");
             return;
         }
 
-        if (types.IsConstructedFrom(returnType, types.IEnumeratorOfT) ||
-            types.IsConstructedFrom(returnType, types.IAsyncEnumeratorOfT))
+        if (KnownTypes.IsConstructedFrom(returnType, knownTypes.IEnumeratorOfT) ||
+            KnownTypes.IsConstructedFrom(returnType, knownTypes.IAsyncEnumeratorOfT))
         {
             ReportUnsupportedReturn(context, location, attrName, memberName, returnType, "enumerators are single-use cursors");
             return;
         }
+        
+        if (returnType.IsIteratorReturnType(out var iteratorReason))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                UnsupportedReturnTypeRule,
+                location,
+                attrName,
+                memberName,
+                returnType.ToDisplayString(),
+                iteratorReason));
+            return;
+        }
 
-        // Unwrap Task<T> so we also catch Task<Stream>, Task<HttpResponseMessage>, etc.
-        var effectiveType = returnType is INamedTypeSymbol { IsGenericType: true } named
-                            && SymbolEqualityComparer.Default.Equals(named.OriginalDefinition.BaseType, types.Task)
-            ? named.TypeArguments[0]
+        if (KnownTypes.IsExactMatch(returnType, knownTypes.Task) ||
+            KnownTypes.IsExactMatch(returnType, knownTypes.ValueTask))
+        {
+            return;
+        }
+
+        var effectiveType = returnType is INamedTypeSymbol namedType &&
+                            (KnownTypes.IsConstructedFrom(namedType, knownTypes.TaskOfT) ||
+                             KnownTypes.IsConstructedFrom(namedType, knownTypes.ValueTaskOfT))
+            ? namedType.TypeArguments[0]
             : returnType;
 
-        if (types.Implements(effectiveType, types.IAsyncDisposable))
+        if (KnownTypes.Implements(effectiveType, knownTypes.IAsyncDisposable))
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 DisposableReturnTypeRule,
@@ -201,9 +177,9 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
                 attrName,
                 memberName,
                 effectiveType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
-                "IAsyncDisposable"));
+                knownTypes.IAsyncDisposable!.Name));
         }
-        else if (types.Implements(effectiveType, types.IDisposable))
+        else if (KnownTypes.Implements(effectiveType, knownTypes.IDisposable))
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 DisposableReturnTypeRule,
@@ -211,11 +187,11 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
                 attrName,
                 memberName,
                 effectiveType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
-                "IDisposable"));
+                nameof(IDisposable)));
         }
     }
 
-    private void ReportUnsupportedReturn(
+    protected void ReportUnsupportedReturn(
         SymbolAnalysisContext context,
         Location location,
         string attrName,
@@ -230,5 +206,20 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
             memberName,
             returnType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
             reason));
+    }
+
+    private void ValidateMethodParameters(SymbolAnalysisContext context, Location location, IMethodSymbol method, KnownTypes knownTypes)
+    {
+        foreach (var parameter in method.Parameters.Where(x=> x.RefKind is RefKind.Out or RefKind.Ref))
+        {
+            var refKindName = parameter.RefKind == RefKind.Out ? "out" : "ref";
+            context.ReportDiagnostic(Diagnostic.Create(
+                UnsupportedByRefParameterRule,
+                location,
+                knownTypes.TargetAttribute.Name,
+                method.Name,
+                refKindName,
+                parameter.Name));
+        }
     }
 }

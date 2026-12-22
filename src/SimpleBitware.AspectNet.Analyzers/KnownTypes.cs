@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace SimpleBitware.AspectNet.Analyzers;
 
-internal sealed class KnownTypes
+public sealed class KnownTypes
 {
     public INamedTypeSymbol TargetAttribute { get; }
     public INamedTypeSymbol? Task { get; }
@@ -13,10 +13,13 @@ internal sealed class KnownTypes
     public INamedTypeSymbol? IAsyncEnumeratorOfT { get; }
     public INamedTypeSymbol? IDisposable { get; }
     public INamedTypeSymbol? IAsyncDisposable { get; }
+    public INamedTypeSymbol? TaskOfT { get; }
+
 
     private KnownTypes(
         INamedTypeSymbol targetAttribute,
         INamedTypeSymbol? task,
+        INamedTypeSymbol? taskOfT,
         INamedTypeSymbol? valueTask,
         INamedTypeSymbol? valueTaskOfT,
         INamedTypeSymbol? iAsyncEnumerableOfT,
@@ -27,6 +30,7 @@ internal sealed class KnownTypes
     {
         TargetAttribute = targetAttribute;
         Task = task;
+        TaskOfT = taskOfT;
         ValueTask = valueTask;
         ValueTaskOfT = valueTaskOfT;
         IAsyncEnumerableOfT = iAsyncEnumerableOfT;
@@ -40,6 +44,7 @@ internal sealed class KnownTypes
         => new(
             targetAttribute,
             compilation.GetTypeByMetadataName("System.Threading.Tasks.Task"),
+            compilation.GetTypeByMetadataName("System.Threading.Tasks.Task`1"),
             compilation.GetTypeByMetadataName("System.Threading.Tasks.ValueTask"),
             compilation.GetTypeByMetadataName("System.Threading.Tasks.ValueTask`1"),
             compilation.GetTypeByMetadataName("System.Collections.Generic.IAsyncEnumerable`1"),
@@ -51,17 +56,16 @@ internal sealed class KnownTypes
     public bool IsTargetAttribute(INamedTypeSymbol? attributeClass)
         => attributeClass is not null && SymbolEqualityComparer.Default.Equals(attributeClass, TargetAttribute);
 
-    public bool IsExactMatch(ITypeSymbol type, INamedTypeSymbol? target)
+    public static bool IsExactMatch(ITypeSymbol type, INamedTypeSymbol? target)
         => target is not null && SymbolEqualityComparer.Default.Equals(type, target);
 
-    public bool IsConstructedFrom(ITypeSymbol type, INamedTypeSymbol? openGeneric)
+    public static bool IsConstructedFrom(ITypeSymbol type, INamedTypeSymbol? openGeneric)
         => openGeneric is not null
            && type is INamedTypeSymbol { IsGenericType: true } named
            && SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, openGeneric);
 
-    public bool Implements(ITypeSymbol type, INamedTypeSymbol? @interface)
+    public static bool Implements(ITypeSymbol type, INamedTypeSymbol? @interface)
         => @interface is not null
-           && (SymbolEqualityComparer.Default.Equals(type, @interface)
-               || type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i, @interface)));
+           && (SymbolEqualityComparer.Default.Equals(type, @interface) || type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i, @interface)));
 }
 

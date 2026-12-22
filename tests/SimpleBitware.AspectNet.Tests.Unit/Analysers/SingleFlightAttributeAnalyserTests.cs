@@ -132,26 +132,6 @@ public sealed class SingleFlightAttributeAnalyserTests
     // =========================================================================
 
     [Test]
-    public Task Void_Return_Should_Report_SBAN022()
-    {
-        const string source = $$"""
-            {{Header}}
-
-            public class Service
-            {
-                [SingleFlight]
-                public void DoWork() { }
-            }
-            """;
-
-        var expected = new DiagnosticResult("SBAN022", DiagnosticSeverity.Error)
-            .WithSpan(9, 6, 9, 18)
-            .WithArguments("SingleFlightAttribute", "DoWork", "void", "no return value");
-
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
-    }
-
-    [Test]
     public Task By_Ref_Return_Should_Report_SBAN022()
     {
         const string source = $$"""
@@ -234,26 +214,6 @@ public sealed class SingleFlightAttributeAnalyserTests
     }
 
     [Test]
-    public Task Non_Generic_Task_Return_Should_Report_SBAN022()
-    {
-        const string source = $$"""
-            {{Header}}
-
-            public class Service
-            {
-                [SingleFlight]
-                public Task DoWorkAsync() => Task.CompletedTask;
-            }
-            """;
-
-        var expected = new DiagnosticResult("SBAN022", DiagnosticSeverity.Error)
-            .WithSpan(9, 6, 9, 18)
-            .WithArguments("SingleFlightAttribute", "DoWorkAsync", "Task", "non-generic Task has no result value");
-
-        return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
-    }
-
-    [Test]
     public Task Non_Generic_Value_Task_Return_Should_Report_SBAN022()
     {
         const string source = $$"""
@@ -268,7 +228,7 @@ public sealed class SingleFlightAttributeAnalyserTests
 
         var expected = new DiagnosticResult("SBAN022", DiagnosticSeverity.Error)
             .WithSpan(9, 6, 9, 18)
-            .WithArguments("SingleFlightAttribute", "DoWorkAsync", "ValueTask", "non-generic ValueTask has no result value");
+            .WithArguments("SingleFlightAttribute", "DoWorkAsync", "ValueTask", "ValueTask cannot be awaited more than once");
 
         return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
     }

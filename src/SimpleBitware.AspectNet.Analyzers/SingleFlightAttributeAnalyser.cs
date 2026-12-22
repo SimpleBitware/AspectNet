@@ -48,4 +48,15 @@ public sealed class SingleFlightAttributeAnalyser : MemberAttributeAnalyzerBase
     protected override DiagnosticDescriptor UnsupportedReturnTypeRule => UnsupportedReturnTypeDescriptor;
     protected override DiagnosticDescriptor UnsupportedByRefParameterRule => UnsupportedByRefParameterDescriptor;
     protected override DiagnosticDescriptor DisposableReturnTypeRule => DisposableReturnTypeDescriptor;
+    
+    protected override void ValidateReturnType(SymbolAnalysisContext context, Location location, string attrName, string memberName, ITypeSymbol returnType, bool returnsByRef, KnownTypes knownTypes)
+    {
+        if (KnownTypes.IsExactMatch(returnType, knownTypes.ValueTask))
+        {
+            ReportUnsupportedReturn(context, location, attrName, memberName, returnType, "ValueTask cannot be awaited more than once");
+            return;
+        }
+        
+        base.ValidateReturnType(context, location, attrName, memberName, returnType, returnsByRef, knownTypes);
+    }
 }

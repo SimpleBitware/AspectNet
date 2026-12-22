@@ -100,6 +100,34 @@ public sealed class CacheAttributeAnalyser : MemberAttributeAnalyzerBase
         }
     }
 
+    protected override void ValidateReturnType(SymbolAnalysisContext context, Location location, string attrName, string memberName, ITypeSymbol returnType, bool returnsByRef, KnownTypes knownTypes)
+    {
+        if (returnType.SpecialType == SpecialType.System_Void)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                UnsupportedReturnTypeRule,
+                location,
+                knownTypes.TargetAttribute.Name,
+                memberName,
+                "void",
+                "no return value"));
+        }
+        
+        if (KnownTypes.IsExactMatch(returnType, knownTypes.Task))
+        {
+            ReportUnsupportedReturn(context, location, attrName, memberName, returnType, "non-generic Task has no result value");
+            return;
+        }
+        
+        if (KnownTypes.IsExactMatch(returnType, knownTypes.ValueTask))
+        {
+            ReportUnsupportedReturn(context, location, attrName, memberName, returnType, "non-generic ValueTask has no result value");
+            return;
+        }
+        
+        base.ValidateReturnType(context, location, attrName, memberName, returnType, returnsByRef, knownTypes);
+    }
+    
     private static void ValidateCacheArgument(
         SymbolAnalysisContext context,
         Location location,
