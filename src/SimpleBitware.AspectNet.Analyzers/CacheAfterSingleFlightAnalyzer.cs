@@ -24,8 +24,15 @@ public sealed class CacheAfterSingleFlightAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
+    /// <summary>
+    /// Gets the diagnostics supported by this analyzer.
+    /// </summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(CacheAfterSingleFlightRule);
 
+    /// <summary>
+    /// Registers the compilation and symbol analysis actions used to detect cache attributes executed after single-flight attributes.
+    /// </summary>
+    /// <param name="context">The Roslyn analysis context.</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
