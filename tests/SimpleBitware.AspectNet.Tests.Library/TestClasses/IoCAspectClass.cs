@@ -3,10 +3,9 @@ using SimpleBitware.AspectNet.Attributes;
 namespace SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
 /// <summary>
-/// This class helps with testing IoC dependant aspects.
-/// Benchmark attribute requires ILogger which is injected by the IoC container.
-/// When IoC not registered with AspectNet, ILogger is not available and Benchmark attribute will throw an exception.
+/// Provides methods for testing aspects that depend on dependency injection.
 /// </summary>
+/// <remarks>The benchmark aspect requires an <see cref="Microsoft.Extensions.Logging.ILogger{TCategoryName}"/> service from the configured container.</remarks>
 public static class IoCAspectClass
 {
     [Benchmark(Format = @"dd\:hh\:mm\:ss\.ff")]

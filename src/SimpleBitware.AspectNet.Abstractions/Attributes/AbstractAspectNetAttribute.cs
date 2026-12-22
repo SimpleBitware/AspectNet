@@ -2,64 +2,69 @@
 
 /// <summary>
 /// Base class for all AspectNet aspect attributes.
-/// Provides virtual methods that can be overridden to implement aspect behavior at different stages of method execution.
-/// Can be applied to classes, methods, properties, and constructors.
 /// </summary>
 /// <remarks>
+/// Aspect attributes can be applied to classes, methods, properties, and constructors. Override the lifecycle
+/// methods to implement behavior at different stages of an invocation.
 /// Aspect attributes must have a public parameterless constructor. Only the public parameterless constructor is used by AspectNet.
-/// To configure the aspect when applied to a class or member, use public properties.
+/// To configure the aspect when applied to a class or member, use its public properties.
 /// </remarks>
 /// <example>
-/// `Priority` property.
+/// <code>
+/// [AspectNet(Priority = 1)]
+/// </code>
 /// </example>
 [AttributeUsage( AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor, AllowMultiple = true)]
 public abstract class AbstractAspectNetAttribute : Attribute, IAspectNetAttribute
 {
     /// <summary>
-    /// Gets the ServiceProvider registered with UseAspectNet ServiceProvider extension.
+    /// Gets the service provider registered with <c>UseAspectNet</c>.
     /// </summary>
+    /// <remarks>The provider is captured when the aspect instance is created.</remarks>
+    /// <value>Defaults to <see langword="null"/> if no provider has been registered.</value>
     protected readonly IServiceProvider? ServiceProvider = AspectNetDependencyInjection.ServiceProvider;
     
     /// <summary>
-    /// Gets or sets the execution priority of this aspect.
+    /// Gets or sets the execution priority.
     /// </summary>
     /// <remarks>
-    /// Lower values execute first (higher execution order). Equal values execute in declaration order.
+    /// Aspects with lower values execute first. Aspects with equal values execute in declaration order.
     /// </remarks>
     /// <value>Defaults to <see cref="int.MaxValue"/>.</value>
     public int Priority { get; set; } = int.MaxValue;
 
     /// <summary>
-    /// Called before the decorated method executes. Override to implement pre-execution logic.
+    /// Called before the decorated member executes.
     /// </summary>
-    /// <param name="context">The context containing information about the method execution.</param>
+    /// <remarks>Override this method to implement pre-execution logic or to skip member execution.</remarks>
+    /// <param name="context">The context containing information about the member execution.</param>
     public virtual void OnEntry(AspectNetAttributeContext context)
     {
     }
     
     /// <summary>
     /// Called after the decorated method completes successfully without throwing an exception.
-    /// Override to implement post-success logic.
     /// </summary>
-    /// <param name="context">The context containing information about the method execution.</param>
+    /// <remarks>Override this method to implement post-success logic.</remarks>
+    /// <param name="context">The context containing information about the member execution.</param>
     public virtual void OnSuccess(AspectNetAttributeContext context)
     {
     }
 
     /// <summary>
     /// Called after the decorated method completes, regardless of success or exception.
-    /// Override to implement cleanup or finalization logic.
     /// </summary>
-    /// <param name="context">The context containing information about the method execution.</param>
+    /// <remarks>Override this method to implement cleanup or finalization logic.</remarks>
+    /// <param name="context">The context containing information about the member execution.</param>
     public virtual void OnExit(AspectNetAttributeContext context)
     {
     }
 
     /// <summary>
     /// Called when the decorated method throws an exception.
-    /// Override to implement exception handling logic.
     /// </summary>
-    /// <param name="context">The context containing information about the method execution and the thrown exception.</param>
+    /// <remarks>Override this method to implement exception handling logic.</remarks>
+    /// <param name="context">The context containing information about the member execution and the thrown exception.</param>
     public virtual void OnException(AspectNetAttributeContext context)
     {
     }

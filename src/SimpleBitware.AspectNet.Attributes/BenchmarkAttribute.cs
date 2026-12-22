@@ -7,8 +7,18 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 namespace SimpleBitware.AspectNet.Attributes;
 
 /// <summary>
-/// Measures the execution time of a class, method, property, or constructor and writes it to the configured logger.
+/// Measures execution time and writes it to the configured logger.
 /// </summary>
+/// <remarks>
+/// Can be applied to a class, method, property, or constructor. AspectNet must be configured with a service
+/// provider that supplies <see cref="ILogger{TCategoryName}"/> for this attribute.
+/// </remarks>
+/// <example>
+/// <code>
+/// [Benchmark]
+/// public string GetValue() => "value";
+/// </code>
+/// </example>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor)]
 public class BenchmarkAttribute: AbstractAspectNetAttribute
 {
@@ -18,9 +28,7 @@ public class BenchmarkAttribute: AbstractAspectNetAttribute
     /// <summary>
     /// Gets or sets the <see cref="TimeSpan"/> format used for the benchmark log value.
     /// </summary>
-    /// <remarks>
-    /// Defaults to <c>dd\:hh\:mm\:ss\.ffffff</c>.
-    /// </remarks>
+    /// <value>Defaults to <c>dd\:hh\:mm\:ss\.ffffff</c>.</value>
     public string Format { get; set; } = @"dd\:hh\:mm\:ss\.ffffff";
 
     /// <summary>

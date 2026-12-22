@@ -5,12 +5,19 @@ using SimpleBitware.AspectNet.Attributes.SingleFlight;
 namespace SimpleBitware.AspectNet.Attributes;
 
 /// <summary>
-/// Ensures concurrent invocations of the same method with the same arguments share one execution and its outcome.
+/// Ensures equivalent concurrent invocations share one execution and outcome.
 /// </summary>
 /// <remarks>
+/// Calls are considered equivalent when they target the same method with the same argument values.
 /// Supports synchronous methods and methods returning <see cref="Task"/> or <see cref="Task{TResult}"/>.
-/// <see cref="ValueTask"/> return types are not supported since they are designed to be awaited only once.
+/// <see cref="ValueTask"/> return types are not supported because they are designed to be awaited only once.
 /// </remarks>
+/// <example>
+/// <code>
+/// [SingleFlight]
+/// public Task&lt;int&gt; GetProductAsync(int id) => LoadProductAsync(id);
+/// </code>
+/// </example>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property)]
 public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
 {

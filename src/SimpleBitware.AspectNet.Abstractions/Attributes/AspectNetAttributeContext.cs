@@ -2,58 +2,79 @@ namespace SimpleBitware.AspectNet.Abstractions.Attributes;
 
 /// <summary>
 /// Provides context information for aspect method executions.
-/// Contains details about the method being executed, its parameters, return value, and allows aspects to modify behavior.
 /// </summary>
+/// <remarks>
+/// Contains details about the current member invocation and allows an aspect to modify its return value,
+/// exception, or execution.
+/// </remarks>
 public sealed class AspectNetAttributeContext
 {
     /// <summary>
-    /// Gets or sets the instance of the class containing the decorated method or null for static methods.
+    /// Gets the instance containing the decorated member.
     /// </summary>
+    /// <remarks>This value is <see langword="null"/> when the decorated member is static.</remarks>
+    /// <value>Defaults to <see langword="null"/>.</value>
     public object? Instance { get; init; }
     
     /// <summary>
-    /// Gets or sets the type of the class containing the decorated method.
+    /// Gets the type containing the decorated member.
     /// </summary>
     public required Type ClassType { get; init; }
     
     /// <summary>
-    /// Gets or sets the name of the decorated method, property, or constructor.
+    /// Gets the name of the decorated method, property, or constructor.
     /// </summary>
     public required string MemberName { get; init; }
     
     /// <summary>
-    /// Gets or sets the return value type of the decorated method, property, or null for constructors and methods/properties which return void.
+    /// Gets the return type of the decorated member.
     /// </summary>
+    /// <remarks>This value is <see langword="null"/> for constructors and members that return <see langword="void"/>.</remarks>
+    /// <value>Defaults to <see langword="null"/>.</value>
     public Type? ReturnType { get; init; }
     
     /// <summary>
-    /// Gets or sets a dictionary of method parameters and their values.
+    /// Gets the parameters and their values.
     /// </summary>
+    /// <value>Defaults to an empty dictionary.</value>
     public Dictionary<string, object?> Parameters { get; init; } = [];
     
     /// <summary>
-    /// Gets or sets the exception thrown by the decorated method.
-    /// Set to a different exception to throw a different exception than the original one.
-    /// Set to null to suppress the original exception and prevent it from being thrown.
+    /// Gets or sets the exception associated with the decorated member.
     /// </summary>
+    /// <remarks>
+    /// Set this property to a different exception to replace the original exception, or to <see langword="null"/>
+    /// to suppress it.
+    /// </remarks>
+    /// <value>Defaults to <see langword="null"/>.</value>
     public Exception? Exception { get; set; }
     
     /// <summary>
-    /// Gets or sets the return value of the decorated method.
-    /// The method returns the default value of its return type when this value is null.
+    /// Gets or sets the return value of the decorated member.
     /// </summary>
+    /// <remarks>If this property is <see langword="null"/>, the member returns the default value of its return type.</remarks>
+    /// <value>Defaults to <see langword="null"/>.</value>
     public object? ReturnValue { get; set; }
     
     /// <summary>
-    /// Gets or sets a value indicating whether to skip executing the decorated method.
-    /// This property has effect only when set within <see cref="AbstractAspectNetAttribute.OnEntry"/>.
-    /// <see cref="ReturnValue"/> value or method's default return type value is returned when this property is set to true.
+    /// Gets or sets a value indicating whether to skip the execution of the decorated member's body.
     /// </summary>
+    /// <remarks>
+    /// This property is effective only when set during <see cref="AbstractAspectNetAttribute.OnEntry"/>.
+    /// When it is <see langword="true"/>, <see cref="ReturnValue"/> is used, or the member's default return value
+    /// is returned when <see cref="ReturnValue"/> is <see langword="null"/>.
+    /// </remarks>
+    /// <value>Defaults to <see langword="false"/>.</value>
     public bool SkipMethodExecution { get; set; }
     
     /// <summary>
-    /// Gets arbitrary named data that can be shared between aspect lifecycle method calls for the same execution.
-    /// Useful for passing state between <see cref="AbstractAspectNetAttribute.OnEntry"/>, <see cref="AbstractAspectNetAttribute.OnSuccess"/>/<see cref="AbstractAspectNetAttribute.OnException"/>, and <see cref="AbstractAspectNetAttribute.OnExit"/> calls.
+    /// Gets data bag shared between aspect lifecycle calls for the same execution.
     /// </summary>
+    /// <remarks>
+    /// Use this collection to pass state between <see cref="AbstractAspectNetAttribute.OnEntry"/>,
+    /// <see cref="AbstractAspectNetAttribute.OnSuccess"/>, <see cref="AbstractAspectNetAttribute.OnException"/>,
+    /// and <see cref="AbstractAspectNetAttribute.OnExit"/>.
+    /// </remarks>
+    /// <value>Defaults to an empty dictionary.</value>
     public Dictionary<string, object?> Data { get; init; } = [];
 }

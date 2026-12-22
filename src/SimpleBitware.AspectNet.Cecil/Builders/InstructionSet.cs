@@ -14,6 +14,6 @@ public class InstructionSet
     /// <summary>
     /// Gets the array of IL instructions.
     /// </summary>
-    /// <value>An array of <see cref="Instruction"/> objects representing the IL operations to be performed.</value>
+    /// <value>Defaults to an empty array of <see cref="Instruction"/> objects.</value>
     public Instruction[] Instructions { get; init; } = [];
 }

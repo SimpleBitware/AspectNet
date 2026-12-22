@@ -8,9 +8,18 @@ using SimpleBitware.AspectNet.Attributes.Extensions;
 namespace SimpleBitware.AspectNet.Attributes;
 
 /// <summary>
-/// Caches method or property getter results for a configurable duration based on exact parameter values.
-/// <see cref="CancellationToken"/> parameters are ignored.
+/// Caches the results of methods and property getters.
 /// </summary>
+/// <remarks>
+/// Cache entries are keyed by exact parameter values and expire after the configured duration.
+/// <see cref="CancellationToken"/> parameters are ignored.
+/// </remarks>
+/// <example>
+/// <code>
+/// [Cache(Duration = "00:05:00")]
+/// public Product GetProduct(int id) => LoadProduct(id);
+/// </code>
+/// </example>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property)]
 public sealed class CacheAttribute : AbstractAspectNetAttribute
 {
@@ -19,9 +28,10 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
     private TimeSpan duration = TimeSpan.FromMinutes(15);
 
     /// <summary>
-    /// The cache entry lifetime.
-    /// Defaults to 00:15:00 (unbounded).
+    /// Gets or sets the cache entry lifetime.
     /// </summary>
+    /// <remarks>The duration is parsed using the invariant culture and applied as an absolute expiration.</remarks>
+    /// <value>Defaults to <c>00:15:00</c>.</value>
     public string Duration
     {
         get => field;
@@ -34,8 +44,9 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
     
     /// <summary>
     /// Gets or sets the maximum number of cached entries for each decorated method or property.
-    /// Defaults to <see cref="int.MaxValue"/> (unbounded).
     /// </summary>
+    /// <remarks>Each cached entry has a size of one; <see cref="int.MaxValue"/> disables the size limit.</remarks>
+    /// <value>Defaults to <see cref="int.MaxValue"/>.</value>
     public int SizeLimit 
     {
         get => field;

@@ -6,10 +6,20 @@ using SimpleBitware.AspectNet.Analyzers.Extensions;
 namespace SimpleBitware.AspectNet.Analyzers;
 
 /// <summary>
-/// Reports a warning when <c>CacheAttribute</c> is configured to execute after <c>SingleFlightAttribute</c>
-/// on the same member, based on <c>Priority</c> (lower executes first) and declaration order.
-/// <c>CacheAttribute</c> should be placed before <c>SingleFlightAttribute</c> or given a lower <c>Priority</c> (higher value) so cache hits avoid acquiring a flight.
+/// Detects when caching runs after single-flight coordination.
 /// </summary>
+/// <remarks>
+/// Lower <c>Priority</c> values execute first; attributes with equal priority execute in declaration order.
+/// Place <c>CacheAttribute</c> before <c>SingleFlightAttribute</c>, or assign it a lower priority value, so cache hits
+/// avoid acquiring a flight.
+/// </remarks>
+/// <example>
+/// <code>
+/// [Cache]
+/// [SingleFlight]
+/// public Task&lt;Product&gt; GetProductAsync(int id) =&gt; LoadProductAsync(id);
+/// </code>
+/// </example>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CacheAfterSingleFlightAnalyzer : DiagnosticAnalyzer
 {
