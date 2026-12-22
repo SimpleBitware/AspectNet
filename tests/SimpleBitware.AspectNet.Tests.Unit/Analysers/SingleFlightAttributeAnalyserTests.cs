@@ -475,4 +475,3 @@ public sealed class SingleFlightAttributeAnalyserTests
         return AnalyserVerifier<SingleFlightAttributeAnalyser>.VerifyAsync(source, expected);
     }
 }
-
