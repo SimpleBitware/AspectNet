@@ -527,5 +527,3 @@ public sealed class CacheAttributeAnalyserTests
         return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 }
-
-
