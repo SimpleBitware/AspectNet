@@ -22,9 +22,11 @@ public abstract class AbstractAspectNetAttribute : Attribute, IAspectNetAttribut
     
     /// <summary>
     /// Gets or sets the execution priority of this aspect.
-    /// Lower values execute first; equal values execute in declaration order.
-    /// Defaults to <see cref="int.MaxValue"/>.
     /// </summary>
+    /// <remarks>
+    /// Lower values execute first (higher execution order). Equal values execute in declaration order.
+    /// </remarks>
+    /// <value>Defaults to <see cref="int.MaxValue"/>.</value>
     public int Priority { get; set; } = int.MaxValue;
 
     /// <summary>

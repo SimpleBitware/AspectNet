@@ -78,7 +78,7 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
 
         foreach (var attribute in property.GetAttributes().Where(x=> knownTypes.IsTargetAttribute(x.AttributeClass)))
         {
-            var location = attribute.GetAttributeLocation(property);
+            var location = attribute.GetSourceCodeLocation(property, context.CancellationToken);
 
             if (property.GetMethod is null)
             {
@@ -101,7 +101,7 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
 
         foreach (var attribute in method.GetAttributes().Where(x=> knownTypes.IsTargetAttribute(x.AttributeClass)))
         {
-            var location = attribute.GetAttributeLocation(method);
+            var location = attribute.GetSourceCodeLocation(method, context.CancellationToken);
             switch (method.MethodKind)
             {
                 case MethodKind.PropertySet:
