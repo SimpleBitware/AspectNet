@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace SimpleBitware.AspectNet.Analyzers;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class SingleFlightAttributeAnalyzer : MemberAttributeAnalyzerBase
+public sealed class SingleFlightAttributeAnalyser : MemberAttributeAnalyzerBase
 {
     protected override string TargetAttributeMetadataName => "SimpleBitware.AspectNet.Attributes.SingleFlightAttribute";
 

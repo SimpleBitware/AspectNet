@@ -6,10 +6,10 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes;
 using SimpleBitware.AspectNet.Analyzers;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Analyzers;
+namespace SimpleBitware.AspectNet.Tests.Unit.Analysers;
 
 [TestFixture]
-public sealed class CacheAttributeAnalyzerTests
+public sealed class CacheAttributeAnalyserTests
 {
     private const string Header = """
         using System;
@@ -36,7 +36,7 @@ public sealed class CacheAttributeAnalyzerTests
             }
             """;
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source);
     }
 
     [Test]
@@ -52,7 +52,7 @@ public sealed class CacheAttributeAnalyzerTests
             }
             """;
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source);
     }
 
     [Test]
@@ -68,7 +68,7 @@ public sealed class CacheAttributeAnalyzerTests
             }
             """;
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source);
     }
 
     [Test]
@@ -84,7 +84,7 @@ public sealed class CacheAttributeAnalyzerTests
             }
             """;
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source);
     }
 
     [Test]
@@ -100,7 +100,7 @@ public sealed class CacheAttributeAnalyzerTests
             }
             """;
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source);
     }
 
     // =========================================================================
@@ -124,7 +124,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "a write-only property");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     // =========================================================================
@@ -148,7 +148,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "DoWork", "void", "no return value");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -170,7 +170,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(11, 6, 11, 11)
             .WithArguments("CacheAttribute", "GetRef", "int", "by-ref returns cannot be cached or shared");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -190,7 +190,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "GetSpan", "Span<byte>", "ref struct types cannot be boxed or stored on the heap");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -210,7 +210,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "GetPointer", "int*", "pointer types cannot be boxed");
 
-        var test = new CSharpAnalyzerTest<CacheAttributeAnalyzer, DefaultVerifier>
+        var test = new CSharpAnalyzerTest<CacheAttributeAnalyser, DefaultVerifier>
         {
             TestCode = source,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
@@ -250,7 +250,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "DoWorkAsync", "Task", "non-generic Task has no result value");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -270,7 +270,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "DoWorkAsync", "ValueTask", "non-generic ValueTask has no result value");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -290,7 +290,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "GetValueAsync", "ValueTask<int>", "ValueTask<T> cannot be awaited more than once");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -310,7 +310,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "StreamAsync", "IAsyncEnumerable<int>", "streaming async iterators are not supported");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -330,7 +330,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "GetEnumerator", "IEnumerator<int>", "enumerators are single-use cursors");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -350,7 +350,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "GetAsyncEnumerator", "IAsyncEnumerator<int>", "enumerators are single-use cursors");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     // =========================================================================
@@ -374,7 +374,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "Compute", "ref", "value");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -398,7 +398,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "TryGet", "out", "result");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     // =========================================================================
@@ -422,7 +422,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 11)
             .WithArguments("CacheAttribute", "OpenStream", "MemoryStream", "IAsyncDisposable");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -447,7 +447,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(14, 6, 14, 11)
             .WithArguments("CacheAttribute", "GetHandle", "Handle", "IDisposable");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     [Test]
@@ -472,7 +472,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(14, 6, 14, 11)
             .WithArguments("CacheAttribute", "GetHandleAsync", "Handle", "IDisposable");
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     // =========================================================================
@@ -499,7 +499,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 6 + $"Cache(Duration = {invalidValue})".Length)
             .WithArguments("CacheAttribute", "Compute", "Duration", rawValue);
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 
     // =========================================================================
@@ -524,7 +524,7 @@ public sealed class CacheAttributeAnalyzerTests
             .WithSpan(9, 6, 9, 6 + $"Cache(SizeLimit = {invalidValue})".Length)
             .WithArguments("CacheAttribute", "Compute", "SizeLimit", int.Parse(invalidValue));
 
-        return AnalyzerVerifier<CacheAttributeAnalyzer>.VerifyAsync(source, expected);
+        return AnalyserVerifier<CacheAttributeAnalyser>.VerifyAsync(source, expected);
     }
 }
 
