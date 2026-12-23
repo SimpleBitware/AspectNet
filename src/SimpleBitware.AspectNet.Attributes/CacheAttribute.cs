@@ -37,6 +37,9 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         set
         {
             duration = TimeSpan.Parse(value, CultureInfo.InvariantCulture);
+            if(duration <= TimeSpan.Zero)
+                throw new ArgumentException("Duration must be greater than zero.", nameof(value));
+            
             field = value;
         }
     } = "00:15:00";
