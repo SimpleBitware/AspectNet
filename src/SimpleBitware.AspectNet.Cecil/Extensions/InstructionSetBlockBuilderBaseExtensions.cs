@@ -6,7 +6,7 @@ using SimpleBitware.AspectNet.Cecil.Runtime;
 
 namespace SimpleBitware.AspectNet.Cecil.Extensions;
 
-public static class InstructionSetBlockBuilderBaseExtensions
+internal static class InstructionSetBlockBuilderBaseExtensions
 {
     public static InstructionsSetBlockBuilder AddTryBlockForAsyncMethods(
         this InstructionsSetBlockBuilder builder,

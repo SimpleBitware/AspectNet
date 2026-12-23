@@ -11,7 +11,7 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 /// This builder extends <see cref="InstructionSetBlockBuilderBase{TBuilder}"/> and provides specialized
 /// methods for common IL patterns such as property assignment, value extraction, and exception handling.
 /// </remarks>
-public class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
+internal class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
     : InstructionSetBlockBuilderBase<InstructionsSetBlockBuilder>(method, processor, moduleCache)
 {
     /// <summary>

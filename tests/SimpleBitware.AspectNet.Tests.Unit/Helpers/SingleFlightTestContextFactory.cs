@@ -1,18 +1,18 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.SingleFlight;
+namespace SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
 internal static class SingleFlightTestContextFactory
 {
     public static AspectNetAttributeContext Create(
         Type? returnType,
-        string? memberName = null,
+        string memberName,
         params (string Name, object? Value)[] parameters)
     {
         return new AspectNetAttributeContext
         {
             ClassType = typeof(SingleFlightTestContextFactory),
-            MemberName = memberName ?? Guid.NewGuid().ToString("N"),
+            MemberName = memberName,
             ReturnType = returnType,
             Parameters = parameters.ToDictionary(parameter => parameter.Name, parameter => parameter.Value)
         };

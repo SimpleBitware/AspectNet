@@ -14,7 +14,7 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 /// variables, exception handlers, and nested instruction blocks. This class is used as the foundation
 /// for more specialized builders like <see cref="InstructionsSetBlockBuilder"/> and <see cref="MethodBodyBuilder"/>.
 /// </remarks>
-public abstract class InstructionSetBlockBuilderBase<TBuilder>(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
+internal abstract class InstructionSetBlockBuilderBase<TBuilder>(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
     : InstructionSetBuilderBase<TBuilder>(method, processor, moduleCache)
     where TBuilder : InstructionSetBlockBuilderBase<TBuilder>
 {

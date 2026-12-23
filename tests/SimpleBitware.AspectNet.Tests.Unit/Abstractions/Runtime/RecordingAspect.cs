@@ -2,7 +2,7 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Abstractions.Runtime;
 
-internal sealed partial class RecordingAspect : IAspectNetAttribute
+internal sealed class RecordingAspect : IAspectNetAttribute
 {
     public int Priority { get; set; } = int.MaxValue;
     public List<string> Calls { get; } = [];

@@ -11,7 +11,7 @@ namespace SimpleBitware.AspectNet.Cecil.Runtime;
 /// This class imports and caches method references for the getter and setter methods
 /// of AspectNetAttributeContext properties to avoid repeated imports during IL weaving.
 /// </remarks>
-public class AspectContextReferences(ModuleCache moduleCache)
+internal class AspectContextReferences(ModuleCache moduleCache)
 {
     private static PropertyInfo GetContextProperty(string propertyName) =>
         typeof(AspectNetAttributeContext).GetProperty(propertyName)

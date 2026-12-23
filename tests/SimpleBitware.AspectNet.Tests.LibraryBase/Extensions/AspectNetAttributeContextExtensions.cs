@@ -19,7 +19,7 @@ public static class AspectNetAttributeContextExtensions
             ReturnValue = context.ReturnValue,
             Exception = context.Exception?.NewInstance(),
             Instance = context.Instance,
-            Data = context.Data?.DeepCopy()
+            Data = context.Data.ToDictionary(data => data.Key, data => data.Value?.DeepCopy())
         };
     }
     

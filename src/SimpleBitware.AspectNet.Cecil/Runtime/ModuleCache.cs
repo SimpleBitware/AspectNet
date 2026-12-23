@@ -10,7 +10,7 @@ namespace SimpleBitware.AspectNet.Cecil.Runtime;
 /// <remarks>
 /// This class caches type definitions, type references, method references, and inheritance relationships.
 /// </remarks>
-public class ModuleCache(ModuleDefinition module)
+internal class ModuleCache(ModuleDefinition module)
 {
     private readonly ConcurrentDictionary<string, TypeDefinition> typeDefinitions = new();
     private readonly ConcurrentDictionary<string, TypeReference> typeReferences = new();

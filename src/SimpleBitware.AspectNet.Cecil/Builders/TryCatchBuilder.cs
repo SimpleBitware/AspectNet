@@ -11,7 +11,7 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 /// This sealed builder provides methods to construct proper try-catch-finally structures
 /// with appropriate jump targets and exception handlers.
 /// </remarks>
-public sealed class TryCatchBuilder : InstructionSetBlockBuilderBase<TryCatchBuilder>
+internal sealed class TryCatchBuilder : InstructionSetBlockBuilderBase<TryCatchBuilder>
 {
     /// <summary>
     /// Gets the instruction marking the start of the try block.

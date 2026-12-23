@@ -1,4 +1,5 @@
 using SimpleBitware.AspectNet.Attributes;
+using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.SingleFlight;
 
@@ -130,7 +131,8 @@ public partial class SingleFlightAttributeTests
         //then
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(canceledException.CancellationToken, Is.EqualTo(canceledCaller.Token));
+            Assert.That(canceledException, Is.Not.Null);
+            Assert.That(canceledException!.CancellationToken, Is.EqualTo(canceledCaller.Token));
             Assert.That(activeResult, Is.EqualTo(7));
             Assert.That(executionToken.IsCancellationRequested, Is.False);
         }
@@ -145,6 +147,7 @@ public partial class SingleFlightAttributeTests
         cancellation.Cancel();
         var context = SingleFlightTestContextFactory.Create(
             typeof(Task<int>),
+            Guid.NewGuid().ToString(),
             parameters: [("cancellationToken", cancellation.Token)]);
 
         //when
@@ -163,7 +166,10 @@ public partial class SingleFlightAttributeTests
     {
         //given
         var attribute = new SingleFlightAttribute();
-        var context = SingleFlightTestContextFactory.Create(typeof(ValueTask<int>));
+        var memberName = Guid.NewGuid().ToString("N");
+        var context = SingleFlightTestContextFactory.Create(
+            typeof(ValueTask<int>), 
+            memberName);
 
         //when / then
         Assert.Throws<NotSupportedException>(() => attribute.OnEntry(context));

@@ -5,15 +5,24 @@ using SimpleBitware.AspectNet.Attributes.SingleFlight;
 namespace SimpleBitware.AspectNet.Attributes;
 
 /// <summary>
-/// Ensures concurrent invocations of the same method with the same arguments share one execution and its outcome.
+/// Ensures equivalent concurrent invocations share one execution and outcome.
 /// </summary>
 /// <remarks>
+/// Calls are considered equivalent when they target the same method with the same argument values.
 /// Supports synchronous methods and methods returning <see cref="Task"/> or <see cref="Task{TResult}"/>.
-/// <see cref="ValueTask"/> return types are not supported since they are designed to be awaited only once.
+/// <see cref="ValueTask"/> return types are not supported because they are designed to be awaited only once.
 /// </remarks>
-[AttributeUsage(AttributeTargets.Method)]
+/// <example>
+/// <code>
+/// [SingleFlight]
+/// public Task&lt;int&gt; GetProductAsync(int id) => LoadProductAsync(id);
+/// </code>
+/// </example>
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Property)]
 public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
 {
+    private const string HandlerDataKey = nameof(SingleFlightAttribute);
+
     /// <summary>
     /// Starts or joins the in-flight execution associated with the method and its arguments.
     /// </summary>
@@ -25,15 +34,14 @@ public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
         var taskResultType = kind == ReturnKind.GenericTask
             ? returnType.GetGenericArguments()[0]
             : null;
-        var callerToken = context.GetCancellationToken(out var cancellationTokenParamName);
-        var flightKey = context.BuildFlightKey();
+        var callerCancellationToken = context.GetCancellationToken(out var cancellationTokenParamName);
+        var memberExecutionReference = context.GetUniqueMethodExecutionReference();
 
         ISingleFlightHandler singleFlightHandler = kind == ReturnKind.Sync
-            ? new SyncFlightHandler(flightKey, callerToken)
-            : new AsyncFlightHandler(flightKey, taskResultType, callerToken, cancellationTokenParamName);
+            ? new SyncFlightHandler(memberExecutionReference, callerCancellationToken)
+            : new AsyncFlightHandler(memberExecutionReference, taskResultType, callerCancellationToken, cancellationTokenParamName);
 
-        // pass the handler reference via Data bag to keep the aspect stateless and thread safe.
-        context.Data = singleFlightHandler;
+        context.Data[HandlerDataKey] = singleFlightHandler;
         singleFlightHandler.OnEntry(context);
     }
 
@@ -42,19 +50,22 @@ public sealed class SingleFlightAttribute : AbstractAspectNetAttribute
     /// </summary>
     /// <param name="context">The context containing the successful return value.</param>
     public override void OnSuccess(AspectNetAttributeContext context)
-        => (context.Data as ISingleFlightHandler)?.OnSuccess(context);
+        => GetHandler(context)?.OnSuccess(context);
 
     /// <summary>
     /// Publishes the leader invocation's exception to its waiting callers.
     /// </summary>
     /// <param name="context">The context containing the exception.</param>
     public override void OnException(AspectNetAttributeContext context)
-        => (context.Data as ISingleFlightHandler)?.OnException(context);
+        => GetHandler(context)?.OnException(context);
 
     /// <summary>
     /// Performs cleanup for an in-flight execution that did not complete successfully or exceptionally.
     /// </summary>
     /// <param name="context">The context for the method invocation.</param>
     public override void OnExit(AspectNetAttributeContext context)
-        => (context.Data as ISingleFlightHandler)?.OnExit(context);
+        => GetHandler(context)?.OnExit(context);
+
+    private static ISingleFlightHandler? GetHandler(AspectNetAttributeContext context)
+        => context.Data.TryGetValue(HandlerDataKey, out var handler) ? handler as ISingleFlightHandler : null;
 }

@@ -9,8 +9,8 @@ namespace SimpleBitware.AspectNet.Build;
 
 /// <summary>
 /// MSBuild task for weaving AspectNet aspects into assemblies.
-/// This task is executed as part of the build process to apply aspect transformations to target assemblies.
 /// </summary>
+/// <remarks>This task applies aspect transformations to the target assembly during the build process.</remarks>
 public class AspectNetWeaverTask : Microsoft.Build.Utilities.Task
 {
     private TaskLogger? logger;
@@ -18,21 +18,22 @@ public class AspectNetWeaverTask : Microsoft.Build.Utilities.Task
     private LogLevel logLevel = Microsoft.Extensions.Logging.LogLevel.Error;
 
     /// <summary>
-    /// Gets or sets the path to the assembly to be woven. This property is required.
+    /// Gets or sets the path to the assembly to be woven.
     /// </summary>
     [Required]
     public required string AssemblyPath { get; set; }
 
     /// <summary>
-    /// Gets or sets the array of reference assemblies needed for weaving. This property is required.
+    /// Gets or sets the array of reference assemblies needed for weaving.
     /// </summary>
     [Required]
     public required ITaskItem[] References { get; set; }
 
     /// <summary>
-    /// Gets or sets the logging level for diagnostic output. Valid values are Debug, Information, Warning, Error, None.
-    /// Defaults to Error if not specified or invalid.
+    /// Gets or sets the logging level for diagnostic output.
     /// </summary>
+    /// <remarks>Valid values are Debug, Information, Warning, Error, and None. Invalid values are ignored.</remarks>
+    /// <value>Defaults to <see cref="Microsoft.Extensions.Logging.LogLevel.Error"/>.</value>
     public string? LogLevel
     {
         get => logLevel.ToString();

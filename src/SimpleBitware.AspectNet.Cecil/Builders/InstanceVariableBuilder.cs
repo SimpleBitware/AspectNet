@@ -12,7 +12,7 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 /// It provides a fluent API for constructing complex initialization sequences including string,
 /// object, and dictionary property assignments.
 /// </remarks>
-public class InstanceVariableBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
+internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
     : InstructionSetBuilderBase<InstanceVariableBuilder>(method, processor, moduleCache)
 {
 

@@ -5,7 +5,7 @@ namespace SimpleBitware.AspectNet.Cecil.Extensions;
 /// <summary>
 /// Provides extension methods for working with type references in Mono.Cecil.
 /// </summary>
-public static class TypeReferenceExtensions
+internal static class TypeReferenceExtensions
 {
     /// <summary>
     /// The full name of the Task type.
