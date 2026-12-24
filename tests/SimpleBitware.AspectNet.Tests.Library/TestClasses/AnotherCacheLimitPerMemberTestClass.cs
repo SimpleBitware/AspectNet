@@ -4,10 +4,10 @@ namespace SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
 public sealed class AnotherCacheLimitPerMemberTestClass
 {
-    private int methodAExecutionCount;
+    private int methodAInstanceExecutionCount;
 
-    public int MethodAExecutionCount => Volatile.Read(ref methodAExecutionCount);
+    public int MethodAInstanceExecutionCount => Volatile.Read(ref methodAInstanceExecutionCount);
 
     [Cache(SizeLimit = 1)]
-    public int MethodA(int value) => value + Interlocked.Increment(ref methodAExecutionCount);
+    public int MethodAInstanceCache(int value) => value + Interlocked.Increment(ref methodAInstanceExecutionCount);
 }
