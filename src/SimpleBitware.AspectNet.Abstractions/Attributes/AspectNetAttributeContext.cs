@@ -10,6 +10,12 @@ namespace SimpleBitware.AspectNet.Abstractions.Attributes;
 public sealed class AspectNetAttributeContext
 {
     /// <summary>
+    /// Gets the service provider registered with <c>UseAspectNet</c>.
+    /// </summary>
+    /// <value>Defaults to <see langword="null"/> if no provider has been registered.</value>
+    public IServiceProvider? ServiceProvider { get; } = AspectNetDependencyInjection.ServiceProvider;
+    
+    /// <summary>
     /// Gets the instance containing the decorated member.
     /// </summary>
     /// <remarks>This value is <see langword="null"/> when the decorated member is static.</remarks>
