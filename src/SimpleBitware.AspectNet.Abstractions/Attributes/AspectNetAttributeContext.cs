@@ -9,11 +9,20 @@ namespace SimpleBitware.AspectNet.Abstractions.Attributes;
 /// </remarks>
 public sealed class AspectNetAttributeContext
 {
+    private Dictionary<ServiceCacheKey, object>? serviceCache = new(ServiceCacheKeyComparer.Instance);
+    
     /// <summary>
-    /// Gets the service provider registered with <c>UseAspectNet</c>.
+    /// Gets or sets the service provider for this invocation context.
     /// </summary>
+    /// <remarks>
+    /// It falls back to the global provider registered via <see cref="SimpleBitware.AspectNet.Abstractions.Extensions.DependencyInjection.ServiceProviderExtensions.UseAspectNet"/>.
+    /// </remarks>
     /// <value>Defaults to <see langword="null"/> if no provider has been registered.</value>
-    public IServiceProvider? ServiceProvider { get; } = AspectNetDependencyInjection.ServiceProvider;
+    public IServiceProvider? ServiceProvider
+    {
+        get => field ?? AspectNetDependencyInjection.ServiceProvider;
+        set;
+    }
     
     /// <summary>
     /// Gets the instance containing the decorated member.
@@ -83,4 +92,53 @@ public sealed class AspectNetAttributeContext
     /// </remarks>
     /// <value>Defaults to an empty dictionary.</value>
     public Dictionary<string, object?> Data { get; init; } = [];
+    
+    /// <summary>
+    /// Attempts to resolve an optional service of type <typeparamref name="T"/> from
+    /// <see cref="ServiceProvider"/>, caching non-null results for this context and provider instance.
+    /// </summary>
+    public T? GetCachedService<T>() where T : class
+    {
+        var provider = ServiceProvider;
+        if (provider is null)
+            return null;
+
+        var cache = serviceCache;
+        var key = new ServiceCacheKey(typeof(T), provider);
+
+        if (cache is not null && cache.TryGetValue(key, out var cached) && cached is T cachedService)
+            return cachedService;
+
+        var resolved = provider.GetService(typeof(T));
+        if (resolved is null)
+            return null;
+
+        serviceCache ??= new Dictionary<ServiceCacheKey, object>(ServiceCacheKeyComparer.Instance);
+        serviceCache[key] = resolved;
+
+        return (T)resolved;
+    }
+
+    /// <summary>
+    /// Clears cached service entries, optionally only for a specific <see cref="IServiceProvider"/>.
+    /// </summary>
+    public void ClearServiceCache(IServiceProvider? provider = null)
+    {
+        if (serviceCache is null)
+            return;
+
+        if (provider is null)
+        {
+            serviceCache.Clear();
+            return;
+        }
+
+        var keysToRemove = serviceCache
+            .Where(entry => ReferenceEquals(entry.Key.Provider, provider))
+            .Select(x => x.Key)
+            .ToArray();
+
+        foreach (var key in keysToRemove)
+            serviceCache.Remove(key);
+    }
 }
