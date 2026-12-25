@@ -34,10 +34,10 @@ public sealed class AspectNetAttributeContext
     public Type? ReturnType { get; init; }
     
     /// <summary>
-    /// Gets the parameters and their values.
+    /// Gets the parameters, their declared types, and their values.
     /// </summary>
     /// <value>Defaults to an empty dictionary.</value>
-    public Dictionary<string, object?> Parameters { get; init; } = [];
+    public Dictionary<string, AspectNetParameterInfo> Parameters { get; init; } = [];
     
     /// <summary>
     /// Gets or sets the exception associated with the decorated member.

@@ -1,3 +1,4 @@
+using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
@@ -12,8 +13,8 @@ public partial class CacheAttributeTests
         var attribute = new CacheAttribute();
         var memberName = Guid.NewGuid().ToString("N");
         var instance = new object();
-        var firstContext = CacheTestContextFactory.Create(typeof(Task<int>), memberName, instance, ("value", 42));
-        var secondContext = CacheTestContextFactory.Create(typeof(Task<int>), memberName, instance, ("value", 42));
+        var firstContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", new AspectNetParameterInfo(typeof(int), 42)));
+        var secondContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", new AspectNetParameterInfo(typeof(int), 42)));
 
         //when
         attribute.OnEntry(firstContext);
@@ -37,8 +38,8 @@ public partial class CacheAttributeTests
         var attribute = new CacheAttribute();
         var memberName = Guid.NewGuid().ToString("N");
         var instance = new object();
-        var firstContext = CacheTestContextFactory.Create(typeof(Task<int>), memberName, instance, ("value", 42));
-        var secondContext = CacheTestContextFactory.Create(typeof(Task<int>), memberName, instance, ("value", 42));
+        var firstContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", new AspectNetParameterInfo(typeof(int), 42)));
+        var secondContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", new AspectNetParameterInfo(typeof(int), 42)));
         var completion = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         //when
@@ -98,14 +99,14 @@ public partial class CacheAttributeTests
             typeof(Task<int>),
             memberName,
             instance,
-            ("value", 42),
-            ("cancellationToken", firstCancellation.Token));
+            ("value", new AspectNetParameterInfo(typeof(int), 42)),
+            ("cancellationToken", new AspectNetParameterInfo(typeof(CancellationToken), firstCancellation.Token)));
         var secondContext = CacheTestContextFactory.Create(
             typeof(Task<int>),
             memberName,
             instance,
-            ("value", 42),
-            ("cancellationToken", secondCancellation.Token));
+            ("value", new AspectNetParameterInfo(typeof(int), 42)),
+            ("cancellationToken", new AspectNetParameterInfo(typeof(CancellationToken), secondCancellation.Token)));
 
         //when
         attribute.OnEntry(firstContext);

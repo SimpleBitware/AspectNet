@@ -58,7 +58,7 @@ public sealed class AsyncFlightHandler(
 
             // Swap leader's CancellationToken argument with the flight's decoupled token
             if (cancellationTokenParamName != null)
-                context.Parameters[cancellationTokenParamName] = candidate.ExecutionToken;
+                context.Parameters[cancellationTokenParamName] = new AspectNetParameterInfo(typeof(CancellationToken), candidate.ExecutionToken);
 
             return;
         }

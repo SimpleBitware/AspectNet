@@ -7,7 +7,7 @@ internal static class SingleFlightTestContextFactory
     public static AspectNetAttributeContext Create(
         Type? returnType,
         string memberName,
-        params (string Name, object? Value)[] parameters)
+        params (string Name, AspectNetParameterInfo Value)[] parameters)
     {
         return new AspectNetAttributeContext
         {

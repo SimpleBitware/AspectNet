@@ -1,3 +1,4 @@
+using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes.Cache;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
@@ -10,8 +11,10 @@ public class MemberExecutionReferenceTests
     {
         //given
         var instance = new object();
-        var first = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, object?> { ["value"] = 42 });
-        var second = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, object?> { ["value"] = 42 });
+        var first = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, AspectNetParameterInfo> 
+            { ["value"] = new(typeof(int), 42) });
+        var second = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, AspectNetParameterInfo> 
+            { ["value"] = new(typeof(int), 42) });
 
         //when
         var areEqual = first.Equals(second);
@@ -31,15 +34,22 @@ public class MemberExecutionReferenceTests
         //given
         var instance = new object();
         var otherInstance = new object();
-        var baseline = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, object?> { ["value"] = 42 });
+        var baseline = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, AspectNetParameterInfo> 
+            { ["value"] = new(typeof(int), 42) });
 
         //when
-        var differentClass = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, object?> { ["value"] = 42 }, classType: typeof(string));
-        var differentMember = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, object?> { ["value"] = 42 }, memberName: "Other");
-        var differentReturnType = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, object?> { ["value"] = 42 }, returnType: typeof(string));
-        var differentInstance = MemberExecutionReferenceFactory.Create(otherInstance, new Dictionary<string, object?> { ["value"] = 42 });
-        var differentParameterName = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, object?> { ["other"] = 42 });
-        var differentParameterValue = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, object?> { ["value"] = 43 });
+        var differentClass = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, AspectNetParameterInfo> 
+            { ["value"] = new(typeof(int), 42) }, classType: typeof(string));
+        var differentMember = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, AspectNetParameterInfo> 
+            { ["value"] = new(typeof(int), 42) }, memberName: "Other");
+        var differentReturnType = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, AspectNetParameterInfo> 
+            { ["value"] = new(typeof(int), 42) }, returnType: typeof(string));
+        var differentInstance = MemberExecutionReferenceFactory.Create(otherInstance, new Dictionary<string, AspectNetParameterInfo> 
+            { ["value"] = new(typeof(int), 42) });
+        var differentParameterName = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, AspectNetParameterInfo> 
+            { ["other"] = new(typeof(int), 42) });
+        var differentParameterValue = MemberExecutionReferenceFactory.Create(instance, new Dictionary<string, AspectNetParameterInfo> 
+            { ["value"] = new(typeof(int), 43) });
 
         //then
         using (Assert.EnterMultipleScope())
@@ -60,17 +70,17 @@ public class MemberExecutionReferenceTests
         var instance = new object();
         var first = MemberExecutionReferenceFactory.Create(
             instance,
-            new Dictionary<string, object?>
+            new Dictionary<string, AspectNetParameterInfo>
             {
-                ["value"] = null,
-                ["cancellationToken"] = new CancellationToken(canceled: false)
+                ["value"] = new(typeof(int), null),
+                ["cancellationToken"] = new(typeof(CancellationToken), new CancellationToken(canceled: false))
             });
         var second = MemberExecutionReferenceFactory.Create(
             instance,
-            new Dictionary<string, object?>
+            new Dictionary<string, AspectNetParameterInfo>
             {
-                ["value"] = null,
-                ["cancellationToken"] = new CancellationToken(canceled: true)
+                ["value"] = new(typeof(int), null),
+                ["cancellationToken"] = new(typeof(CancellationToken), new CancellationToken(canceled: true))
             });
 
         //when
@@ -88,7 +98,8 @@ public class MemberExecutionReferenceTests
     public void ToString_Should_Include_Class_Member_And_Parameter_Names()
     {
         //given
-        var reference = MemberExecutionReferenceFactory.Create(new object(), new Dictionary<string, object?> { ["value"] = 42 });
+        var reference = MemberExecutionReferenceFactory.Create(new object(), new Dictionary<string, AspectNetParameterInfo> 
+            { ["value"] = new(typeof(int), 42) });
 
         //when
         var result = reference.ToString();

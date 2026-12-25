@@ -1,3 +1,4 @@
+using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Tests.Unit.Extensions;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
@@ -224,7 +225,7 @@ public class SyncFlightHandlerTests
         //given
         var memberName = Guid.NewGuid().ToString("N");
         const string parameterName = "cancellationToken";
-        var leaderContext = SingleFlightTestContextFactory.Create(typeof(int), memberName, parameters: [(parameterName, CancellationToken.None)]);
+        var leaderContext = SingleFlightTestContextFactory.Create(typeof(int), memberName, [(parameterName, new AspectNetParameterInfo(typeof(CancellationToken), CancellationToken.None))]);
         var leaderHandler = SyncFlightHandlerFactory.Create(leaderContext);
         
         using var cancellationTokenSource = new CancellationTokenSource();
