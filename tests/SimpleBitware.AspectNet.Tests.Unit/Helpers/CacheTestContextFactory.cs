@@ -8,7 +8,7 @@ internal static class CacheTestContextFactory
         Type? returnType,
         string memberName,
         object? instance = null,
-        params (string Name, object? Value)[] parameters)
+        params (string Name, AspectNetParameterInfo Value)[] parameters)
     {
         return new AspectNetAttributeContext
         {

@@ -6,23 +6,26 @@ namespace SimpleBitware.AspectNet.Tests.LibraryBase.Extensions;
 
 public static class AspectNetAttributeContextExtensions
 {
-    public static ActivityKey GetActivityKey(this AspectNetAttributeContext context) => new(context.ClassType, context.MemberName, context.Parameters?.Count ?? 0);
-
-    public static AspectNetAttributeContext PartialDeepCopy(this AspectNetAttributeContext context)
+    extension(AspectNetAttributeContext context)
     {
-        return new AspectNetAttributeContext()
+        public ActivityKey GetActivityKey() => new(context.ClassType, context.MemberName, context.Parameters?.Count ?? 0);
+
+        public AspectNetAttributeContext PartialDeepCopy()
         {
-            ClassType = context.ClassType,
-            MemberName = context.MemberName,
-            Parameters = context.Parameters.DeepCopy(),
-            ReturnType = GetReturnType(context),
-            ReturnValue = context.ReturnValue,
-            Exception = context.Exception?.NewInstance(),
-            Instance = context.Instance,
-            Data = context.Data.ToDictionary(data => data.Key, data => data.Value?.DeepCopy())
-        };
+            return new AspectNetAttributeContext()
+            {
+                ClassType = context.ClassType,
+                MemberName = context.MemberName,
+                Parameters = context.Parameters.DeepCopy(),
+                ReturnType = GetReturnType(context),
+                ReturnValue = context.ReturnValue,
+                Exception = context.Exception?.NewInstance(),
+                Instance = context.Instance,
+                Data = context.Data.ToDictionary(data => data.Key, data => data.Value?.DeepCopy())
+            };
+        }
     }
-    
+
     private static Type? GetReturnType(AspectNetAttributeContext context)
     {
         if (context.MemberName is Constants.InstanceConstructorMethodName or Constants.StaticConstructorMethodName)

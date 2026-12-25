@@ -1,4 +1,5 @@
 using System.Reflection;
+using SimpleBitware.AspectNet.Abstractions.Attributes;
 
 namespace SimpleBitware.AspectNet.Tests.End2End.Extensions;
 
@@ -6,7 +7,7 @@ public static class TypeExtensions
 {
     private const BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
     
-    public static Dictionary<string, object?> GetMethodParameters(this Type type, string methodName)
+    public static Dictionary<string, AspectNetParameterInfo> GetMethodParameters(this Type type, string methodName)
     {
         var method = type.GetMethod(methodName, Flags);
         if (method is not null)
@@ -17,22 +18,18 @@ public static class TypeExtensions
             return ToParameterDictionary(constructor);
 
         var propertyMethod = type.GetProperty(methodName, Flags);
-        if (propertyMethod is not null)
-        {
-            if (propertyMethod.GetGetMethod(true) is not null)
-                return [];
+        if (propertyMethod is null || propertyMethod.GetGetMethod(true) is not null) 
+            return [];
 
-            var setter = propertyMethod.GetSetMethod(true);
-            if (setter is not null)
-                return ToParameterDictionary(setter);
-        }
-        
-        return [];
+        var setter = propertyMethod.GetSetMethod(true);
+        return setter is not null 
+            ? ToParameterDictionary(setter) 
+            : [];
     }
 
-    private static Dictionary<string, object?> ToParameterDictionary(MethodBase method) =>
+    private static Dictionary<string, AspectNetParameterInfo> ToParameterDictionary(MethodBase method) =>
         method.GetParameters()
-            .Select(x => x.Name)
-            .Where(x => x is not null)
-            .ToDictionary(x => x!, object? (_) => null);
+            .Select(x => (x.Name, ParameterInfo: new AspectNetParameterInfo(x.ParameterType, null)))
+            .Where(x=>x.Name is not null)
+            .ToDictionary(x => x.Name!, x => x.ParameterInfo);
 }

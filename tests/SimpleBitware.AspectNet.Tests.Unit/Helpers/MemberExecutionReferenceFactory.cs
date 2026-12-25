@@ -1,3 +1,4 @@
+using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes.Cache;
 using SimpleBitware.AspectNet.Tests.Unit.Attributes.Cache;
 
@@ -7,7 +8,7 @@ internal static class MemberExecutionReferenceFactory
 {
     public static MemberExecutionReference Create(
         object instance,
-        Dictionary<string, object?> parameters,
+        Dictionary<string, AspectNetParameterInfo> parameters,
         string memberName = "Execute",
         Type? classType = null,
         Type? returnType = null)

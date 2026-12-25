@@ -1,3 +1,4 @@
+using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
@@ -99,18 +100,18 @@ public partial class SingleFlightAttributeTests
         var leaderContext = SingleFlightTestContextFactory.Create(
             typeof(Task<int>),
             memberName,
-            ("cancellationToken", CancellationToken.None));
+            ("cancellationToken", new AspectNetParameterInfo(typeof(CancellationToken), CancellationToken.None)));
         var canceledFollowerContext = SingleFlightTestContextFactory.Create(
             typeof(Task<int>),
             memberName,
-            ("cancellationToken", canceledCaller.Token));
+            ("cancellationToken", new AspectNetParameterInfo(typeof(CancellationToken), canceledCaller.Token)));
         var activeFollowerContext = SingleFlightTestContextFactory.Create(
             typeof(Task<int>),
             memberName,
-            ("cancellationToken", activeCaller.Token));
+            ("cancellationToken", new AspectNetParameterInfo(typeof(CancellationToken), activeCaller.Token)));
 
         attribute.OnEntry(leaderContext);
-        var executionToken = (CancellationToken)leaderContext.Parameters["cancellationToken"]!;
+        var executionToken = (CancellationToken)leaderContext.Parameters["cancellationToken"].ParameterValue!;
         attribute.OnEntry(canceledFollowerContext);
         attribute.OnEntry(activeFollowerContext);
 
@@ -148,7 +149,7 @@ public partial class SingleFlightAttributeTests
         var context = SingleFlightTestContextFactory.Create(
             typeof(Task<int>),
             Guid.NewGuid().ToString(),
-            parameters: [("cancellationToken", cancellation.Token)]);
+            parameters: [("cancellationToken", new AspectNetParameterInfo(typeof(CancellationToken), cancellation.Token))]);
 
         //when
         var exception = Assert.Throws<OperationCanceledException>(() => attribute.OnEntry(context));

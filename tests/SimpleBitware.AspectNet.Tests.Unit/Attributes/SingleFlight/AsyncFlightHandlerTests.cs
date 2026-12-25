@@ -1,3 +1,4 @@
+using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Tests.Unit.Extensions;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
@@ -70,7 +71,7 @@ public class AsyncFlightHandlerTests
         var context = SingleFlightTestContextFactory.Create(
             typeof(Task<int>),
             Guid.NewGuid().ToString(),
-            parameters: [(cancellationTokenName, cancellationTokenSource.Token)]);
+            parameters: [(cancellationTokenName, new AspectNetParameterInfo(typeof(CancellationToken), cancellationTokenSource.Token))]);
         var handler = AsyncFlightHandlerFactory.Create(context, typeof(int), cancellationTokenSource.Token, cancellationTokenName);
 
         //when
@@ -91,14 +92,14 @@ public class AsyncFlightHandlerTests
         using var cancellationTokenSource = new CancellationTokenSource();
         var memberName = Guid.NewGuid().ToString();
         const string parameterName = "cancellationToken";
-        var leaderContext = SingleFlightTestContextFactory.Create(typeof(Task<int>), memberName, parameters: [(parameterName, CancellationToken.None)]);
+        var leaderContext = SingleFlightTestContextFactory.Create(typeof(Task<int>), memberName, [(parameterName, new AspectNetParameterInfo(typeof(CancellationToken), CancellationToken.None))]);
         var followerContext = SingleFlightTestContextFactory.Create(typeof(Task<int>), memberName);
         var leaderHandler = AsyncFlightHandlerFactory.Create(leaderContext, typeof(int), CancellationToken.None, parameterName);
         var followerHandler = AsyncFlightHandlerFactory.Create(followerContext, typeof(int), cancellationTokenSource.Token, parameterName);
 
         leaderHandler.OnEntry(leaderContext);
         followerHandler.OnEntry(followerContext);
-        var executionToken = (CancellationToken)leaderContext.Parameters[parameterName]!;
+        var executionToken = (CancellationToken)leaderContext.Parameters[parameterName].ParameterValue!;
 
         //when
         await cancellationTokenSource.CancelAsync();

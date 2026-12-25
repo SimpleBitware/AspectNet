@@ -1,70 +1,41 @@
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Cecil.Runtime;
 
 namespace SimpleBitware.AspectNet.Cecil.Builders;
 
-/// <summary>
-/// Builds IL instructions for creating and initializing instances of a specified type.
-/// </summary>
-/// <remarks>
-/// This builder specializes in generating IL for object instantiation and property/field initialization.
-/// It provides a fluent API for constructing complex initialization sequences including string,
-/// object, and dictionary property assignments.
-/// </remarks>
 internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
-    : InstructionSetBuilderBase<InstanceVariableBuilder>(method, processor, moduleCache)
+    : InstructionSetBlockBuilderBase<InstanceVariableBuilder>(method, processor, moduleCache)
 {
-
-    /// <summary>
-    /// Creates a new instance of type T using its parameterless constructor.
-    /// </summary>
-    /// <typeparam name="T">The type to instantiate.</typeparam>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// This method generates a <c>newobj</c> IL instruction for the specified type's default constructor.
-    /// </remarks>
     public InstanceVariableBuilder CreateInstance<T>()
     {
-        var instruction = Processor.Create(OpCodes.Newobj, ModuleCache.ImportReference(typeof(T).GetConstructor(Type.EmptyTypes) 
-                                                                                       ?? throw new SymbolsNotFoundException($"The default constructor of type {typeof(T)} not found.")));
+        var instruction = Processor.Create(
+            OpCodes.Newobj,
+            ModuleCache.ImportReference(
+                typeof(T).GetConstructor(Type.EmptyTypes)
+                ?? throw new SymbolsNotFoundException($"The default constructor of type {typeof(T)} not found.")));
         Instructions.Add(instruction);
         return this;
     }
-    
-    /// <summary>
-    /// Creates a new instance of specified TypeReference using its parameterless constructor.
-    /// </summary>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// This method generates a <c>newobj</c> IL instruction for the specified type's default constructor.
-    /// </remarks>
+
     public InstanceVariableBuilder CreateInstance(TypeReference typeReference)
     {
         var typeDefinition = ModuleCache.Resolve(typeReference);
         var ctorDefinition = typeDefinition.Methods
-            .FirstOrDefault(m => 
-            m.IsConstructor && 
-            m is { IsStatic: false, HasParameters: false });
-        
+            .FirstOrDefault(m =>
+                m.IsConstructor &&
+                m is { IsStatic: false, HasParameters: false });
+
         if (ctorDefinition == null)
             throw new Exception($"Type {typeReference.FullName} has no default constructor!");
-        
+
         var ctorReference = ModuleCache.ImportReference(ctorDefinition);
         var instruction = Processor.Create(OpCodes.Newobj, ctorReference);
         Instructions.Add(instruction);
         return this;
     }
-    
-    /// <summary>
-    /// Assigns the result on the stack to the specified variable.
-    /// </summary>
-    /// <param name="variableDefinition">The variable to assign the result to, or null to skip assignment.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// If <paramref name="variableDefinition"/> is null, this method has no effect.
-    /// Generates a <c>stloc</c> IL instruction.
-    /// </remarks>
+
     public InstanceVariableBuilder AssignResultToVariable(VariableDefinition? variableDefinition)
     {
         if (variableDefinition is not null)
@@ -72,18 +43,7 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
 
         return this;
     }
-    
-    /// <summary>
-    /// Sets a string property on the instance.
-    /// </summary>
-    /// <param name="variableDefinition">The instance variable, or null to skip operation.</param>
-    /// <param name="methodReference">The property setter method, or null to skip operation.</param>
-    /// <param name="propertyValue">The string value to set, or null to set the property to null.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// If either <paramref name="variableDefinition"/> or <paramref name="methodReference"/> is null, this method has no effect.
-    /// Generates IL that loads the instance, loads the string value (or null), and calls the setter method.
-    /// </remarks>
+
     public InstanceVariableBuilder SetStringProperty(
         VariableDefinition? variableDefinition,
         MethodReference? methodReference,
@@ -91,7 +51,8 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
     {
         if (variableDefinition is not null && methodReference is not null)
         {
-            Instructions.AddRange([
+            Instructions.AddRange(
+            [
                 Processor.Create(OpCodes.Ldloc, variableDefinition),
                 propertyValue is null
                     ? Processor.Create(OpCodes.Ldnull)
@@ -103,17 +64,6 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
         return this;
     }
 
-    /// <summary>
-    /// Sets an object property on the instance using a method reference and parameter.
-    /// </summary>
-    /// <param name="variableDefinition">The instance variable, or null to skip operation.</param>
-    /// <param name="methodReference">The property setter method, or null to skip operation.</param>
-    /// <param name="propertyValue">The parameter to use as the property value, or null to pass null.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// If either <paramref name="variableDefinition"/> or <paramref name="methodReference"/> is null, this method has no effect.
-    /// Generates IL that loads the instance, loads the parameter argument (or null), and calls the setter method.
-    /// </remarks>
     public InstanceVariableBuilder SetObjectProperty(
         VariableDefinition? variableDefinition,
         MethodReference? methodReference,
@@ -121,7 +71,8 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
     {
         if (variableDefinition is not null && methodReference is not null)
         {
-            Instructions.AddRange([
+            Instructions.AddRange(
+            [
                 Processor.Create(OpCodes.Ldloc, variableDefinition),
                 propertyValue == null
                     ? Processor.Create(OpCodes.Ldnull)
@@ -133,17 +84,6 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
         return this;
     }
 
-    /// <summary>
-    /// Sets an object property on the instance using a setter method reference and a variable.
-    /// </summary>
-    /// <param name="variableDefinition">The instance variable, or null to skip operation.</param>
-    /// <param name="setMethodReference">The property setter method, or null to skip operation.</param>
-    /// <param name="valueVariable">The variable containing the value to set, or null to pass null.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// If either <paramref name="variableDefinition"/> or <paramref name="setMethodReference"/> is null, this method has no effect.
-    /// Value types are automatically boxed before being passed to the property setter.
-    /// </remarks>
     public InstanceVariableBuilder SetObjectProperty(
         VariableDefinition? variableDefinition,
         MethodReference? setMethodReference,
@@ -170,17 +110,6 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
         return this;
     }
 
-    /// <summary>
-    /// Sets a Type property on the instance to the declaring type.
-    /// </summary>
-    /// <param name="variableDefinition">The instance variable, or null to skip operation.</param>
-    /// <param name="setMethodReference">The property setter method, or null to skip operation.</param>
-    /// <param name="declaringType">The type to assign to the property.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// If either <paramref name="variableDefinition"/> or <paramref name="setMethodReference"/> is null, this method has no effect.
-    /// Uses <c>ldtoken</c> and <see cref="Type.GetTypeFromHandle"/> to obtain the runtime type.
-    /// </remarks>
     public InstanceVariableBuilder SetStaticTypeProperty(
         VariableDefinition? variableDefinition,
         MethodReference? setMethodReference,
@@ -188,10 +117,12 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
     {
         if (variableDefinition is not null && setMethodReference is not null)
         {
-            var getTypeFromHandleMethod = ModuleCache.ImportReference(typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
-            Instructions.AddRange([
+            var getTypeFromHandleMethod = ModuleCache.ImportReference(
+                typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
+            Instructions.AddRange(
+            [
                 Processor.Create(OpCodes.Ldloc, variableDefinition),
-                Processor.Create(OpCodes.Ldtoken, declaringType),
+                Processor.Create(OpCodes.Ldtoken, ImportTypeToken(declaringType)),
                 Processor.Create(OpCodes.Call, getTypeFromHandleMethod),
                 Processor.Create(OpCodes.Callvirt, setMethodReference)
             ]);
@@ -199,7 +130,7 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
 
         return this;
     }
-    
+
     public InstanceVariableBuilder SetRuntimeTypeProperty(
         VariableDefinition? variableDefinition,
         MethodReference? setMethodReference,
@@ -207,7 +138,8 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
     {
         if (variableDefinition is not null && getTypeMethodReference is not null && setMethodReference is not null)
         {
-            Instructions.AddRange([
+            Instructions.AddRange(
+            [
                 Processor.Create(OpCodes.Ldloc, variableDefinition),
                 Processor.Create(OpCodes.Ldarg_0),
                 Processor.Create(OpCodes.Callvirt, getTypeMethodReference),
@@ -218,20 +150,7 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
         return this;
     }
 
-    /// <summary>
-    /// Populates a dictionary property with entries from method parameters.
-    /// </summary>
-    /// <typeparam name="TKey">The key type of the dictionary.</typeparam>
-    /// <typeparam name="TValue">The value type of the dictionary.</typeparam>
-    /// <param name="variableDefinition">The instance variable, or null to skip operation.</param>
-    /// <param name="getMethodReference">The dictionary property getter method, or null to skip operation.</param>
-    /// <param name="parameters">The parameters to add to the dictionary.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// If either <paramref name="variableDefinition"/> or <paramref name="getMethodReference"/> is null, this method has no effect.
-    /// Each parameter is added to the dictionary with its name as the key and its value as the dictionary value.
-    /// Value types are automatically boxed.
-    /// </remarks>
+    [Obsolete("Use SetParametersDictionaryProperty to capture AspectNetParameterInfo entries including parameter types and kinds.")]
     public InstanceVariableBuilder SetDictionaryProperty<TKey, TValue>(
         VariableDefinition? variableDefinition,
         MethodReference? getMethodReference,
@@ -239,14 +158,21 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
     {
         if (variableDefinition is not null && getMethodReference is not null)
         {
-            var addToDictionary = ModuleCache.ImportReference(typeof(Dictionary<TKey, TValue>).GetMethod(nameof(Dictionary<TKey, TValue>.Add), [typeof(TKey), typeof(TValue)])!);
-            foreach (var param in parameters)
+            var addToDictionary = ModuleCache.ImportReference(
+                typeof(Dictionary<TKey, TValue>).GetMethod(
+                    nameof(Dictionary<TKey, TValue>.Add),
+                    [typeof(TKey), typeof(TValue)])!);
+
+            for (var i = 0; i < parameters.Count; i++)
             {
+                var param = parameters[i];
+                var paramName = string.IsNullOrEmpty(param.Name) ? $"arg{i}" : param.Name;
+
                 Instructions.AddRange(
                 [
                     Processor.Create(OpCodes.Ldloc, variableDefinition),
                     Processor.Create(OpCodes.Callvirt, getMethodReference),
-                    Processor.Create(OpCodes.Ldstr, param.Name),
+                    Processor.Create(OpCodes.Ldstr, paramName),
                     Processor.Create(OpCodes.Ldarg, param),
                 ]);
 
@@ -260,6 +186,153 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
         return this;
     }
 
+    /// <summary>
+    /// Populates the <see cref="AspectNetAttributeContext.Parameters"/> dictionary with
+    /// <see cref="AspectNetParameterInfo"/> instances via the 3-argument constructor.
+    /// </summary>
+    public InstanceVariableBuilder SetParametersDictionaryProperty(
+        VariableDefinition? variableDefinition,
+        MethodReference? getMethodReference,
+        IList<ParameterDefinition> parameters)
+    {
+        if (variableDefinition is null || getMethodReference is null || parameters.Count == 0)
+            return this;
+
+        var paramInfoType = typeof(AspectNetParameterInfo);
+        var paramInfoCtor = ModuleCache.ImportReference(
+            paramInfoType.GetConstructor([typeof(Type), typeof(object), typeof(ParameterKind)])
+            ?? throw new SymbolsNotFoundException($"3-argument constructor not found on {paramInfoType}."));
+
+        var getTypeFromHandleMethod = ModuleCache.ImportReference(
+            typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
+
+        var addToDictionary = ModuleCache.ImportReference(
+            typeof(Dictionary<string, AspectNetParameterInfo>)
+                .GetMethod(nameof(Dictionary<string, AspectNetParameterInfo>.Add), [typeof(string), paramInfoType])!);
+
+        for (var i = 0; i < parameters.Count; i++)
+        {
+            var param = parameters[i];
+            var paramName = string.IsNullOrEmpty(param.Name) ? $"arg{i}" : param.Name;
+            var kind = ResolveParameterKind(param);
+            var elementType = param.ParameterType is ByReferenceType byRef
+                ? byRef.ElementType
+                : param.ParameterType;
+
+            // 1. Load dictionary + key
+            Instructions.AddRange(
+            [
+                Processor.Create(OpCodes.Ldloc, variableDefinition),
+                Processor.Create(OpCodes.Callvirt, getMethodReference),
+                Processor.Create(OpCodes.Ldstr, paramName),
+            ]);
+
+            // 2. Arg 0: Type
+            Instructions.AddRange(
+            [
+                Processor.Create(OpCodes.Ldtoken, ImportTypeToken(elementType)),
+                Processor.Create(OpCodes.Call, getTypeFromHandleMethod),
+            ]);
+
+            // 3. Arg 1: object? parameterValue
+            EmitParameterValueForBoxing(param, kind, elementType);
+
+            // 4. Arg 2: ParameterKind
+            Instructions.Add(Processor.Create(OpCodes.Ldc_I4, (int)kind));
+
+            // 5. new AspectNetParameterInfo(type, value, kind) + dictionary.Add(name, info)
+            Instructions.AddRange(
+            [
+                Processor.Create(OpCodes.Newobj, paramInfoCtor),
+                Processor.Create(OpCodes.Callvirt, addToDictionary),
+            ]);
+        }
+
+        return this;
+    }
+
+    private static ParameterKind ResolveParameterKind(ParameterDefinition param)
+    {
+        if (param.ParameterType is not ByReferenceType)
+            return ParameterKind.Value;
+
+        if (param.IsOut)
+            return ParameterKind.Out;
+
+        if (param.IsIn || HasReadOnlyModifier(param))
+            return ParameterKind.In;
+
+        return ParameterKind.Ref;
+    }
+
+    private static bool HasReadOnlyModifier(ParameterDefinition param)
+    {
+        if (param.CustomAttributes.Any(a =>
+                a.AttributeType.FullName == "System.Runtime.CompilerServices.IsReadOnlyAttribute"))
+            return true;
+
+        if (param.ParameterType is RequiredModifierType modReq &&
+            modReq.ModifierType.FullName == "System.Runtime.CompilerServices.IsReadOnlyAttribute")
+            return true;
+
+        return false;
+    }
+
+    private TypeReference ImportTypeToken(TypeReference typeReference)
+    {
+        return Method.Module.ImportReference(typeReference, Method);
+    }
+
+    private void EmitParameterValueForBoxing(
+        ParameterDefinition param,
+        ParameterKind kind,
+        TypeReference elementType)
+    {
+        if (kind == ParameterKind.Out ||
+            elementType is PointerType ||
+            elementType is FunctionPointerType ||
+            IsByRefLike(elementType))
+        {
+            Instructions.Add(Processor.Create(OpCodes.Ldnull));
+            return;
+        }
+
+        Instructions.Add(Processor.Create(OpCodes.Ldarg, param));
+
+        if (kind is ParameterKind.Ref or ParameterKind.In)
+        {
+            Instructions.Add(Processor.Create(OpCodes.Ldobj, ImportTypeToken(elementType)));
+        }
+
+        if (elementType.IsValueType || elementType is GenericParameter)
+        {
+            Instructions.Add(Processor.Create(OpCodes.Box, ImportTypeToken(elementType)));
+        }
+    }
+
+    private bool IsByRefLike(TypeReference typeReference)
+    {
+        if (typeReference is ByReferenceType byRef)
+            return IsByRefLike(byRef.ElementType);
+
+        if (typeReference is PointerType or FunctionPointerType)
+            return true;
+
+        if (typeReference.IsGenericParameter)
+            return false;
+
+        var elementType = typeReference.GetElementType();
+        if (elementType.IsGenericParameter)
+            return false;
+
+        var resolved = ModuleCache.Resolve(elementType);
+        if (resolved is null)
+            return false;
+
+        return resolved.CustomAttributes.Any(a =>
+            a.AttributeType.FullName == "System.Runtime.CompilerServices.IsByRefLikeAttribute");
+    }
+
     public InstanceVariableBuilder SetProperty(
         VariableDefinition instanceVariableDefinition,
         MethodReference propertySetter,
@@ -268,10 +341,10 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
         Instructions.Add(Processor.Create(OpCodes.Ldloc, instanceVariableDefinition));
         AddConstantValue(value);
         Instructions.Add(Processor.Create(OpCodes.Callvirt, propertySetter));
-        
+
         return this;
     }
-    
+
     public InstanceVariableBuilder GetDefaultValue(TypeReference type)
     {
         if (!type.IsValueType)
@@ -334,7 +407,7 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
 
         Instructions.Add(instruction);
     }
-    
+
     public InstanceVariableBuilder GetTrue()
     {
         Instructions.Add(Processor.Create(OpCodes.Ldc_I4_1));

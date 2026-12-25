@@ -1,3 +1,4 @@
+using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
@@ -12,8 +13,8 @@ public partial class CacheAttributeTests
         var attribute = new CacheAttribute();
         var memberName = Guid.NewGuid().ToString("N");
         var instance = new object();
-        var firstContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", 42));
-        var secondContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", 42));
+        var firstContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", new AspectNetParameterInfo(typeof(int), 42)));
+        var secondContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", new AspectNetParameterInfo(typeof(int), 42)));
 
         //when
         attribute.OnEntry(firstContext);
@@ -39,8 +40,8 @@ public partial class CacheAttributeTests
         var attribute = new CacheAttribute();
         var memberName = Guid.NewGuid().ToString("N");
         var instance = new object();
-        var firstContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", 42));
-        var secondContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", 43));
+        var firstContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", new AspectNetParameterInfo(typeof(int), 42)));
+        var secondContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", new AspectNetParameterInfo(typeof(int), 43)));
 
         //when
         attribute.OnEntry(firstContext);
@@ -64,8 +65,8 @@ public partial class CacheAttributeTests
         var attribute = new CacheAttribute();
         var memberName = Guid.NewGuid().ToString("N");
         var instance = new object();
-        var firstContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", 42));
-        var secondContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", 42));
+        var firstContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", new AspectNetParameterInfo(typeof(int), 42)));
+        var secondContext = CacheTestContextFactory.Create(typeof(int), memberName, instance, ("value", new AspectNetParameterInfo(typeof(int), 42)));
 
         attribute.OnEntry(firstContext);
         firstContext.Exception = new InvalidOperationException("failure");

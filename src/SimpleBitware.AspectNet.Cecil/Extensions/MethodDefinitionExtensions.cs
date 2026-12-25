@@ -113,7 +113,7 @@ internal static class MethodDefinitionExtensions
                         contextReferences.ReturnTypeSetMethod,
                         moduleCache.ImportReference(contextReturnType!))
                     .Build())
-                .SetDictionaryProperty<string, object>(contextVariableDefinition, contextReferences.ParametersGetMethod, method.Parameters)
+                .SetParametersDictionaryProperty(contextVariableDefinition, contextReferences.ParametersGetMethod, method.Parameters)
                 .Build()
             )
             .ForEachAsOnion(

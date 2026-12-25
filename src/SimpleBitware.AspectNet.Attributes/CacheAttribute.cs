@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes.Cache;
 using SimpleBitware.AspectNet.Attributes.Extensions;
@@ -22,7 +23,8 @@ namespace SimpleBitware.AspectNet.Attributes;
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property)]
 public sealed class CacheAttribute : AbstractAspectNetAttribute
 {
-    private static readonly ConcurrentDictionary<string, BoundedCache> Caches = new();
+    private static readonly ConcurrentDictionary<string, BoundedCache> SharedCaches = new();
+    private static readonly ConditionalWeakTable<object, ConcurrentDictionary<string, BoundedCache>> InstanceCaches = new();
     private const string PendingCacheWriteDataKey = nameof(CacheAttribute);
     private TimeSpan duration = TimeSpan.FromMinutes(15);
 
@@ -37,9 +39,9 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         set
         {
             duration = TimeSpan.Parse(value, CultureInfo.InvariantCulture);
-            if(duration <= TimeSpan.Zero)
+            if (duration <= TimeSpan.Zero)
                 throw new ArgumentException("Duration must be greater than zero.", nameof(value));
-            
+
             field = value;
         }
     } = "00:15:00";
@@ -60,6 +62,15 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
             field = value;
         }
     } = int.MaxValue;
+
+    /// <summary>
+    /// Gets or sets the cache policy.
+    /// </summary>
+    /// <remarks>
+    /// Use <see cref="Cache.CachePolicy.PerClass"/> to share the member cache limits across all instances.
+    /// Use <see cref="Cache.CachePolicy.PerInstance"/> to enforce the member cache limits per instance. It works only for non-static members.
+    /// </remarks>
+    public CachePolicy CachePolicy { get; set; } = CachePolicy.PerClass;
 
     /// <summary>
     /// Gets or sets the maximum estimated memory footprint (in bytes) of cached entries
@@ -88,12 +99,8 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         if (!context.IsCacheable())
             return;
 
-        var memberUniqueIdentifier = context.GetMemberUniqueIdentifier();
-        var cache = Caches.GetOrAdd(
-            memberUniqueIdentifier,
-            _ => new BoundedCache(SizeLimit, MemoryLimit));
-
-        var cacheKey = context.GetUniqueMethodExecutionReference();
+        var cache = GetCache(context);
+        var cacheKey = context.GetUniqueMethodExecutionReference(CachePolicy);
         if (cache.TryGetValue(cacheKey, out var cachedValue))
         {
             context.ReturnValue = cachedValue;
@@ -144,6 +151,22 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
     public override void OnExit(AspectNetAttributeContext context)
     {
         context.Data.Remove(PendingCacheWriteDataKey);
+    }
+
+    private BoundedCache GetCache(AspectNetAttributeContext context)
+    {
+        var memberUniqueIdentifier = context.GetMemberUniqueIdentifier();
+
+        if (CachePolicy != CachePolicy.PerInstance || context.Instance is null)
+            return SharedCaches.GetOrAdd(memberUniqueIdentifier, _ => new BoundedCache(SizeLimit, MemoryLimit));
+        
+        var perInstanceCaches = InstanceCaches.GetValue(
+            context.Instance,
+            static _ => new ConcurrentDictionary<string, BoundedCache>());
+
+        return perInstanceCaches.GetOrAdd(
+            memberUniqueIdentifier,
+            _ => new BoundedCache(SizeLimit, MemoryLimit));
     }
 
     private static void Store(PendingCacheWrite pending, object? value)
