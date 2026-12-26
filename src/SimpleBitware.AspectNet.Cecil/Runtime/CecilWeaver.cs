@@ -1,6 +1,7 @@
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
+using SimpleBitware.AspectNet.Cecil.Builders;
 using SimpleBitware.AspectNet.Cecil.Debugging;
 using SimpleBitware.AspectNet.Cecil.Extensions;
 
@@ -18,7 +19,7 @@ public class CecilWeaver
     private static readonly Type BaseAspectNetAttributeType = typeof(IAspectNetAttribute);
     private static readonly Type ProcessedByAspectNetAttributeType = typeof(ProcessedByAspectNetAttribute);
     private static readonly Type AspectNetExcludeAttributeType = typeof(AspectNetExcludeAttribute);
-    
+
     /// <summary>
     /// Processes an assembly.
     /// </summary>
@@ -62,8 +63,8 @@ public class CecilWeaver
             var processedByAspectNetAttributeDefaultConstructorMethodReference = module.Cache().ImportReference(processedByAspectNetAttributeDefaultConstructor);
 
             WeaveModuleTypes(
-                module.GetTypes(), 
-                baseAspectNetAttributeTypeDefinition, 
+                module.GetTypes(),
+                baseAspectNetAttributeTypeDefinition,
                 aspectNetExcludeAttributeTypeReference,
                 processedByAspectNetAttributeTypeReference,
                 processedByAspectNetAttributeDefaultConstructorMethodReference);
@@ -84,7 +85,7 @@ public class CecilWeaver
     }
 
     private static void WeaveModuleTypes(
-        IEnumerable<TypeDefinition> moduleTypes, 
+        IEnumerable<TypeDefinition> moduleTypes,
         TypeDefinition baseAspectNetAttributeTypeDefinition,
         TypeReference aspectNetExcludeAttributeTypeReference,
         TypeReference processedByAspectNetAttributeTypeReference,
@@ -139,7 +140,7 @@ public class CecilWeaver
                 .ApplyMarkerAttribute(processedByAspectNetAttributeDefaultConstructorMethodReference);
         }
     }
-    
+
     private static ReaderParameters GetReaderParameters(string[] dllSearchDirectories, string[] references, string? pdbFilePath)
     {
         var resolver = new DefaultAssemblyResolver();
@@ -159,7 +160,7 @@ public class CecilWeaver
             AssemblyResolver = resolver
         };
     }
-    
+
     private static WriterParameters GetWriteParameters(ReaderParameters readerParameters)
     {
         return new WriterParameters

@@ -36,6 +36,49 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
         return this;
     }
 
+    public InstanceVariableBuilder CreateAspectArray(IReadOnlyList<CustomAttribute> attributes, VariableDefinition targetArrayVariable)
+    {
+        var elementType = ModuleCache.ImportReference(typeof(IAspectNetAttribute));
+
+        Instructions.Add(Processor.Create(OpCodes.Ldc_I4, attributes.Count));
+        Instructions.Add(Processor.Create(OpCodes.Newarr, elementType));
+        Instructions.Add(Processor.Create(OpCodes.Stloc, targetArrayVariable));
+
+        for (var i = 0; i < attributes.Count; i++)
+        {
+            var attr = attributes[i];
+            var ctorRef = Method.Module.ImportReference(attr.Constructor, Method);
+
+            Instructions.Add(Processor.Create(OpCodes.Ldloc, targetArrayVariable));
+            Instructions.Add(Processor.Create(OpCodes.Ldc_I4, i));
+
+            foreach (var ctorArg in attr.ConstructorArguments)
+                EmitAttributeArgument(ctorArg);
+
+            Instructions.Add(Processor.Create(OpCodes.Newobj, ctorRef));
+            Instructions.Add(Processor.Create(OpCodes.Stelem_Ref));
+        }
+
+        return this;
+    }
+
+    private void EmitAttributeArgument(CustomAttributeArgument arg)
+    {
+        var instruction = arg.Value switch
+        {
+            int i => Processor.Create(OpCodes.Ldc_I4, i),
+            long l => Processor.Create(OpCodes.Ldc_I8, l),
+            float f => Processor.Create(OpCodes.Ldc_R4, f),
+            double d => Processor.Create(OpCodes.Ldc_R8, d),
+            string s => Processor.Create(OpCodes.Ldstr, s),
+            bool b => Processor.Create(b ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0),
+            null => Processor.Create(OpCodes.Ldnull),
+            _ => throw new NotSupportedException($"Unsupported attribute argument type: {arg.Type.FullName}")
+        };
+
+        Instructions.Add(instruction);
+    }
+
     public InstanceVariableBuilder AssignResultToVariable(VariableDefinition? variableDefinition)
     {
         if (variableDefinition is not null)

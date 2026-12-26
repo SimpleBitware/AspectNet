@@ -8,7 +8,6 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 /// <summary>
 /// Abstract base class for building instruction blocks with support for variables, exception handlers, and nested blocks.
 /// </summary>
-/// <typeparam name="TBuilder">The concrete builder type derived from this base class.</typeparam>
 /// <remarks>
 /// Extends <see cref="InstructionSetBuilderBase{TBuilder}"/> with additional capabilities for managing
 /// variables, exception handlers, and nested instruction blocks. This class is used as the foundation
@@ -30,6 +29,7 @@ internal abstract class InstructionSetBlockBuilderBase<TBuilder>(MethodDefinitio
     /// The onion pattern creates nested instruction blocks where each iteration's output becomes
     /// the input for the next iteration, creating a layered structure.
     /// </remarks>
+    [Obsolete("Prefer MethodBodyBuilder.MoveBodyToHelperMethod + EmitRunnerInvocation so exception handling lives in C# AspectRunner.")]
     public TBuilder ForEachAsOnion<T>(IEnumerable<T> items, InstructionSet initialInstructionSet, Func<InstructionsSetBlockBuilder, T, InstructionSet, InstructionSet> function)
     {
         var currentInstructionSet = initialInstructionSet;
@@ -152,7 +152,6 @@ internal abstract class InstructionSetBlockBuilderBase<TBuilder>(MethodDefinitio
             Instructions.Add(Processor.Create(OpCodes.Ldloc, tempDefault));
 
             // Call Task.FromResult<T>(innerT)
-            // Ensure you have the ImportTaskFromResult helper in your class!
             var fromResultMethod = Method.Module.ImportTaskFromResult(innerT);
             Instructions.Add(Processor.Create(OpCodes.Call, fromResultMethod));
 
@@ -199,9 +198,9 @@ internal abstract class InstructionSetBlockBuilderBase<TBuilder>(MethodDefinitio
     /// <param name="finallyBlockBuilder">A delegate that receives a <see cref="InstructionsSetBlockBuilder"/> and returns an <see cref="InstructionSet"/>.</param>
     /// <returns>The current builder instance for method chaining.</returns>
     /// <remarks>
-    /// This method simplifies the creation of exception handling structures by delegating
-    /// to a specialized try-catch builder.
+    /// Retained for compatibility; prefer delegating exception handling to <see cref="AspectRunner"/>.
     /// </remarks>
+    [Obsolete("Prefer AspectRunner for exception handling instead of emitting per-aspect IL try-catch blocks.")]
     public TBuilder AddTryCatch(
         Func<InstructionsSetBlockBuilder, InstructionSet> tryBlockBuilder,
         Func<InstructionsSetBlockBuilder, InstructionSet> catchBlockBuilder,

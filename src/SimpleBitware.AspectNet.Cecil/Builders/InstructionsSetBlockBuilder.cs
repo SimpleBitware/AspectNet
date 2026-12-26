@@ -36,10 +36,10 @@ internal class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor 
                 Instructions.Add(Processor.Create(OpCodes.Ldloc, parameter));
             Instructions.Add(Processor.Create(OpCodes.Callvirt, methodReference));
         }
-        
+
         return this;
     }
-    
+
     /// <summary>
     /// Executes a static method with specified parameters.
     /// </summary>
@@ -59,10 +59,10 @@ internal class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor 
                 Instructions.Add(Processor.Create(OpCodes.Ldloc, parameter));
             Instructions.Add(Processor.Create(OpCodes.Call, methodReference));
         }
-        
+
         return this;
     }
-    
+
     /// <summary>
     /// Sets a property value or uses a default value if the source is null.
     /// </summary>
@@ -134,8 +134,9 @@ internal class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor 
     /// </summary>
     /// <returns>The current builder instance for method chaining.</returns>
     /// <remarks>
-    /// This method generates IL that branches away if values are not equal, otherwise rethrows the current exception.
+    /// Retained for compatibility; prefer delegating exception handling to <see cref="AspectRunner"/>.
     /// </remarks>
+    [Obsolete("Prefer AspectRunner for exception handling instead of emitting IL rethrow blocks.")]
     public InstructionsSetBlockBuilder RethrowWhenEqual()
     {
         var skipToInstruction = Processor.Create(OpCodes.Nop);
@@ -155,8 +156,9 @@ internal class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor 
     /// <param name="methodReference">The method to call to obtain the exception value.</param>
     /// <returns>The current builder instance for method chaining.</returns>
     /// <remarks>
-    /// If the condition is false, execution branches around the throw instruction.
+    /// Retained for compatibility; prefer delegating exception handling to <see cref="AspectRunner"/>.
     /// </remarks>
+    [Obsolete("Prefer AspectRunner for exception handling instead of emitting IL throw blocks.")]
     public InstructionsSetBlockBuilder ThrowWhenDifferent(VariableDefinition variable, MethodReference? methodReference)
     {
         var skipToInstruction = Processor.Create(OpCodes.Nop);
