@@ -14,18 +14,13 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
     : InstructionSetBlockBuilderBase<MethodBodyBuilder>(method, processor, moduleCache)
 {
-    public const string BodyMethodPrefix = "__AspectNet__";
-    public const string BodyMethodSuffix = "_Body";
-    public const string ThunkMethodSuffix = "_Thunk";
+    private const string BodyMethodPrefix = "__AspectNet__";
+    private const string BodyMethodSuffix = "_Body";
+    private const string ThunkMethodSuffix = "_Thunk";
 
-    public static string GetBodyMethodName(MethodDefinition method) =>
-        $"{BodyMethodPrefix}{SanitizeMethodName(method.Name)}{BodyMethodSuffix}";
-
-    public static string GetThunkMethodName(MethodDefinition method) =>
-        $"{BodyMethodPrefix}{SanitizeMethodName(method.Name)}{ThunkMethodSuffix}";
-
-    private static string SanitizeMethodName(string name) =>
-        name.Replace('.', '_');
+    private static string GetBodyMethodName(MethodDefinition method) => $"{BodyMethodPrefix}{SanitizeMethodName(method.Name)}{BodyMethodSuffix}";
+    private static string GetThunkMethodName(MethodDefinition method) => $"{BodyMethodPrefix}{SanitizeMethodName(method.Name)}{ThunkMethodSuffix}";
+    private static string SanitizeMethodName(string name) => name.Replace('.', '_');
 
     public MethodBodyBuilder ClearMethodBody()
     {
@@ -217,12 +212,11 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
 
         // Always emit an adapter thunk taking AspectNetAttributeContext
         // so Action<AspectNetAttributeContext> / Func<AspectNetAttributeContext, T> signatures always match.
-        const bool requiresThunk = true;
         var targetMethod = CreateContextThunkMethod(bodyMethod, dispatch, contextType);
 
         var delegateType = dispatch.DelegateType;
         var delegateCtor = dispatch.DelegateCtor;
-        if (requiresThunk && targetMethod.HasGenericParameters)
+        if (targetMethod.HasGenericParameters)
         {
             var rebound = new GenericInstanceType(delegateType.GetElementType());
             foreach (var arg in delegateType.GenericArguments)
@@ -686,7 +680,7 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                 Instructions.Add(Processor.Create(b ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0));
                 break;
             case char c:
-                Instructions.Add(Processor.Create(OpCodes.Ldc_I4, (int)c));
+                Instructions.Add(Processor.Create(OpCodes.Ldc_I4, c));
                 break;
             case sbyte sb:
                 Instructions.Add(Processor.Create(OpCodes.Ldc_I4, (int)sb));
@@ -695,10 +689,10 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                 Instructions.Add(Processor.Create(OpCodes.Ldc_I4, (int)bt));
                 break;
             case short s:
-                Instructions.Add(Processor.Create(OpCodes.Ldc_I4, (int)s));
+                Instructions.Add(Processor.Create(OpCodes.Ldc_I4, s));
                 break;
             case ushort us:
-                Instructions.Add(Processor.Create(OpCodes.Ldc_I4, (int)us));
+                Instructions.Add(Processor.Create(OpCodes.Ldc_I4, us));
                 break;
             case int i:
                 Instructions.Add(Processor.Create(OpCodes.Ldc_I4, i));
@@ -739,10 +733,10 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                     Instructions.Add(Processor.Create(OpCodes.Dup));
                     Instructions.Add(Processor.Create(OpCodes.Ldc_I4, i));
                     EmitAttributeArgument(array[i], arrayType.ElementType);
-                    var stelemOp = GetStoreElementOpCode(elemType);
-                    Instructions.Add(stelemOp == OpCodes.Stelem_Any
-                        ? Processor.Create(stelemOp, elemType)
-                        : Processor.Create(stelemOp));
+                    var storeElemementOpCode = GetStoreElementOpCode(elemType);
+                    Instructions.Add(storeElemementOpCode == OpCodes.Stelem_Any
+                        ? Processor.Create(storeElemementOpCode, elemType)
+                        : Processor.Create(storeElemementOpCode));
                 }
                 return;
             default:
@@ -774,9 +768,9 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
     {
         var operand = oldInstruction.Operand switch
         {
-            VariableDefinition v when v.Index >= 0 && v.Index < variables.Count => variables[v.Index],
+            VariableDefinition { Index: >= 0 } v when v.Index < variables.Count => variables[v.Index],
             ParameterDefinition p when Method.HasThis && ReferenceEquals(p, Method.Body.ThisParameter) => ownerMethod.Body.ThisParameter,
-            ParameterDefinition p when p.Index >= 0 && p.Index < parameters.Count => parameters[p.Index],
+            ParameterDefinition { Index: >= 0 } p when p.Index < parameters.Count => parameters[p.Index],
             TypeReference tr => RebindTypeGenericParameters(tr, Method, ownerMethod),
             FieldReference fr => RebindFieldGenericParameters(fr, Method, ownerMethod),
             MethodReference mr => RebindMethodReferenceGenericParameters(mr, Method, ownerMethod),
@@ -834,90 +828,82 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         MethodReference? sourceMember = null,
         MethodReference? clonedMember = null)
     {
-        if (typeRef is GenericParameter gp)
+        switch (typeRef)
         {
-            if (gp.Type == GenericParameterType.Method && ReferenceEquals(gp.Owner, sourceMethod))
+            case GenericParameter { Type: GenericParameterType.Method } gp when ReferenceEquals(gp.Owner, sourceMethod):
                 return ownerMethod.GenericParameters[gp.Position];
-
-            if (sourceMember is not null && clonedMember is not null &&
-                gp.Type == GenericParameterType.Method && ReferenceEquals(gp.Owner, sourceMember))
+            case GenericParameter gp when sourceMember is not null && clonedMember is not null &&
+                                          gp.Type == GenericParameterType.Method && ReferenceEquals(gp.Owner, sourceMember):
                 return clonedMember.GenericParameters[gp.Position];
-
-            return typeRef;
-        }
-
-        if (typeRef is ByReferenceType brt)
-        {
-            var element = RebindTypeGenericParameters(brt.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
-            return ReferenceEquals(element, brt.ElementType) ? typeRef : new ByReferenceType(element);
-        }
-
-        if (typeRef is PointerType pt)
-        {
-            var element = RebindTypeGenericParameters(pt.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
-            return ReferenceEquals(element, pt.ElementType) ? typeRef : new PointerType(element);
-        }
-
-        if (typeRef is PinnedType pin)
-        {
-            var element = RebindTypeGenericParameters(pin.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
-            return ReferenceEquals(element, pin.ElementType) ? typeRef : new PinnedType(element);
-        }
-
-        if (typeRef is RequiredModifierType modReq)
-        {
-            var modifier = RebindTypeGenericParameters(modReq.ModifierType, sourceMethod, ownerMethod, sourceMember, clonedMember);
-            var element = RebindTypeGenericParameters(modReq.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
-            return ReferenceEquals(modifier, modReq.ModifierType) && ReferenceEquals(element, modReq.ElementType)
-                ? typeRef
-                : new RequiredModifierType(modifier, element);
-        }
-
-        if (typeRef is OptionalModifierType modOpt)
-        {
-            var modifier = RebindTypeGenericParameters(modOpt.ModifierType, sourceMethod, ownerMethod, sourceMember, clonedMember);
-            var element = RebindTypeGenericParameters(modOpt.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
-            return ReferenceEquals(modifier, modOpt.ModifierType) && ReferenceEquals(element, modOpt.ElementType)
-                ? typeRef
-                : new OptionalModifierType(modifier, element);
-        }
-
-        if (typeRef is ArrayType at)
-        {
-            var element = RebindTypeGenericParameters(at.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
-            if (ReferenceEquals(element, at.ElementType))
+            case GenericParameter:
                 return typeRef;
-
-            var arrayType = new ArrayType(element, at.Rank);
-            for (var i = 0; i < at.Dimensions.Count; i++)
-                arrayType.Dimensions[i] = at.Dimensions[i];
-            return arrayType;
-        }
-
-        if (typeRef is GenericInstanceType git)
-        {
-            var element = RebindTypeGenericParameters(git.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
-            var changed = !ReferenceEquals(element, git.ElementType);
-            var newArgs = new TypeReference[git.GenericArguments.Count];
-            for (var i = 0; i < git.GenericArguments.Count; i++)
+            case ByReferenceType brt:
             {
-                var arg = git.GenericArguments[i];
-                var rebound = RebindTypeGenericParameters(arg, sourceMethod, ownerMethod, sourceMember, clonedMember);
-                newArgs[i] = rebound;
-                if (!ReferenceEquals(rebound, arg))
-                    changed = true;
+                var element = RebindTypeGenericParameters(brt.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
+                return ReferenceEquals(element, brt.ElementType) ? typeRef : new ByReferenceType(element);
             }
+            case PointerType pt:
+            {
+                var element = RebindTypeGenericParameters(pt.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
+                return ReferenceEquals(element, pt.ElementType) ? typeRef : new PointerType(element);
+            }
+            case PinnedType pin:
+            {
+                var element = RebindTypeGenericParameters(pin.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
+                return ReferenceEquals(element, pin.ElementType) ? typeRef : new PinnedType(element);
+            }
+            case RequiredModifierType modReq:
+            {
+                var modifier = RebindTypeGenericParameters(modReq.ModifierType, sourceMethod, ownerMethod, sourceMember, clonedMember);
+                var element = RebindTypeGenericParameters(modReq.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
+                return ReferenceEquals(modifier, modReq.ModifierType) && ReferenceEquals(element, modReq.ElementType)
+                    ? typeRef
+                    : new RequiredModifierType(modifier, element);
+            }
+            case OptionalModifierType modOpt:
+            {
+                var modifier = RebindTypeGenericParameters(modOpt.ModifierType, sourceMethod, ownerMethod, sourceMember, clonedMember);
+                var element = RebindTypeGenericParameters(modOpt.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
+                return ReferenceEquals(modifier, modOpt.ModifierType) && ReferenceEquals(element, modOpt.ElementType)
+                    ? typeRef
+                    : new OptionalModifierType(modifier, element);
+            }
+            case ArrayType at:
+            {
+                var element = RebindTypeGenericParameters(at.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
+                if (ReferenceEquals(element, at.ElementType))
+                    return typeRef;
 
-            if (!changed)
+                var arrayType = new ArrayType(element, at.Rank);
+                for (var i = 0; i < at.Dimensions.Count; i++)
+                    arrayType.Dimensions[i] = at.Dimensions[i];
+                return arrayType;
+            }
+            case GenericInstanceType git:
+            {
+                var element = RebindTypeGenericParameters(git.ElementType, sourceMethod, ownerMethod, sourceMember, clonedMember);
+                var changed = !ReferenceEquals(element, git.ElementType);
+                var newArgs = new TypeReference[git.GenericArguments.Count];
+                for (var i = 0; i < git.GenericArguments.Count; i++)
+                {
+                    var arg = git.GenericArguments[i];
+                    var rebound = RebindTypeGenericParameters(arg, sourceMethod, ownerMethod, sourceMember, clonedMember);
+                    newArgs[i] = rebound;
+                    if (!ReferenceEquals(rebound, arg))
+                        changed = true;
+                }
+
+                if (!changed)
+                    return typeRef;
+
+                var instance = new GenericInstanceType(element);
+                foreach (var arg in newArgs)
+                    instance.GenericArguments.Add(arg);
+                return instance;
+            }
+            default:
                 return typeRef;
-
-            var instance = new GenericInstanceType(element);
-            foreach (var arg in newArgs)
-                instance.GenericArguments.Add(arg);
-            return instance;
         }
-
-        return typeRef;
     }
 
     private static FieldReference RebindFieldGenericParameters(
@@ -944,30 +930,29 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         if (!sourceMethod.HasGenericParameters)
             return methodRef;
 
-        if (methodRef is GenericInstanceMethod gim)
+        if (methodRef is not GenericInstanceMethod gim) 
+            return RebindNonInstanceMethodReference(methodRef, sourceMethod, ownerMethod);
+        
+        var elementMethod = RebindNonInstanceMethodReference(gim.ElementMethod, sourceMethod, ownerMethod);
+        var argsChanged = false;
+        var newArgs = new TypeReference[gim.GenericArguments.Count];
+        for (var i = 0; i < gim.GenericArguments.Count; i++)
         {
-            var elementMethod = RebindNonInstanceMethodReference(gim.ElementMethod, sourceMethod, ownerMethod);
-            var argsChanged = false;
-            var newArgs = new TypeReference[gim.GenericArguments.Count];
-            for (var i = 0; i < gim.GenericArguments.Count; i++)
-            {
-                var arg = gim.GenericArguments[i];
-                var rebound = RebindTypeGenericParameters(arg, sourceMethod, ownerMethod);
-                newArgs[i] = rebound;
-                if (!ReferenceEquals(rebound, arg))
-                    argsChanged = true;
-            }
-
-            if (ReferenceEquals(elementMethod, gim.ElementMethod) && !argsChanged)
-                return methodRef;
-
-            var newGim = new GenericInstanceMethod(elementMethod);
-            foreach (var arg in newArgs)
-                newGim.GenericArguments.Add(arg);
-            return newGim;
+            var arg = gim.GenericArguments[i];
+            var rebound = RebindTypeGenericParameters(arg, sourceMethod, ownerMethod);
+            newArgs[i] = rebound;
+            if (!ReferenceEquals(rebound, arg))
+                argsChanged = true;
         }
 
-        return RebindNonInstanceMethodReference(methodRef, sourceMethod, ownerMethod);
+        if (ReferenceEquals(elementMethod, gim.ElementMethod) && !argsChanged)
+            return methodRef;
+
+        var newGim = new GenericInstanceMethod(elementMethod);
+        foreach (var arg in newArgs)
+            newGim.GenericArguments.Add(arg);
+        return newGim;
+
     }
 
     private static MethodReference RebindNonInstanceMethodReference(
@@ -1002,22 +987,4 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
 
         return cloned;
     }
-
-    private enum RunnerKind
-    {
-        Void,
-        SyncOfT,
-        Task,
-        TaskOfT,
-        ValueTask,
-        ValueTaskOfT
-    }
-
-    private sealed record RunnerDispatch(
-        string MethodName,
-        RunnerKind Kind,
-        GenericInstanceType DelegateType,
-        MethodReference DelegateCtor,
-        TypeReference? ResultType,
-        bool NeedsCastOrUnbox);
 }

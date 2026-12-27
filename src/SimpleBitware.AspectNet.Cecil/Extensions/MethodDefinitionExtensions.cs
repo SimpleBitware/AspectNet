@@ -3,7 +3,6 @@ using Mono.Cecil.Cil;
 using Mono.Cecil.Rocks;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Cecil.Builders;
-using SimpleBitware.AspectNet.Cecil.Runtime;
 
 namespace SimpleBitware.AspectNet.Cecil.Extensions;
 
@@ -13,29 +12,53 @@ namespace SimpleBitware.AspectNet.Cecil.Extensions;
 /// <remarks>
 /// Extracts the original method body into a compiler-generated helper method, initializes the
 /// <c>aspects</c> array and <see cref="AspectNetAttributeContext"/>, and delegates execution to
-/// <see cref="AspectRunner"/>.
+/// <see cref="SimpleBitware.AspectNet.Abstractions.Runtime.AspectRunner"/>.
 /// </remarks>
 internal static class MethodDefinitionExtensions
 {
-    /// <summary>
-    /// Applies a marker attribute to a weaved method to indicate it has been processed.
-    /// </summary>
-    public static void ApplyMarkerAttribute(this MethodDefinition method, MethodReference markerAttributeConstructor)
+    extension(MethodDefinition method)
     {
-        method.CustomAttributes.Add(new CustomAttribute(markerAttributeConstructor));
+        /// <summary>
+        /// Applies a marker attribute to a weaved method to indicate it has been processed.
+        /// </summary>
+        public void ApplyMarkerAttribute(MethodReference markerAttributeConstructor)
+        {
+            method.CustomAttributes.Add(new CustomAttribute(markerAttributeConstructor));
+        }
+
+        /// <summary>
+        /// Optimizes the macros in a method's body.
+        /// </summary>
+        public MethodDefinition OptimizeMacros()
+        {
+            method.Body.OptimizeMacros();
+            return method;
+        }
+        
+        private TypeReference? GetContextReturnType()
+        {
+            if (method.IsConstructor)
+                return null;
+
+            var property = method.DeclaringType.Properties
+                .FirstOrDefault(p => p.GetMethod == method || p.SetMethod == method);
+            var returnType = property?.PropertyType ?? method.ReturnType;
+            return returnType.MetadataType == MetadataType.Void ? null : returnType;
+        }
+
+        private void RemoveAttribute(CustomAttribute attribute)
+        {
+            method.CustomAttributes.Remove(attribute);
+
+            var property = method.DeclaringType.Properties
+                .FirstOrDefault(p => p.GetMethod == method || p.SetMethod == method);
+
+            property?.CustomAttributes.Remove(attribute);
+        }
     }
 
     /// <summary>
-    /// Optimizes the macros in a method's body.
-    /// </summary>
-    public static MethodDefinition OptimizeMacros(this MethodDefinition method)
-    {
-        method.Body.OptimizeMacros();
-        return method;
-    }
-
-    /// <summary>
-    /// Weaves a method's body to delegate aspect execution to <see cref="AspectRunner"/>.
+    /// Weaves a method's body to delegate aspect execution to <see cref="SimpleBitware.AspectNet.Abstractions.Runtime.AspectRunner"/>.
     /// </summary>
     public static MethodDefinition WeaveMethod(this KeyValuePair<MethodDefinition, CustomAttribute[]> methodWithAspects)
     {
@@ -99,27 +122,6 @@ internal static class MethodDefinitionExtensions
             method.RemoveAttribute(customAttribute);
 
         return method;
-    }
-
-    private static TypeReference? GetContextReturnType(this MethodDefinition method)
-    {
-        if (method.IsConstructor)
-            return null;
-
-        var property = method.DeclaringType.Properties
-            .FirstOrDefault(p => p.GetMethod == method || p.SetMethod == method);
-        var returnType = property?.PropertyType ?? method.ReturnType;
-        return returnType.MetadataType == MetadataType.Void ? null : returnType;
-    }
-
-    private static void RemoveAttribute(this MethodDefinition method, CustomAttribute attribute)
-    {
-        method.CustomAttributes.Remove(attribute);
-
-        var property = method.DeclaringType.Properties
-            .FirstOrDefault(p => p.GetMethod == method || p.SetMethod == method);
-
-        property?.CustomAttributes.Remove(attribute);
     }
 
     private static (Instruction[] Start, Instruction[] Inner) SplitConstructorInstructions(MethodDefinition method)

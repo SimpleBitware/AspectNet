@@ -22,7 +22,6 @@ namespace SimpleBitware.AspectNet.Attributes;
 public class BenchmarkAttribute: AbstractAspectNetAttribute
 {
     private const string StopwatchDataKey = "Stopwatch";
-    private const string LoggerDataKey = "ILogger";
 
     /// <summary>
     /// Gets or sets the <see cref="TimeSpan"/> format used for the benchmark log value.

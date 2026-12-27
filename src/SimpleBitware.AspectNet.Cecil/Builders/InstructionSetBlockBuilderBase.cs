@@ -1,6 +1,5 @@
 using Mono.Cecil;
 using Mono.Cecil.Cil;
-using SimpleBitware.AspectNet.Cecil.Extensions;
 using SimpleBitware.AspectNet.Cecil.Runtime;
 
 namespace SimpleBitware.AspectNet.Cecil.Builders;
@@ -63,16 +62,4 @@ internal abstract class InstructionSetBlockBuilderBase<TBuilder>(MethodDefinitio
         Instructions.AddRange(instructionItems);
         return (TBuilder)this;
     }
-
-    /// <summary>
-    /// Adds instructions from an existing instruction set.
-    /// </summary>
-    /// <param name="instructionSet">The instruction set containing instructions to add.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    private TBuilder AddInstructions(InstructionSet instructionSet)
-    {
-        Instructions.AddRange(instructionSet.Instructions);
-        return (TBuilder)this;
-    }
-
 }

@@ -35,22 +35,4 @@ internal static class ModuleDefinitionExtensions
     {
         return ModulesCache.GetValue(module, m => new ModuleCache(m));
     }
-    
-    public static MethodReference ImportTaskFromResult(this ModuleDefinition module, TypeReference innerTypeReference)
-    {
-        var cache = module.Cache();
-        var taskType = cache.Resolve(cache.ImportReference(typeof(Task)));
-
-        // 2. Find the static FromResult<T> method
-        var fromResultMethodDefinition = taskType.Methods
-            .FirstOrDefault(m => m.Name == nameof(Task.FromResult) && m.HasGenericParameters);
-        if (fromResultMethodDefinition == null)
-            throw new Exception($"Could not find {typeof(Task).FullName}.{nameof(Task.FromResult)} method");
-
-        var fromResultMethodReference = cache.ImportReference(fromResultMethodDefinition);
-        var genericFromResult = new GenericInstanceMethod(fromResultMethodReference);
-        genericFromResult.GenericArguments.Add(innerTypeReference);
-
-        return genericFromResult;
-    }
 }

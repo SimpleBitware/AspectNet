@@ -15,7 +15,7 @@ public static class AspectRunner
     {
         ValidateArguments(context, aspects, body);
 
-        Func<TResult> pipeline = () =>
+        var pipeline = () =>
         {
             if (context.SkipMethodExecution)
                 return ResolveReturnValue<TResult>(context.ReturnValue);
@@ -127,7 +127,7 @@ public static class AspectRunner
     {
         ValidateArguments(context, aspects, body);
 
-        Func<Task> pipeline = async () =>
+        var pipeline = async () =>
         {
             if (context.SkipMethodExecution)
                 return;
@@ -387,12 +387,11 @@ public static class AspectRunner
 
     private static async ValueTask<TResult> ResolveValueTaskReturnValueAsync<TResult>(object? value)
     {
-        if (value is ValueTask<TResult> valueTaskResult)
-            return await valueTaskResult.ConfigureAwait(false);
-
-        if (value is Task<TResult> taskResult)
-            return await taskResult.ConfigureAwait(false);
-
-        return ResolveReturnValue<TResult>(value);
+        return value switch
+        {
+            ValueTask<TResult> valueTaskResult => await valueTaskResult.ConfigureAwait(false),
+            Task<TResult> taskResult => await taskResult.ConfigureAwait(false),
+            _ => ResolveReturnValue<TResult>(value)
+        };
     }
 }

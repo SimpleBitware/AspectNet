@@ -41,29 +41,4 @@ internal class AspectContextReferences(ModuleCache moduleCache)
     /// Gets the method reference for the Parameters property getter.
     /// </summary>
     public MethodReference ParametersGetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.Parameters)).GetMethod!);
-
-    /// <summary>
-    /// Gets the method reference for the Exception property getter.
-    /// </summary>
-    public MethodReference ExceptionGetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.Exception)).GetMethod!);
-
-    /// <summary>
-    /// Gets the method reference for the Exception property setter.
-    /// </summary>
-    public MethodReference ExceptionSetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.Exception)).SetMethod!);
-
-    /// <summary>
-    /// Gets the method reference for the ReturnValue property getter.
-    /// </summary>
-    public MethodReference ReturnValueGetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.ReturnValue)).GetMethod!);
-
-    /// <summary>
-    /// Gets the method reference for the ReturnValue property setter.
-    /// </summary>
-    public MethodReference ReturnValueSetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.ReturnValue)).SetMethod!);
-
-    /// <summary>
-    /// Gets the method reference for the SkipMethodExecution property getter.
-    /// </summary>
-    public MethodReference SkipMethodExecutionGetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.SkipMethodExecution)).GetMethod!);
 }

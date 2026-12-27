@@ -67,7 +67,7 @@ internal class ModuleCache(ModuleDefinition module)
     /// <exception cref="ArgumentException">Thrown when the type reference cannot be imported.</exception>
     public TypeReference ImportReference(Type type)
     {
-        if (typeReferences.TryGetValue(type.FullName, out var cached))
+        if (type.FullName is not null && typeReferences.TryGetValue(type.FullName, out var cached))
             return cached;
 
         var importedTypeReference = Module.ImportReference(type);
@@ -149,30 +149,6 @@ internal class ModuleCache(ModuleDefinition module)
             methodReferences.TryAdd(key, imported);
 
         return imported ?? throw new ArgumentException($"MethodReference not found for {methodReference.FullName}");
-    }
-
-
-    /// <summary>
-    /// Imports a method reference from a type definition by name and parameter count.
-    /// </summary>
-    /// <param name="typeDefinition">The type definition containing the method.</param>
-    /// <param name="name">The name of the method.</param>
-    /// <param name="paramCount">The number of parameters the method should have.</param>
-    /// <returns>The imported method reference.</returns>
-    public MethodReference ImportReference(TypeDefinition typeDefinition, string name, int paramCount)
-    {
-        var key = $"{typeDefinition.FullName}:{name}({paramCount})";
-        if (methodReferences.TryGetValue(key, out var cachedMethodReference))
-            return cachedMethodReference;
-
-        var method = typeDefinition.Methods.FirstOrDefault(m => m.Name == name && m.Parameters.Count == paramCount);
-
-        var methodReference = (method == null && typeDefinition.BaseType != null)
-            ? ImportReference(Resolve(typeDefinition.BaseType), name, paramCount)
-            : Module.ImportReference(method);
-
-        methodReferences.TryAdd(key, methodReference);
-        return methodReference;
     }
 
     /// <summary>
