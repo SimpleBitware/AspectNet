@@ -59,14 +59,12 @@ public static class AspectRunner
                     {
                         context.Exception = ex;
                         aspect.OnException(context);
-                        if (context.Exception is { } exception)
-                        {
-                            if (ReferenceEquals(exception, ex))
-                                throw;
-                            throw exception;
-                        }
-
-                        return ResolveReturnValue<TResult>(context.ReturnValue);
+                        if (context.Exception is not { } exception) 
+                            return ResolveReturnValue<TResult>(context.ReturnValue);
+                        if (ReferenceEquals(exception, ex))
+                            throw;
+                        
+                        throw exception;
                     }
                 }
                 finally

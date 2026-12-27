@@ -5,6 +5,186 @@ namespace SimpleBitware.AspectNet.Tests.Unit.Abstractions.Runtime;
 
 public partial class AspectRunnerTests
 {
+    private static readonly bool[] BooleanArray = [false, true];
+    private const string SkippedSuccess = nameof(SkippedSuccess);
+    private static readonly string[] CallbackNames =
+    [
+        nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnSuccess), SkippedSuccess,
+        nameof(IAspectNetAttribute.OnException), nameof(IAspectNetAttribute.OnExit)
+    ];
+    private static readonly string[] EntryExit = [nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnExit)];
+    private static readonly string[] EntrySuccessExit = [nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnSuccess), nameof(IAspectNetAttribute.OnExit)];
+    private static readonly string[] EntryExceptionExit = [nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnException), nameof(IAspectNetAttribute.OnExit)];
+    private static readonly string[] EntrySuccessExceptionExit = [nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnSuccess), nameof(IAspectNetAttribute.OnException), nameof(IAspectNetAttribute.OnExit)];
+
+    private static IEnumerable<TestCaseData> CallbackFailureCases()
+    {
+        return from kind in Enum.GetValues<ExecutionKind>()
+            from returnsResult in BooleanArray
+            from callback in CallbackNames
+            select new TestCaseData(kind, returnsResult, callback);
+    }
+
+    [TestCaseSource(nameof(CallbackFailureCases))]
+    public async Task Execute_Should_Propagate_Callback_Failure_To_Outer_Aspect_When_Inner_Callback_Throws(
+        ExecutionKind kind, bool returnsResult, string callback)
+    {
+        //given
+        var context = CreateContext();
+        var bodyFailure = new InvalidOperationException("body failed");
+        var callbackFailure = new ArgumentException("callback failed");
+        var bodyCalled = false;
+        Exception? observedByOuter = null;
+        var outer = new RecordingAspect
+        {
+            ExceptionHandler = (_, invocation) => observedByOuter = invocation.Exception
+        };
+        var inner = new RecordingAspect
+        {
+            EntryHandler = (_, invocation) =>
+            {
+                if (callback == nameof(IAspectNetAttribute.OnEntry))
+                    throw callbackFailure;
+                if (callback == SkippedSuccess)
+                    invocation.SkipMethodExecution = true;
+            },
+            SuccessHandler = (_, _) =>
+            {
+                if (callback is nameof(IAspectNetAttribute.OnSuccess) or SkippedSuccess)
+                    throw callbackFailure;
+            },
+            ExceptionHandler = (_, _) =>
+            {
+                if (callback == nameof(IAspectNetAttribute.OnException))
+                    throw callbackFailure;
+            },
+            ExitHandler = (_, _) =>
+            {
+                if (callback == nameof(IAspectNetAttribute.OnExit))
+                    throw callbackFailure;
+            }
+        };
+
+        //when
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+        {
+            if (returnsResult)
+                await ExecuteResult(kind, context, [outer, inner], _ => { Body(); return 10; });
+            else
+                await ExecuteVoid(kind, context, [outer, inner], _ => Body());
+        });
+
+        //then
+        var expectedInnerCalls = callback switch
+        {
+            nameof(IAspectNetAttribute.OnEntry) => EntryExit,
+            nameof(IAspectNetAttribute.OnSuccess) => EntrySuccessExceptionExit,
+            SkippedSuccess => EntrySuccessExit,
+            nameof(IAspectNetAttribute.OnException) => EntryExceptionExit,
+            _ => EntrySuccessExit
+        };
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.SameAs(callbackFailure));
+            Assert.That(observedByOuter, Is.SameAs(callbackFailure));
+            Assert.That(context.Exception, Is.SameAs(callbackFailure));
+            Assert.That(bodyCalled, Is.EqualTo(callback is not (nameof(IAspectNetAttribute.OnEntry) or SkippedSuccess)));
+            Assert.That(inner.Calls, Is.EqualTo(expectedInnerCalls));
+            Assert.That(outer.Calls, Is.EqualTo(EntryExceptionExit));
+        }
+
+        return;
+
+        void Body()
+        {
+            bodyCalled = true;
+            if (callback == nameof(IAspectNetAttribute.OnException))
+                throw bodyFailure;
+        }
+    }
+
+    [TestCase(ExecutionKind.Synchronous, false)]
+    [TestCase(ExecutionKind.Synchronous, true)]
+    [TestCase(ExecutionKind.Task, false)]
+    [TestCase(ExecutionKind.Task, true)]
+    [TestCase(ExecutionKind.ValueTask, false)]
+    [TestCase(ExecutionKind.ValueTask, true)]
+    public async Task Execute_Should_Leave_Inner_Aspects_Unentered_When_Nested_Aspect_Skips(ExecutionKind kind, bool returnsResult)
+    {
+        //given
+        var context = CreateContext();
+        var bodyCalled = false;
+        var outer = new RecordingAspect();
+        var skipping = new RecordingAspect
+        {
+            EntryHandler = (_, invocation) =>
+            {
+                invocation.SkipMethodExecution = true;
+                invocation.ReturnValue = 42;
+            }
+        };
+        var inner = new RecordingAspect();
+        var result = 0;
+
+        //when
+        if (returnsResult)
+            result = await ExecuteResult(kind, context, [outer, skipping, inner], _ => { bodyCalled = true; return 10; });
+        else
+            await ExecuteVoid(kind, context, [outer, skipping, inner], _ => bodyCalled = true);
+
+        //then
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(bodyCalled, Is.False);
+            Assert.That(inner.Calls, Is.Empty);
+            Assert.That(skipping.Calls, Is.EqualTo(EntrySuccessExit));
+            Assert.That(outer.Calls, Is.EqualTo(EntrySuccessExit));
+            Assert.That(context.ReturnValue, Is.EqualTo(42));
+            if (returnsResult)
+                Assert.That(result, Is.EqualTo(42));
+        }
+    }
+
+    [TestCase(ExecutionKind.Synchronous, false)]
+    [TestCase(ExecutionKind.Synchronous, true)]
+    [TestCase(ExecutionKind.Task, false)]
+    [TestCase(ExecutionKind.Task, true)]
+    [TestCase(ExecutionKind.ValueTask, false)]
+    [TestCase(ExecutionKind.ValueTask, true)]
+    public async Task Execute_Should_Run_Outer_Success_When_Inner_Aspect_Suppresses_Exception(ExecutionKind kind, bool returnsResult)
+    {
+        //given
+        var context = CreateContext();
+        var failure = new InvalidOperationException("body failed");
+        var outer = new RecordingAspect();
+        var inner = new RecordingAspect
+        {
+            ExceptionHandler = (_, invocation) =>
+            {
+                invocation.Exception = null;
+                invocation.ReturnValue = 42;
+            }
+        };
+        var result = 0;
+
+        //when
+        if (returnsResult)
+            result = await ExecuteResult(kind, context, [outer, inner], _ => throw failure);
+        else
+            await ExecuteVoid(kind, context, [outer, inner], _ => throw failure);
+
+        //then
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(context.Exception, Is.Null);
+            Assert.That(context.ReturnValue, Is.EqualTo(42));
+            Assert.That(inner.Calls, Is.EqualTo(EntryExceptionExit));
+            Assert.That(outer.Calls, Is.EqualTo(EntrySuccessExit));
+            if (returnsResult)
+                Assert.That(result, Is.EqualTo(42));
+        }
+    }
+
     [TestCase(ExecutionKind.Synchronous, false)]
     [TestCase(ExecutionKind.Synchronous, true)]
     [TestCase(ExecutionKind.Task, false)]
@@ -51,27 +231,34 @@ public partial class AspectRunnerTests
     {
         //given
         var context = CreateContext();
-        var calls = new List<string>();
-        var outer = CreateRecordingAspect("outer", calls, 42);
-        var inner = CreateRecordingAspect("inner", calls, 21);
-
-        //when
-        var result = await ExecuteResult(kind, context, [outer, inner], bodyContext =>
+        var calls = new List<(string? Aspect, string Method)>();
+        RecordingAspect outer;
+        RecordingAspect inner;
+        outer = CreateRecordingAspect(nameof(outer), calls, 42);
+        inner = CreateRecordingAspect(nameof(inner), calls, 21);
+        int Body(AspectNetAttributeContext bodyContext)
         {
             Assert.That(bodyContext, Is.SameAs(context));
-            calls.Add("body");
+            calls.Add((null, nameof(Body)));
             return 10;
-        });
+        }
+
+        //when
+        var result = await ExecuteResult(kind, context, [outer, inner], Body);
 
         //then
+        (string? Aspect, string Method)[] expectedCalls =
+        [
+            (nameof(outer), nameof(IAspectNetAttribute.OnEntry)), (nameof(inner), nameof(IAspectNetAttribute.OnEntry)),
+            (null, nameof(Body)), (nameof(inner), nameof(IAspectNetAttribute.OnSuccess)),
+            (nameof(inner), nameof(IAspectNetAttribute.OnExit)), (nameof(outer), nameof(IAspectNetAttribute.OnSuccess)),
+            (nameof(outer), nameof(IAspectNetAttribute.OnExit))
+        ];
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.EqualTo(42));
             Assert.That(context.ReturnValue, Is.EqualTo(42));
-            Assert.That(calls, Is.EqualTo(new[]
-            {
-                "outer entry", "inner entry", "body", "inner success", "inner exit", "outer success", "outer exit"
-            }));
+            Assert.That(calls, Is.EqualTo(expectedCalls));
         }
     }
 
@@ -79,22 +266,29 @@ public partial class AspectRunnerTests
     {
         //given
         var context = CreateContext();
-        var calls = new List<string>();
-        var outer = CreateRecordingAspect("outer", calls);
-        var inner = CreateRecordingAspect("inner", calls);
-
-        //when
-        await ExecuteVoid(kind, context, [outer, inner], bodyContext =>
+        var calls = new List<(string? Aspect, string Method)>();
+        RecordingAspect outer;
+        RecordingAspect inner;
+        outer = CreateRecordingAspect(nameof(outer), calls);
+        inner = CreateRecordingAspect(nameof(inner), calls);
+        void Body(AspectNetAttributeContext bodyContext)
         {
             Assert.That(bodyContext, Is.SameAs(context));
-            calls.Add("body");
-        });
+            calls.Add((null, nameof(Body)));
+        }
+
+        //when
+        await ExecuteVoid(kind, context, [outer, inner], Body);
 
         //then
-        Assert.That(calls, Is.EqualTo(new[]
-        {
-            "outer entry", "inner entry", "body", "inner success", "inner exit", "outer success", "outer exit"
-        }));
+        (string? Aspect, string Method)[] expectedCalls =
+        [
+            (nameof(outer), nameof(IAspectNetAttribute.OnEntry)), (nameof(inner), nameof(IAspectNetAttribute.OnEntry)),
+            (null, nameof(Body)), (nameof(inner), nameof(IAspectNetAttribute.OnSuccess)),
+            (nameof(inner), nameof(IAspectNetAttribute.OnExit)), (nameof(outer), nameof(IAspectNetAttribute.OnSuccess)),
+            (nameof(outer), nameof(IAspectNetAttribute.OnExit))
+        ];
+        Assert.That(calls, Is.EqualTo(expectedCalls));
     }
 
     private static async Task VerifySkippedResult(ExecutionKind kind)
@@ -124,7 +318,7 @@ public partial class AspectRunnerTests
         {
             Assert.That(result, Is.EqualTo(42));
             Assert.That(bodyCalled, Is.False);
-            Assert.That(aspect.Calls, Is.EqualTo(new[] { nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnSuccess), nameof(IAspectNetAttribute.OnExit) }));
+            Assert.That(aspect.Calls, Is.EqualTo(EntrySuccessExit));
         }
     }
 
@@ -145,7 +339,7 @@ public partial class AspectRunnerTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(bodyCalled, Is.False);
-            Assert.That(aspect.Calls, Is.EqualTo(new[] { nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnSuccess), nameof(IAspectNetAttribute.OnExit) }));
+            Assert.That(aspect.Calls, Is.EqualTo(EntrySuccessExit));
         }
     }
 
@@ -187,7 +381,7 @@ public partial class AspectRunnerTests
         {
             Assert.That(exception, Is.SameAs(original));
             Assert.That(context.Exception, Is.SameAs(original));
-            Assert.That(aspect.Calls, Is.EqualTo(new[] { nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnException), nameof(IAspectNetAttribute.OnExit) }));
+            Assert.That(aspect.Calls, Is.EqualTo(EntryExceptionExit));
         }
     }
 
@@ -214,7 +408,7 @@ public partial class AspectRunnerTests
         {
             Assert.That(result, Is.EqualTo(42));
             Assert.That(context.Exception, Is.Null);
-            Assert.That(aspect.Calls, Is.EqualTo(new[] { nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnException), nameof(IAspectNetAttribute.OnExit) }));
+            Assert.That(aspect.Calls, Is.EqualTo(EntryExceptionExit));
         }
     }
 
@@ -239,7 +433,7 @@ public partial class AspectRunnerTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(context.Exception, Is.Null);
-            Assert.That(aspect.Calls, Is.EqualTo(new[] { nameof(IAspectNetAttribute.OnEntry), nameof(IAspectNetAttribute.OnException), nameof(IAspectNetAttribute.OnExit) }));
+            Assert.That(aspect.Calls, Is.EqualTo(EntryExceptionExit));
         }
     }
 
@@ -248,11 +442,11 @@ public partial class AspectRunnerTests
         //given
         var context = CreateContext();
         IAspectNetAttribute[] aspects = [];
-        const string bodyName = "body";
+        Func<AspectNetAttributeContext, int> body = _ => 1;
 
         //when
-        var resultContext = await Assert.ThrowsAsync<ArgumentNullException>(async () => await ExecuteResult(kind, null!, aspects, _ => 1));
-        var resultAspects = await Assert.ThrowsAsync<ArgumentNullException>(async () => await ExecuteResult(kind, context, null!, _ => 1));
+        var resultContext = await Assert.ThrowsAsync<ArgumentNullException>(async () => await ExecuteResult(kind, null!, aspects, body));
+        var resultAspects = await Assert.ThrowsAsync<ArgumentNullException>(async () => await ExecuteResult(kind, context, null!, body));
         var resultBody = await Assert.ThrowsAsync<ArgumentNullException>(async () => await ExecuteResultWithNullBody(kind, context, aspects));
         var voidContext = await Assert.ThrowsAsync<ArgumentNullException>(async () => await ExecuteVoid(kind, null!, aspects, _ => { }));
         var voidAspects = await Assert.ThrowsAsync<ArgumentNullException>(async () => await ExecuteVoid(kind, context, null!, _ => { }));
@@ -263,29 +457,29 @@ public partial class AspectRunnerTests
         {
             Assert.That(resultContext!.ParamName, Is.EqualTo(nameof(context)));
             Assert.That(resultAspects!.ParamName, Is.EqualTo(nameof(aspects)));
-            Assert.That(resultBody!.ParamName, Is.EqualTo(bodyName));
+            Assert.That(resultBody!.ParamName, Is.EqualTo(nameof(body)));
             Assert.That(voidContext!.ParamName, Is.EqualTo(nameof(context)));
             Assert.That(voidAspects!.ParamName, Is.EqualTo(nameof(aspects)));
-            Assert.That(voidBody!.ParamName, Is.EqualTo(bodyName));
+            Assert.That(voidBody!.ParamName, Is.EqualTo(nameof(body)));
         }
     }
 
     private static AspectNetAttributeContext CreateContext() => new()
     {
         ClassType = typeof(AspectRunnerTests),
-        MemberName = "TestMember"
+        MemberName = nameof(CreateContext)
     };
 
-    private static RecordingAspect CreateRecordingAspect(string name, List<string> calls, int? returnValue = null) => new()
+    private static RecordingAspect CreateRecordingAspect(string name, List<(string? Aspect, string Method)> calls, int? returnValue = null) => new()
     {
-        EntryHandler = (_, _) => calls.Add($"{name} entry"),
+        EntryHandler = (_, _) => calls.Add((name, nameof(IAspectNetAttribute.OnEntry))),
         SuccessHandler = (_, context) =>
         {
-            calls.Add($"{name} success");
+            calls.Add((name, nameof(IAspectNetAttribute.OnSuccess)));
             if (returnValue.HasValue)
                 context.ReturnValue = returnValue.Value;
         },
-        ExitHandler = (_, _) => calls.Add($"{name} exit")
+        ExitHandler = (_, _) => calls.Add((name, nameof(IAspectNetAttribute.OnExit)))
     };
 
     private static async Task<int> ExecuteResult(

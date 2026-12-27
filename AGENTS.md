@@ -32,6 +32,7 @@ Use industry best practices such as:
 All public classes under /src folder and their public members should have meaningful names and be documented with XML comments.
 Use ModuleCache and cached or pre-calculated references to methods/properties types etc
 Do not use "magic strings". Use build-in constants where possible or create them.
+Use one class/type per file. Avoid private classes/types.
 
 ## Known Constraints
 
