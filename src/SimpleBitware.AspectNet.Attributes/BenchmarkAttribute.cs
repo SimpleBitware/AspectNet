@@ -29,7 +29,10 @@ public class BenchmarkAttribute: AbstractAspectNetAttribute
     /// <value>Defaults to <c>dd\:hh\:mm\:ss\.ffffff</c>.</value>
     public string Format { get; set; } = @"dd\:hh\:mm\:ss\.ffffff";
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Starts measuring the invocation duration.
+    /// </summary>
+    /// <param name="context">The context used to store the stopwatch.</param>
     public override void OnEntry(AspectNetAttributeContext context)
     {
         var stopwatch = new Stopwatch();
@@ -38,7 +41,10 @@ public class BenchmarkAttribute: AbstractAspectNetAttribute
         base.OnEntry(context);
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Stops measuring and logs the invocation duration.
+    /// </summary>
+    /// <param name="context">The context containing the stopwatch and member information.</param>
     public override void OnExit(AspectNetAttributeContext context)
     {
         base.OnExit(context);

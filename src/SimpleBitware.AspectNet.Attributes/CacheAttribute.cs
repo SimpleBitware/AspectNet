@@ -94,6 +94,10 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         }
     } = long.MaxValue;
 
+    /// <summary>
+    /// Looks up the invocation in the cache and skips execution on a hit.
+    /// </summary>
+    /// <param name="context">The context containing the member and its arguments.</param>
     public override void OnEntry(AspectNetAttributeContext context)
     {
         if (!context.IsCacheable())
@@ -111,6 +115,10 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         context.Data[PendingCacheWriteDataKey] = new PendingCacheWrite(cache, cacheKey, duration, context.ReturnType!);
     }
 
+    /// <summary>
+    /// Stores the successful invocation result in the cache when a write is pending.
+    /// </summary>
+    /// <param name="context">The context containing the result to cache.</param>
     public override void OnSuccess(AspectNetAttributeContext context)
     {
         if (!context.Data.TryGetValue(PendingCacheWriteDataKey, out var pendingValue) || pendingValue is not PendingCacheWrite pending)
@@ -143,11 +151,19 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         Store(pending, returnValue);
     }
 
+    /// <summary>
+    /// Discards the pending cache write when the invocation fails.
+    /// </summary>
+    /// <param name="context">The context containing the pending cache write.</param>
     public override void OnException(AspectNetAttributeContext context)
     {
         context.Data.Remove(PendingCacheWriteDataKey);
     }
 
+    /// <summary>
+    /// Removes any remaining pending cache write from the invocation context.
+    /// </summary>
+    /// <param name="context">The context containing the pending cache write.</param>
     public override void OnExit(AspectNetAttributeContext context)
     {
         context.Data.Remove(PendingCacheWriteDataKey);

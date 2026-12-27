@@ -27,12 +27,9 @@ public class CecilWeaver
     /// <param name="assemblyPath">The path to the assembly to process.</param>
     /// <param name="pdbFilePath">The path to the PDB file, or null if no symbols are available.</param>
     /// <param name="generateDebugFiles">Whether to generate IL output files for debugging.</param>
-    /// <returns>An array of file paths for the processed assembly and PDB files.</returns>
+    /// <returns>The paths of the processed assembly and PDB, and the cached items.</returns>
     /// <exception cref="ApplicationException">Thrown when the module cannot be loaded.</exception>
     /// <exception cref="SymbolsNotFoundException">Thrown when required types cannot be resolved.</exception>
-    /// <remarks>
-    /// This generic method provides the core weaving logic.
-    /// </remarks>
     public WeavingResult ProcessAssembly(
         string[] dllSearchDirectories,
         string[] references,

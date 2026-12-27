@@ -28,7 +28,7 @@ public sealed class KnownTypes
     public INamedTypeSymbol? ValueTaskOfT { get; }
     
     /// <summary>
-    /// Gets the symbol for the open generic <see cref="System.Collections.Generic.IAsyncEnumerable{T}"/> type.
+    /// Gets the symbol for the open generic <c>System.Collections.Generic.IAsyncEnumerable&lt;T&gt;</c> type.
     /// </summary>
     public INamedTypeSymbol? IAsyncEnumerableOfT { get; }
     
@@ -38,7 +38,7 @@ public sealed class KnownTypes
     public INamedTypeSymbol? IEnumeratorOfT { get; }
     
     /// <summary>
-    /// Gets the symbol for the open generic <see cref="System.Collections.Generic.IAsyncEnumerator{T}"/> type.
+    /// Gets the symbol for the open generic <c>System.Collections.Generic.IAsyncEnumerator&lt;T&gt;</c> type.
     /// </summary>
     public INamedTypeSymbol? IAsyncEnumeratorOfT { get; }
     
@@ -48,7 +48,7 @@ public sealed class KnownTypes
     public INamedTypeSymbol? IDisposable { get; }
     
     /// <summary>
-    /// Gets the symbol for <see cref="System.IAsyncDisposable"/>.
+    /// Gets the symbol for <c>System.IAsyncDisposable</c>.
     /// </summary>
     public INamedTypeSymbol? IAsyncDisposable { get; }
     

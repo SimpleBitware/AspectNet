@@ -28,7 +28,7 @@ Compile and run all tests.
 Use industry best practices such as:
 - SOLID principles
 - DRY
-All public classes and their public members should have meaningful names and be documented with XML comments.
+All public classes under /src folder and their public members should have meaningful names and be documented with XML comments.
 Use ModuleCache and cached or pre-calculated references to methods/properties types etc
 
 All tests classes names should match ClassNameTests pattern.

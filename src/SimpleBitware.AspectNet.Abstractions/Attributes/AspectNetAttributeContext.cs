@@ -97,6 +97,8 @@ public sealed class AspectNetAttributeContext
     /// Attempts to resolve an optional service of type <typeparamref name="T"/> from
     /// <see cref="ServiceProvider"/>, caching non-null results for this context and provider instance.
     /// </summary>
+    /// <typeparam name="T">The type of service to resolve.</typeparam>
+    /// <returns>The cached or resolved service, or <see langword="null"/> if it is unavailable.</returns>
     public T? GetCachedService<T>() where T : class
     {
         var provider = ServiceProvider;
@@ -122,6 +124,7 @@ public sealed class AspectNetAttributeContext
     /// <summary>
     /// Clears cached service entries, optionally only for a specific <see cref="IServiceProvider"/>.
     /// </summary>
+    /// <param name="provider">The provider whose entries are cleared, or <see langword="null"/> to clear all entries.</param>
     public void ClearServiceCache(IServiceProvider? provider = null)
     {
         if (serviceCache is null)
