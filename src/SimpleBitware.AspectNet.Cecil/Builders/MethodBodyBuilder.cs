@@ -53,13 +53,14 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                 new CustomAttribute(ModuleCache.ImportReference(compilerGeneratedCtor)));
         }
 
-        foreach (var gp in Method.GenericParameters)
-        {
-            var clonedGp = new GenericParameter(gp.Name, bodyMethod)
+        var clonedGenericParameters = Method.GenericParameters
+            .Select(gp => new GenericParameter(gp.Name, bodyMethod)
             {
                 Attributes = gp.Attributes
-            };
-            bodyMethod.GenericParameters.Add(clonedGp);
+            });
+        foreach (var clonedGenericParameter in clonedGenericParameters)
+        {
+            bodyMethod.GenericParameters.Add(clonedGenericParameter);
         }
 
         for (var i = 0; i < Method.GenericParameters.Count; i++)
@@ -113,11 +114,11 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                 cloned.Operand = targets.Select(t => instructionMap[t]).ToArray();
         }
 
-        foreach (var handler in oldBody.ExceptionHandlers)
+        var handlers = oldBody.ExceptionHandlers
+            .Where(handler => handler.TryStart is null || instructionMap.ContainsKey(handler.TryStart));
+        
+        foreach (var handler in handlers)
         {
-            if (handler.TryStart is not null && !instructionMap.ContainsKey(handler.TryStart))
-                continue;
-
             var clonedHandler = new ExceptionHandler(handler.HandlerType)
             {
                 CatchType = handler.CatchType is not null ? ImportTypeForOwner(handler.CatchType, bodyMethod) : null,
@@ -178,9 +179,9 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                 foreach (var namedProperty in attr.Properties)
                 {
                     var propertyDef = FindProperty(attrTypeDef, namedProperty.Name)
-                        ?? throw new SymbolsNotFoundException($"Property '{namedProperty.Name}' not found on {attr.AttributeType.FullName}.");
+                                      ?? throw new SymbolsNotFoundException($"Property '{namedProperty.Name}' not found on {attr.AttributeType.FullName}.");
                     var setMethod = propertyDef.SetMethod
-                        ?? throw new SymbolsNotFoundException($"Setter for property '{namedProperty.Name}' not found on {attr.AttributeType.FullName}.");
+                                    ?? throw new SymbolsNotFoundException($"Setter for property '{namedProperty.Name}' not found on {attr.AttributeType.FullName}.");
                     var setMethodRef = ModuleCache.ImportReference(setMethod);
 
                     Instructions.Add(Processor.Create(OpCodes.Dup));
@@ -194,7 +195,7 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                 foreach (var namedField in attr.Fields)
                 {
                     var fieldDef = FindField(attrTypeDef, namedField.Name)
-                        ?? throw new SymbolsNotFoundException($"Field '{namedField.Name}' not found on {attr.AttributeType.FullName}.");
+                                   ?? throw new SymbolsNotFoundException($"Field '{namedField.Name}' not found on {attr.AttributeType.FullName}.");
                     var fieldRef = ModuleCache.Module.ImportReference(fieldDef);
 
                     Instructions.Add(Processor.Create(OpCodes.Dup));
@@ -223,6 +224,7 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
             {
                 rebound.GenericArguments.Add(RebindTypeArgument(arg, targetMethod));
             }
+
             delegateType = (GenericInstanceType)ModuleCache.Module.ImportReference(rebound);
             delegateCtor = CreateDelegateConstructor(delegateType);
         }
@@ -276,13 +278,13 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                 new CustomAttribute(ModuleCache.ImportReference(compilerGeneratedCtor)));
         }
 
-        foreach (var gp in Method.GenericParameters)
+        var clonedGenericParameters = Method.GenericParameters.Select(gp => new GenericParameter(gp.Name, thunk)
         {
-            var clonedGp = new GenericParameter(gp.Name, thunk)
-            {
-                Attributes = gp.Attributes
-            };
-            thunk.GenericParameters.Add(clonedGp);
+            Attributes = gp.Attributes
+        });
+        foreach (var clonedGenericParameter in clonedGenericParameters)
+        {
+            thunk.GenericParameters.Add(clonedGenericParameter);
         }
 
         for (var i = 0; i < Method.GenericParameters.Count; i++)
@@ -733,11 +735,12 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                     Instructions.Add(Processor.Create(OpCodes.Dup));
                     Instructions.Add(Processor.Create(OpCodes.Ldc_I4, i));
                     EmitAttributeArgument(array[i], arrayType.ElementType);
-                    var storeElemementOpCode = GetStoreElementOpCode(elemType);
-                    Instructions.Add(storeElemementOpCode == OpCodes.Stelem_Any
-                        ? Processor.Create(storeElemementOpCode, elemType)
-                        : Processor.Create(storeElemementOpCode));
+                    var storeElementOpCode = GetStoreElementOpCode(elemType);
+                    Instructions.Add(storeElementOpCode == OpCodes.Stelem_Any
+                        ? Processor.Create(storeElementOpCode, elemType)
+                        : Processor.Create(storeElementOpCode));
                 }
+
                 return;
             default:
                 throw new NotSupportedException($"Unsupported attribute argument type: {arg.Type.FullName}");
@@ -930,9 +933,9 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         if (!sourceMethod.HasGenericParameters)
             return methodRef;
 
-        if (methodRef is not GenericInstanceMethod gim) 
+        if (methodRef is not GenericInstanceMethod gim)
             return RebindNonInstanceMethodReference(methodRef, sourceMethod, ownerMethod);
-        
+
         var elementMethod = RebindNonInstanceMethodReference(gim.ElementMethod, sourceMethod, ownerMethod);
         var argsChanged = false;
         var newArgs = new TypeReference[gim.GenericArguments.Count];
@@ -952,7 +955,6 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         foreach (var arg in newArgs)
             newGim.GenericArguments.Add(arg);
         return newGim;
-
     }
 
     private static MethodReference RebindNonInstanceMethodReference(

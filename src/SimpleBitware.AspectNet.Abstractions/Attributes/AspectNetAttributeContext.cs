@@ -9,7 +9,7 @@ namespace SimpleBitware.AspectNet.Abstractions.Attributes;
 /// </remarks>
 public sealed class AspectNetAttributeContext
 {
-    private Dictionary<ServiceCacheKey, object>? serviceCache = new(ServiceCacheKeyComparer.Instance);
+    private readonly Dictionary<ServiceCacheKey, object> serviceCache = new(ServiceCacheKeyComparer.Instance);
     
     /// <summary>
     /// Gets or sets the service provider for this invocation context.
@@ -101,24 +101,22 @@ public sealed class AspectNetAttributeContext
     /// <returns>The cached or resolved service, or <see langword="null"/> if it is unavailable.</returns>
     public T? GetCachedService<T>() where T : class
     {
-        var provider = ServiceProvider;
+        var provider = ServiceProvider; // prevents reading from different providers when property changes mid-execution.
         if (provider is null)
             return null;
 
-        var cache = serviceCache;
         var key = new ServiceCacheKey(typeof(T), provider);
 
-        if (cache is not null && cache.TryGetValue(key, out var cached) && cached is T cachedService)
-            return cachedService;
+        if (serviceCache.TryGetValue(key, out var cached))
+            return (T)cached;
 
         var resolved = provider.GetService(typeof(T));
         if (resolved is null)
             return null;
 
-        serviceCache ??= new Dictionary<ServiceCacheKey, object>(ServiceCacheKeyComparer.Instance);
-        serviceCache[key] = resolved;
-
-        return (T)resolved;
+        var service = (T)resolved;
+        serviceCache[key] = service;
+        return service;
     }
 
     /// <summary>
@@ -127,9 +125,6 @@ public sealed class AspectNetAttributeContext
     /// <param name="provider">The provider whose entries are cleared, or <see langword="null"/> to clear all entries.</param>
     public void ClearServiceCache(IServiceProvider? provider = null)
     {
-        if (serviceCache is null)
-            return;
-
         if (provider is null)
         {
             serviceCache.Clear();
