@@ -33,48 +33,7 @@ public static class AspectRunner
             return ResolveReturnValue<TResult>(context.ReturnValue);
         };
 
-        for (var i = aspects.Length - 1; i >= 0; i--)
-        {
-            var aspect = aspects[i];
-            var next = pipeline;
-            pipeline = () =>
-            {
-                try
-                {
-                    aspect.OnEntry(context);
-                    if (context.SkipMethodExecution)
-                    {
-                        aspect.OnSuccess(context);
-                        return ResolveReturnValue<TResult>(context.ReturnValue);
-                    }
-
-                    try
-                    {
-                        var result = next();
-                        context.ReturnValue = result;
-                        aspect.OnSuccess(context);
-                        return ResolveReturnValue<TResult>(context.ReturnValue);
-                    }
-                    catch (Exception ex)
-                    {
-                        context.Exception = ex;
-                        aspect.OnException(context);
-                        if (context.Exception is not { } exception) 
-                            return ResolveReturnValue<TResult>(context.ReturnValue);
-                        if (ReferenceEquals(exception, ex))
-                            throw;
-                        
-                        throw exception;
-                    }
-                }
-                finally
-                {
-                    aspect.OnExit(context);
-                }
-            };
-        }
-
-        return pipeline();
+        return BuildPipeline(aspects, pipeline, (aspect, next) => WrapSyncResult(context, aspect, next))();
     }
 
     /// <summary>
@@ -98,46 +57,7 @@ public static class AspectRunner
             body(context);
         };
 
-        for (var i = aspects.Length - 1; i >= 0; i--)
-        {
-            var aspect = aspects[i];
-            var next = pipeline;
-            pipeline = () =>
-            {
-                try
-                {
-                    aspect.OnEntry(context);
-                    if (context.SkipMethodExecution)
-                    {
-                        aspect.OnSuccess(context);
-                        return;
-                    }
-
-                    try
-                    {
-                        next();
-                        aspect.OnSuccess(context);
-                    }
-                    catch (Exception ex)
-                    {
-                        context.Exception = ex;
-                        aspect.OnException(context);
-                        if (context.Exception is { } exception)
-                        {
-                            if (ReferenceEquals(exception, ex))
-                                throw;
-                            throw exception;
-                        }
-                    }
-                }
-                finally
-                {
-                    aspect.OnExit(context);
-                }
-            };
-        }
-
-        pipeline();
+        BuildPipeline(aspects, pipeline, (aspect, next) => WrapSync(context, aspect, next))();
     }
 
     /// <summary>
@@ -162,49 +82,7 @@ public static class AspectRunner
             await body(context).ConfigureAwait(false);
         };
 
-        for (var i = aspects.Length - 1; i >= 0; i--)
-        {
-            var aspect = aspects[i];
-            var next = pipeline;
-            pipeline = async () =>
-            {
-                try
-                {
-                    aspect.OnEntry(context);
-                    if (context.SkipMethodExecution)
-                    {
-                        if (context.ReturnValue is Task skippedTask)
-                            await skippedTask.ConfigureAwait(false);
-
-                        aspect.OnSuccess(context);
-                        return;
-                    }
-
-                    try
-                    {
-                        await next().ConfigureAwait(false);
-                        aspect.OnSuccess(context);
-                    }
-                    catch (Exception ex)
-                    {
-                        context.Exception = ex;
-                        aspect.OnException(context);
-                        if (context.Exception is { } exception)
-                        {
-                            if (ReferenceEquals(exception, ex))
-                                throw;
-                            throw exception;
-                        }
-                    }
-                }
-                finally
-                {
-                    aspect.OnExit(context);
-                }
-            };
-        }
-
-        await pipeline().ConfigureAwait(false);
+        await BuildPipeline(aspects, pipeline, (aspect, next) => WrapTask(context, aspect, next))().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -232,52 +110,7 @@ public static class AspectRunner
             return ResolveReturnValue<TResult>(context.ReturnValue);
         };
 
-        for (var i = aspects.Length - 1; i >= 0; i--)
-        {
-            var aspect = aspects[i];
-            var next = pipeline;
-            pipeline = async () =>
-            {
-                try
-                {
-                    aspect.OnEntry(context);
-                    if (context.SkipMethodExecution)
-                    {
-                        var skippedResult = await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-                        context.ReturnValue = skippedResult;
-                        aspect.OnSuccess(context);
-                        return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-                    }
-
-                    try
-                    {
-                        var result = await next().ConfigureAwait(false);
-                        context.ReturnValue = result;
-                        aspect.OnSuccess(context);
-                        return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        context.Exception = ex;
-                        aspect.OnException(context);
-                        if (context.Exception is { } exception)
-                        {
-                            if (ReferenceEquals(exception, ex))
-                                throw;
-                            throw exception;
-                        }
-
-                        return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-                    }
-                }
-                finally
-                {
-                    aspect.OnExit(context);
-                }
-            };
-        }
-
-        return await pipeline().ConfigureAwait(false);
+        return await BuildPipeline(aspects, pipeline, (aspect, next) => WrapTaskResult(context, aspect, next))().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -302,56 +135,7 @@ public static class AspectRunner
             await body(context).ConfigureAwait(false);
         };
 
-        for (var i = aspects.Length - 1; i >= 0; i--)
-        {
-            var aspect = aspects[i];
-            var next = pipeline;
-            pipeline = async () =>
-            {
-                try
-                {
-                    aspect.OnEntry(context);
-                    if (context.SkipMethodExecution)
-                    {
-                        switch (context.ReturnValue)
-                        {
-                            case ValueTask skippedValueTask:
-                                await skippedValueTask.ConfigureAwait(false);
-                                break;
-                            case Task skippedTask:
-                                await skippedTask.ConfigureAwait(false);
-                                break;
-                        }
-
-                        aspect.OnSuccess(context);
-                        return;
-                    }
-
-                    try
-                    {
-                        await next().ConfigureAwait(false);
-                        aspect.OnSuccess(context);
-                    }
-                    catch (Exception ex)
-                    {
-                        context.Exception = ex;
-                        aspect.OnException(context);
-                        if (context.Exception is { } exception)
-                        {
-                            if (ReferenceEquals(exception, ex))
-                                throw;
-                            throw exception;
-                        }
-                    }
-                }
-                finally
-                {
-                    aspect.OnExit(context);
-                }
-            };
-        }
-
-        await pipeline().ConfigureAwait(false);
+        await BuildPipeline(aspects, pipeline, (aspect, next) => WrapValueTask(context, aspect, next))().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -379,53 +163,255 @@ public static class AspectRunner
             return ResolveReturnValue<TResult>(context.ReturnValue);
         };
 
-        for (var i = aspects.Length - 1; i >= 0; i--)
-        {
-            var aspect = aspects[i];
-            var next = pipeline;
-            pipeline = async () =>
-            {
-                try
-                {
-                    aspect.OnEntry(context);
-                    if (context.SkipMethodExecution)
-                    {
-                        var skippedResult = await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-                        context.ReturnValue = skippedResult;
-                        aspect.OnSuccess(context);
-                        return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-                    }
-
-                    try
-                    {
-                        var result = await next().ConfigureAwait(false);
-                        context.ReturnValue = result;
-                        aspect.OnSuccess(context);
-                        return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        context.Exception = ex;
-                        aspect.OnException(context);
-                        if (context.Exception is { } exception)
-                        {
-                            if (ReferenceEquals(exception, ex))
-                                throw;
-                            throw exception;
-                        }
-
-                        return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-                    }
-                }
-                finally
-                {
-                    aspect.OnExit(context);
-                }
-            };
-        }
-
-        return await pipeline().ConfigureAwait(false);
+        return await BuildPipeline(aspects, pipeline, (aspect, next) => WrapValueTaskResult(context, aspect, next))().ConfigureAwait(false);
     }
+
+    private static TDelegate BuildPipeline<TDelegate>(
+        IAspectNetAttribute[] aspects,
+        TDelegate body,
+        Func<IAspectNetAttribute, TDelegate, TDelegate> wrap) where TDelegate : Delegate
+    {
+        var pipeline = body;
+        for (var i = aspects.Length - 1; i >= 0; i--)
+            pipeline = wrap(aspects[i], pipeline);
+        return pipeline;
+    }
+
+    private static Func<TResult> WrapSyncResult<TResult>(
+        AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<TResult> next) => () =>
+    {
+        try
+        {
+            aspect.OnEntry(context);
+            if (context.SkipMethodExecution)
+            {
+                aspect.OnSuccess(context);
+                return ResolveReturnValue<TResult>(context.ReturnValue);
+            }
+
+            try
+            {
+                var result = next();
+                context.ReturnValue = result;
+                aspect.OnSuccess(context);
+                return ResolveReturnValue<TResult>(context.ReturnValue);
+            }
+            catch (Exception ex)
+            {
+                context.Exception = ex;
+                aspect.OnException(context);
+                if (context.Exception is not { } exception)
+                    return ResolveReturnValue<TResult>(context.ReturnValue);
+                if (ReferenceEquals(exception, ex))
+                    throw;
+                throw exception;
+            }
+        }
+        finally
+        {
+            aspect.OnExit(context);
+        }
+    };
+
+    private static Action WrapSync(
+        AspectNetAttributeContext context, IAspectNetAttribute aspect, Action next) => () =>
+    {
+        try
+        {
+            aspect.OnEntry(context);
+            if (context.SkipMethodExecution)
+            {
+                aspect.OnSuccess(context);
+                return;
+            }
+
+            try
+            {
+                next();
+                aspect.OnSuccess(context);
+            }
+            catch (Exception ex)
+            {
+                context.Exception = ex;
+                aspect.OnException(context);
+                if (context.Exception is { } exception)
+                {
+                    if (ReferenceEquals(exception, ex))
+                        throw;
+                    throw exception;
+                }
+            }
+        }
+        finally
+        {
+            aspect.OnExit(context);
+        }
+    };
+
+    private static Func<Task> WrapTask(
+        AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<Task> next) => async () =>
+    {
+        try
+        {
+            aspect.OnEntry(context);
+            if (context.SkipMethodExecution)
+            {
+                if (context.ReturnValue is Task skippedTask)
+                    await skippedTask.ConfigureAwait(false);
+
+                aspect.OnSuccess(context);
+                return;
+            }
+
+            try
+            {
+                await next().ConfigureAwait(false);
+                aspect.OnSuccess(context);
+            }
+            catch (Exception ex)
+            {
+                context.Exception = ex;
+                aspect.OnException(context);
+                if (context.Exception is { } exception)
+                {
+                    if (ReferenceEquals(exception, ex))
+                        throw;
+                    throw exception;
+                }
+            }
+        }
+        finally
+        {
+            aspect.OnExit(context);
+        }
+    };
+
+    private static Func<Task<TResult>> WrapTaskResult<TResult>(
+        AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<Task<TResult>> next) => async () =>
+    {
+        try
+        {
+            aspect.OnEntry(context);
+            if (context.SkipMethodExecution)
+            {
+                var skippedResult = await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
+                context.ReturnValue = skippedResult;
+                aspect.OnSuccess(context);
+                return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
+            }
+
+            try
+            {
+                var result = await next().ConfigureAwait(false);
+                context.ReturnValue = result;
+                aspect.OnSuccess(context);
+                return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                context.Exception = ex;
+                aspect.OnException(context);
+                if (context.Exception is { } exception)
+                {
+                    if (ReferenceEquals(exception, ex))
+                        throw;
+                    throw exception;
+                }
+
+                return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            aspect.OnExit(context);
+        }
+    };
+
+    private static Func<ValueTask> WrapValueTask(
+        AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<ValueTask> next) => async () =>
+    {
+        try
+        {
+            aspect.OnEntry(context);
+            if (context.SkipMethodExecution)
+            {
+                switch (context.ReturnValue)
+                {
+                    case ValueTask skippedValueTask:
+                        await skippedValueTask.ConfigureAwait(false);
+                        break;
+                    case Task skippedTask:
+                        await skippedTask.ConfigureAwait(false);
+                        break;
+                }
+
+                aspect.OnSuccess(context);
+                return;
+            }
+
+            try
+            {
+                await next().ConfigureAwait(false);
+                aspect.OnSuccess(context);
+            }
+            catch (Exception ex)
+            {
+                context.Exception = ex;
+                aspect.OnException(context);
+                if (context.Exception is { } exception)
+                {
+                    if (ReferenceEquals(exception, ex))
+                        throw;
+                    throw exception;
+                }
+            }
+        }
+        finally
+        {
+            aspect.OnExit(context);
+        }
+    };
+
+    private static Func<ValueTask<TResult>> WrapValueTaskResult<TResult>(
+        AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<ValueTask<TResult>> next) => async () =>
+    {
+        try
+        {
+            aspect.OnEntry(context);
+            if (context.SkipMethodExecution)
+            {
+                var skippedResult = await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
+                context.ReturnValue = skippedResult;
+                aspect.OnSuccess(context);
+                return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
+            }
+
+            try
+            {
+                var result = await next().ConfigureAwait(false);
+                context.ReturnValue = result;
+                aspect.OnSuccess(context);
+                return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                context.Exception = ex;
+                aspect.OnException(context);
+                if (context.Exception is { } exception)
+                {
+                    if (ReferenceEquals(exception, ex))
+                        throw;
+                    throw exception;
+                }
+
+                return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            aspect.OnExit(context);
+        }
+    };
 
     private static void ValidateArguments(
         AspectNetAttributeContext context,
