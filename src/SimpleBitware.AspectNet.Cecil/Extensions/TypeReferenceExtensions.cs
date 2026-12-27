@@ -28,16 +28,6 @@ internal static class TypeReferenceExtensions
     private static readonly string? GenericValueTaskFullName = typeof(ValueTask<>).FullName;
     
     /// <summary>
-    /// Determines whether the type reference represents a task or value task type (Task or ValueTask).
-    /// </summary>
-    /// <param name="type">The type reference to check.</param>
-    /// <returns><c>true</c> if the type is Task, ValueTask, or a generic variant; otherwise, <c>false</c>.</returns>
-    public static bool IsTaskOrValueTaskType(this TypeReference type)
-    {
-        return type.IsTaskType() || type.IsValueTaskType();
-    }
-    
-    /// <summary>
     /// Determines whether the type reference represents a task type (Task).
     /// </summary>
     /// <param name="type">The type reference to check.</param>

@@ -1003,15 +1003,6 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         return cloned;
     }
 
-    public MethodBodyBuilder AddReturn(VariableDefinition? variableDefinition)
-    {
-        if (variableDefinition != null)
-            Instructions.Add(Processor.Create(OpCodes.Ldloc, variableDefinition));
-
-        Instructions.Add(Processor.Create(OpCodes.Ret));
-        return this;
-    }
-
     private enum RunnerKind
     {
         Void,

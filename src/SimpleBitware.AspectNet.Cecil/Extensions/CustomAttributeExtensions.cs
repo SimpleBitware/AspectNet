@@ -65,48 +65,4 @@ internal static class CustomAttributeExtensions
             .ToArray();
     }
 
-    public static PropertyAssignment[] GetAttributePropertyAssignments(this CustomAttribute attribute)
-    {
-        var assignments = new List<PropertyAssignment>();
-        var attributeType = attribute.AttributeType.Module.Cache().Resolve(attribute.AttributeType);
-
-        foreach (var namedArgument in attribute.Properties)
-        {
-            // Search the hierarchy for the property definition
-            var propertyDef = FindPropertyInHierarchy(attributeType, namedArgument.Name);
-
-            if (propertyDef?.SetMethod is { IsPublic: true })
-            {
-                assignments.Add(new PropertyAssignment
-                {
-                    Setter = attribute.AttributeType.Module.Cache().ImportReference(propertyDef.SetMethod),
-                    Value = namedArgument.Argument.Value
-                });
-            }
-        }
-
-        return assignments.ToArray();
-    }
-
-    private static PropertyDefinition? FindPropertyInHierarchy(TypeDefinition type, string propertyName)
-    {
-        var currentType = type;
-
-        while (currentType != null)
-        {
-            // Check if the property exists on the current level
-            var prop = currentType.Properties.FirstOrDefault(p => p.Name == propertyName);
-            if (prop != null) return prop;
-
-            // Move up to the base type
-            // BaseType is a TypeReference, so we must Resolve() it to get a TypeDefinition
-            var baseTypeRef = currentType.BaseType;
-            if (baseTypeRef == null || baseTypeRef.FullName == typeof(object).FullName) 
-                break;
-
-            currentType = baseTypeRef.Resolve();
-        }
-
-        return null;
-    }
 }
