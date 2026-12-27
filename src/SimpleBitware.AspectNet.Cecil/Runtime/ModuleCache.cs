@@ -18,15 +18,13 @@ internal class ModuleCache(ModuleDefinition module)
     private readonly ConcurrentDictionary<RuntimeMethodHandle, MethodReference> methodBaseReferences = new();
     private readonly ConcurrentDictionary<string, bool> aspectCache = new();
     private readonly ConcurrentDictionary<string, bool> inheritanceCache = new();
-    private AspectContextReferences? contextReferences;
 
     public ModuleDefinition Module { get; } = module ?? throw new ArgumentNullException(nameof(module));
 
     /// <summary>
     /// Gets the context property references shared by methods in this module.
     /// </summary>
-    public AspectContextReferences ContextReferences =>
-        LazyInitializer.EnsureInitialized(ref contextReferences, () => new AspectContextReferences(this))!;
+    public AspectContextReferences ContextReferences => LazyInitializer.EnsureInitialized(ref field, () => new AspectContextReferences(this))!;
 
     /// <summary>
     /// Gets all cached items.
