@@ -3,6 +3,9 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 
 namespace SimpleBitware.AspectNet.Attributes.Cache;
 
+/// <summary>
+/// Identifies a member execution for cache and single-flight coordination.
+/// </summary>
 public readonly struct MemberExecutionReference : IEquatable<MemberExecutionReference>
 {
     private readonly Type classType;
@@ -37,6 +40,15 @@ public readonly struct MemberExecutionReference : IEquatable<MemberExecutionRefe
         this.hashCode = hashCode;
     }
 
+    /// <summary>
+    /// Creates an execution reference from the declaring member and invocation parameters.
+    /// </summary>
+    /// <param name="classType">The type that declares the invoked member.</param>
+    /// <param name="memberName">The name of the invoked member.</param>
+    /// <param name="returnType">The declared return type, or <see langword="null"/> for void members.</param>
+    /// <param name="instance">The invoking instance for instance methods, or <see langword="null"/> for static methods.</param>
+    /// <param name="parameters">The invocation parameters keyed by parameter name.</param>
+    /// <returns>An execution reference that can be used for cache or flight lookup.</returns>
     public static MemberExecutionReference Create(
         Type classType,
         string memberName,
@@ -108,6 +120,7 @@ public readonly struct MemberExecutionReference : IEquatable<MemberExecutionRefe
             hash);
     }
 
+    /// <inheritdoc />
     public bool Equals(MemberExecutionReference other)
     {
         if (hashCode != other.hashCode)

@@ -10,5 +10,5 @@ namespace SimpleBitware.AspectNet.Abstractions.Attributes;
 /// public class GeneratedType { }
 /// </code>
 /// </example>
-[AttributeUsage( AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor)]
 public sealed class AspectNetExcludeAttribute : Attribute { }

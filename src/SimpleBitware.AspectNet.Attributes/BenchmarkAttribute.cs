@@ -19,7 +19,7 @@ namespace SimpleBitware.AspectNet.Attributes;
 /// </code>
 /// </example>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor)]
-public class BenchmarkAttribute: AbstractAspectNetAttribute
+public class BenchmarkAttribute : AbstractAspectNetAttribute
 {
     private const string StopwatchDataKey = "Stopwatch";
 
