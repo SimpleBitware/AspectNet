@@ -14,26 +14,26 @@ public static class AspectRunner
     /// <typeparam name="TResult">The type of the body result.</typeparam>
     /// <param name="context">The shared context for the invocation.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
-    /// <param name="body">The member body to invoke with the context.</param>
+    /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     /// <returns>The result after processing by the aspects.</returns>
     public static TResult Execute<TResult>(
         AspectNetAttributeContext context,
         IAspectNetAttribute[] aspects,
-        Func<AspectNetAttributeContext, TResult> body)
+        Func<AspectNetAttributeContext, TResult> methodOriginalBodyExecutionDelegate)
     {
-        ValidateArguments(context, aspects, body);
+        ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
+        return AspectRunnerPipelineFactory.Build(
+            aspects, 
+            () =>
+            {
+                if (context.SkipMethodExecution)
+                    return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
 
-        var pipeline = () =>
-        {
-            if (context.SkipMethodExecution)
-                return ResolveReturnValue<TResult>(context.ReturnValue);
-
-            var result = body(context);
-            context.ReturnValue = result;
-            return ResolveReturnValue<TResult>(context.ReturnValue);
-        };
-
-        return BuildPipeline(aspects, pipeline, (aspect, next) => WrapSyncResult(context, aspect, next))();
+                var result = methodOriginalBodyExecutionDelegate(context);
+                context.ReturnValue = result;
+                return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
+            }, 
+            (aspect, next) => AspectRunnerPipelineFactory.SyncResultPipeline(context, aspect, next))();
     }
 
     /// <summary>
@@ -41,23 +41,23 @@ public static class AspectRunner
     /// </summary>
     /// <param name="context">The shared context for the invocation.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
-    /// <param name="body">The member body to invoke with the context.</param>
+    /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     public static void Execute(
         AspectNetAttributeContext context,
         IAspectNetAttribute[] aspects,
-        Action<AspectNetAttributeContext> body)
+        Action<AspectNetAttributeContext> methodOriginalBodyExecutionDelegate)
     {
-        ValidateArguments(context, aspects, body);
+        ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
+        AspectRunnerPipelineFactory.Build(
+            aspects, 
+            () =>
+            {
+                if (context.SkipMethodExecution)
+                    return;
 
-        var pipeline = () =>
-        {
-            if (context.SkipMethodExecution)
-                return;
-
-            body(context);
-        };
-
-        BuildPipeline(aspects, pipeline, (aspect, next) => WrapSync(context, aspect, next))();
+                methodOriginalBodyExecutionDelegate(context);
+            }, 
+            (aspect, next) => AspectRunnerPipelineFactory.SyncPipeline(context, aspect, next))();
     }
 
     /// <summary>
@@ -65,24 +65,25 @@ public static class AspectRunner
     /// </summary>
     /// <param name="context">The shared context for the invocation.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
-    /// <param name="body">The asynchronous member body to invoke with the context.</param>
+    /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     /// <returns>A task representing completion of the pipeline.</returns>
     public static async Task ExecuteAsync(
         AspectNetAttributeContext context,
         IAspectNetAttribute[] aspects,
-        Func<AspectNetAttributeContext, Task> body)
+        Func<AspectNetAttributeContext, Task> methodOriginalBodyExecutionDelegate)
     {
-        ValidateArguments(context, aspects, body);
+        ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
+        await AspectRunnerPipelineFactory.Build(
+            aspects, 
+            async () =>
+            {
+                if (context.SkipMethodExecution)
+                    return;
 
-        var pipeline = async () =>
-        {
-            if (context.SkipMethodExecution)
-                return;
-
-            await body(context).ConfigureAwait(false);
-        };
-
-        await BuildPipeline(aspects, pipeline, (aspect, next) => WrapTask(context, aspect, next))().ConfigureAwait(false);
+                await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
+            },
+            (aspect, next) => AspectRunnerPipelineFactory.TaskPipeline(context, aspect, next))()
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -91,26 +92,27 @@ public static class AspectRunner
     /// <typeparam name="TResult">The type of the body result.</typeparam>
     /// <param name="context">The shared context for the invocation.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
-    /// <param name="body">The asynchronous member body to invoke with the context.</param>
+    /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     /// <returns>A task containing the result after processing by the aspects.</returns>
     public static async Task<TResult> ExecuteAsync<TResult>(
         AspectNetAttributeContext context,
         IAspectNetAttribute[] aspects,
-        Func<AspectNetAttributeContext, Task<TResult>> body)
+        Func<AspectNetAttributeContext, Task<TResult>> methodOriginalBodyExecutionDelegate)
     {
-        ValidateArguments(context, aspects, body);
+        ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
+        return await AspectRunnerPipelineFactory.Build(
+            aspects, 
+            async () =>
+            {
+                if (context.SkipMethodExecution)
+                    return await ReturnValueResolver.ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
 
-        Func<Task<TResult>> pipeline = async () =>
-        {
-            if (context.SkipMethodExecution)
-                return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-
-            var result = await body(context).ConfigureAwait(false);
-            context.ReturnValue = result;
-            return ResolveReturnValue<TResult>(context.ReturnValue);
-        };
-
-        return await BuildPipeline(aspects, pipeline, (aspect, next) => WrapTaskResult(context, aspect, next))().ConfigureAwait(false);
+                var result = await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
+                context.ReturnValue = result;
+                return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
+            },
+            (aspect, next) => AspectRunnerPipelineFactory.TaskResultPipeline(context, aspect, next))()
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -118,24 +120,25 @@ public static class AspectRunner
     /// </summary>
     /// <param name="context">The shared context for the invocation.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
-    /// <param name="body">The asynchronous member body to invoke with the context.</param>
+    /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     /// <returns>A value task representing completion of the pipeline.</returns>
     public static async ValueTask ExecuteValueTaskAsync(
         AspectNetAttributeContext context,
         IAspectNetAttribute[] aspects,
-        Func<AspectNetAttributeContext, ValueTask> body)
+        Func<AspectNetAttributeContext, ValueTask> methodOriginalBodyExecutionDelegate)
     {
-        ValidateArguments(context, aspects, body);
+        ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
+        await AspectRunnerPipelineFactory.Build<Func<ValueTask>>(
+            aspects, 
+            async () =>
+            {
+                if (context.SkipMethodExecution)
+                    return;
 
-        Func<ValueTask> pipeline = async () =>
-        {
-            if (context.SkipMethodExecution)
-                return;
-
-            await body(context).ConfigureAwait(false);
-        };
-
-        await BuildPipeline(aspects, pipeline, (aspect, next) => WrapValueTask(context, aspect, next))().ConfigureAwait(false);
+                await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
+            },
+            (aspect, next) => AspectRunnerPipelineFactory.ValueTaskPipeline(context, aspect, next))()
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -144,275 +147,29 @@ public static class AspectRunner
     /// <typeparam name="TResult">The type of the body result.</typeparam>
     /// <param name="context">The shared context for the invocation.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
-    /// <param name="body">The asynchronous member body to invoke with the context.</param>
+    /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     /// <returns>A value task containing the result after processing by the aspects.</returns>
     public static async ValueTask<TResult> ExecuteValueTaskAsync<TResult>(
         AspectNetAttributeContext context,
         IAspectNetAttribute[] aspects,
-        Func<AspectNetAttributeContext, ValueTask<TResult>> body)
+        Func<AspectNetAttributeContext, ValueTask<TResult>> methodOriginalBodyExecutionDelegate)
     {
-        ValidateArguments(context, aspects, body);
+        ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
+        return await AspectRunnerPipelineFactory.Build<Func<ValueTask<TResult>>>(
+            aspects, 
+            async () =>
+            {
+                if (context.SkipMethodExecution)
+                    return await ReturnValueResolver.ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
 
-        Func<ValueTask<TResult>> pipeline = async () =>
-        {
-            if (context.SkipMethodExecution)
-                return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-
-            var result = await body(context).ConfigureAwait(false);
-            context.ReturnValue = result;
-            return ResolveReturnValue<TResult>(context.ReturnValue);
-        };
-
-        return await BuildPipeline(aspects, pipeline, (aspect, next) => WrapValueTaskResult(context, aspect, next))().ConfigureAwait(false);
+                var result = await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
+                context.ReturnValue = result;
+                return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
+            },
+            (aspect, next) => AspectRunnerPipelineFactory.ValueTaskResultPipeline(context, aspect, next))()
+            .ConfigureAwait(false);
     }
-
-    private static TDelegate BuildPipeline<TDelegate>(
-        IAspectNetAttribute[] aspects,
-        TDelegate body,
-        Func<IAspectNetAttribute, TDelegate, TDelegate> wrap) where TDelegate : Delegate
-    {
-        var pipeline = body;
-        for (var i = aspects.Length - 1; i >= 0; i--)
-            pipeline = wrap(aspects[i], pipeline);
-        return pipeline;
-    }
-
-    private static Func<TResult> WrapSyncResult<TResult>(
-        AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<TResult> next) => () =>
-    {
-        try
-        {
-            aspect.OnEntry(context);
-            if (context.SkipMethodExecution)
-            {
-                aspect.OnSuccess(context);
-                return ResolveReturnValue<TResult>(context.ReturnValue);
-            }
-
-            try
-            {
-                var result = next();
-                context.ReturnValue = result;
-                aspect.OnSuccess(context);
-                return ResolveReturnValue<TResult>(context.ReturnValue);
-            }
-            catch (Exception ex)
-            {
-                context.Exception = ex;
-                aspect.OnException(context);
-                if (context.Exception is not { } exception)
-                    return ResolveReturnValue<TResult>(context.ReturnValue);
-                if (ReferenceEquals(exception, ex))
-                    throw;
-                throw exception;
-            }
-        }
-        finally
-        {
-            aspect.OnExit(context);
-        }
-    };
-
-    private static Action WrapSync(
-        AspectNetAttributeContext context, IAspectNetAttribute aspect, Action next) => () =>
-    {
-        try
-        {
-            aspect.OnEntry(context);
-            if (context.SkipMethodExecution)
-            {
-                aspect.OnSuccess(context);
-                return;
-            }
-
-            try
-            {
-                next();
-                aspect.OnSuccess(context);
-            }
-            catch (Exception ex)
-            {
-                context.Exception = ex;
-                aspect.OnException(context);
-                if (context.Exception is { } exception)
-                {
-                    if (ReferenceEquals(exception, ex))
-                        throw;
-                    throw exception;
-                }
-            }
-        }
-        finally
-        {
-            aspect.OnExit(context);
-        }
-    };
-
-    private static Func<Task> WrapTask(
-        AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<Task> next) => async () =>
-    {
-        try
-        {
-            aspect.OnEntry(context);
-            if (context.SkipMethodExecution)
-            {
-                if (context.ReturnValue is Task skippedTask)
-                    await skippedTask.ConfigureAwait(false);
-
-                aspect.OnSuccess(context);
-                return;
-            }
-
-            try
-            {
-                await next().ConfigureAwait(false);
-                aspect.OnSuccess(context);
-            }
-            catch (Exception ex)
-            {
-                context.Exception = ex;
-                aspect.OnException(context);
-                if (context.Exception is { } exception)
-                {
-                    if (ReferenceEquals(exception, ex))
-                        throw;
-                    throw exception;
-                }
-            }
-        }
-        finally
-        {
-            aspect.OnExit(context);
-        }
-    };
-
-    private static Func<Task<TResult>> WrapTaskResult<TResult>(
-        AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<Task<TResult>> next) => async () =>
-    {
-        try
-        {
-            aspect.OnEntry(context);
-            if (context.SkipMethodExecution)
-            {
-                var skippedResult = await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-                context.ReturnValue = skippedResult;
-                aspect.OnSuccess(context);
-                return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-            }
-
-            try
-            {
-                var result = await next().ConfigureAwait(false);
-                context.ReturnValue = result;
-                aspect.OnSuccess(context);
-                return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                context.Exception = ex;
-                aspect.OnException(context);
-                if (context.Exception is { } exception)
-                {
-                    if (ReferenceEquals(exception, ex))
-                        throw;
-                    throw exception;
-                }
-
-                return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            aspect.OnExit(context);
-        }
-    };
-
-    private static Func<ValueTask> WrapValueTask(
-        AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<ValueTask> next) => async () =>
-    {
-        try
-        {
-            aspect.OnEntry(context);
-            if (context.SkipMethodExecution)
-            {
-                switch (context.ReturnValue)
-                {
-                    case ValueTask skippedValueTask:
-                        await skippedValueTask.ConfigureAwait(false);
-                        break;
-                    case Task skippedTask:
-                        await skippedTask.ConfigureAwait(false);
-                        break;
-                }
-
-                aspect.OnSuccess(context);
-                return;
-            }
-
-            try
-            {
-                await next().ConfigureAwait(false);
-                aspect.OnSuccess(context);
-            }
-            catch (Exception ex)
-            {
-                context.Exception = ex;
-                aspect.OnException(context);
-                if (context.Exception is { } exception)
-                {
-                    if (ReferenceEquals(exception, ex))
-                        throw;
-                    throw exception;
-                }
-            }
-        }
-        finally
-        {
-            aspect.OnExit(context);
-        }
-    };
-
-    private static Func<ValueTask<TResult>> WrapValueTaskResult<TResult>(
-        AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<ValueTask<TResult>> next) => async () =>
-    {
-        try
-        {
-            aspect.OnEntry(context);
-            if (context.SkipMethodExecution)
-            {
-                var skippedResult = await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-                context.ReturnValue = skippedResult;
-                aspect.OnSuccess(context);
-                return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-            }
-
-            try
-            {
-                var result = await next().ConfigureAwait(false);
-                context.ReturnValue = result;
-                aspect.OnSuccess(context);
-                return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                context.Exception = ex;
-                aspect.OnException(context);
-                if (context.Exception is { } exception)
-                {
-                    if (ReferenceEquals(exception, ex))
-                        throw;
-                    throw exception;
-                }
-
-                return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            aspect.OnExit(context);
-        }
-    };
-
+    
     private static void ValidateArguments(
         AspectNetAttributeContext context,
         IAspectNetAttribute[] aspects,
@@ -424,31 +181,5 @@ public static class AspectRunner
             throw new ArgumentNullException(nameof(aspects));
         if (body is null)
             throw new ArgumentNullException(nameof(body));
-    }
-
-    private static TResult ResolveReturnValue<TResult>(object? value)
-    {
-        if (value is TResult typed)
-            return typed;
-
-        return default!;
-    }
-
-    private static async Task<TResult> ResolveTaskReturnValueAsync<TResult>(object? value)
-    {
-        if (value is Task<TResult> taskResult)
-            return await taskResult.ConfigureAwait(false);
-
-        return ResolveReturnValue<TResult>(value);
-    }
-
-    private static async ValueTask<TResult> ResolveValueTaskReturnValueAsync<TResult>(object? value)
-    {
-        return value switch
-        {
-            ValueTask<TResult> valueTaskResult => await valueTaskResult.ConfigureAwait(false),
-            Task<TResult> taskResult => await taskResult.ConfigureAwait(false),
-            _ => ResolveReturnValue<TResult>(value)
-        };
     }
 }
