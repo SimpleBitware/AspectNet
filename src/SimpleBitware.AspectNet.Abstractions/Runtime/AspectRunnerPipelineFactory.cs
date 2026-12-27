@@ -7,14 +7,80 @@ internal static class AspectRunnerPipelineFactory
     public static TDelegate Build<TDelegate>(
         IAspectNetAttribute[] aspects,
         TDelegate terminalStepDelegate,
-        Func<IAspectNetAttribute, TDelegate, TDelegate> wrap) where TDelegate : Delegate
+        Func<IAspectNetAttribute, TDelegate, TDelegate> returnTypeSpecificPipeline) where TDelegate : Delegate
     {
         var pipeline = terminalStepDelegate;
         for (var i = aspects.Length - 1; i >= 0; i--)
-            pipeline = wrap(aspects[i], pipeline);
+            pipeline = returnTypeSpecificPipeline(aspects[i], pipeline);
         return pipeline;
     }
-    
+
+    public static Func<TResult> SyncResultTerminalStep<TResult>(
+        AspectNetAttributeContext context,
+        Func<AspectNetAttributeContext, TResult> methodOriginalBodyExecutionDelegate) => () =>
+    {
+        if (context.SkipMethodExecution)
+            return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
+
+        var result = methodOriginalBodyExecutionDelegate(context);
+        context.ReturnValue = result;
+        return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
+    };
+
+    public static Action SyncTerminalStep(
+        AspectNetAttributeContext context,
+        Action<AspectNetAttributeContext> methodOriginalBodyExecutionDelegate) => () =>
+    {
+        if (context.SkipMethodExecution)
+            return;
+
+        methodOriginalBodyExecutionDelegate(context);
+    };
+
+    public static Func<Task> TaskTerminalStep(
+        AspectNetAttributeContext context,
+        Func<AspectNetAttributeContext, Task> methodOriginalBodyExecutionDelegate) => async () =>
+    {
+        if (context.SkipMethodExecution)
+            return;
+
+        await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
+    };
+
+    public static Func<Task<TResult>> TaskResultTerminalStep<TResult>(
+        AspectNetAttributeContext context,
+        Func<AspectNetAttributeContext, Task<TResult>> methodOriginalBodyExecutionDelegate) => async () =>
+    {
+        if (context.SkipMethodExecution)
+            return await ReturnValueResolver.ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
+
+        var result = await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
+        context.ReturnValue = result;
+        return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
+    };
+
+    public static Func<ValueTask> ValueTaskTerminalStep(
+        AspectNetAttributeContext context,
+        Func<AspectNetAttributeContext, ValueTask> methodOriginalBodyExecutionDelegate) => async () =>
+    {
+        if (context.SkipMethodExecution)
+            return;
+
+        await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
+    };
+
+    public static Func<ValueTask<TResult>> ValueTaskResultTerminalStep<TResult>(
+        AspectNetAttributeContext context,
+        Func<AspectNetAttributeContext, ValueTask<TResult>> methodOriginalBodyExecutionDelegate) => async () =>
+    {
+        if (context.SkipMethodExecution)
+            return await ReturnValueResolver.ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
+
+        var result = await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
+        context.ReturnValue = result;
+        return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
+    };
+
     public static Func<TResult> SyncResultPipeline<TResult>(AspectNetAttributeContext context, IAspectNetAttribute aspect, Func<TResult> next) => () =>
     {
         try
@@ -37,7 +103,7 @@ internal static class AspectRunnerPipelineFactory
             {
                 context.Exception = ex;
                 aspect.OnException(context);
-                
+
                 if (context.Exception is not { } exception)
                     return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
                 if (ReferenceEquals(exception, ex))
@@ -146,8 +212,8 @@ internal static class AspectRunnerPipelineFactory
             {
                 context.Exception = ex;
                 aspect.OnException(context);
-                
-                if (context.Exception is not { } exception) 
+
+                if (context.Exception is not { } exception)
                     return await ReturnValueResolver.ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
                 if (ReferenceEquals(exception, ex))
                     throw;
@@ -228,8 +294,8 @@ internal static class AspectRunnerPipelineFactory
             {
                 context.Exception = ex;
                 aspect.OnException(context);
-                
-                if (context.Exception is not { } exception) 
+
+                if (context.Exception is not { } exception)
                     return await ReturnValueResolver.ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
                 if (ReferenceEquals(exception, ex))
                     throw;

@@ -24,15 +24,7 @@ public static class AspectRunner
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
         return AspectRunnerPipelineFactory.Build(
             aspects, 
-            () =>
-            {
-                if (context.SkipMethodExecution)
-                    return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
-
-                var result = methodOriginalBodyExecutionDelegate(context);
-                context.ReturnValue = result;
-                return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
-            }, 
+            AspectRunnerPipelineFactory.SyncResultTerminalStep(context, methodOriginalBodyExecutionDelegate),
             (aspect, next) => AspectRunnerPipelineFactory.SyncResultPipeline(context, aspect, next))();
     }
 
@@ -50,13 +42,7 @@ public static class AspectRunner
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
         AspectRunnerPipelineFactory.Build(
             aspects, 
-            () =>
-            {
-                if (context.SkipMethodExecution)
-                    return;
-
-                methodOriginalBodyExecutionDelegate(context);
-            }, 
+            AspectRunnerPipelineFactory.SyncTerminalStep(context, methodOriginalBodyExecutionDelegate),
             (aspect, next) => AspectRunnerPipelineFactory.SyncPipeline(context, aspect, next))();
     }
 
@@ -75,13 +61,7 @@ public static class AspectRunner
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
         await AspectRunnerPipelineFactory.Build(
             aspects, 
-            async () =>
-            {
-                if (context.SkipMethodExecution)
-                    return;
-
-                await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
-            },
+            AspectRunnerPipelineFactory.TaskTerminalStep(context, methodOriginalBodyExecutionDelegate),
             (aspect, next) => AspectRunnerPipelineFactory.TaskPipeline(context, aspect, next))()
             .ConfigureAwait(false);
     }
@@ -102,15 +82,7 @@ public static class AspectRunner
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
         return await AspectRunnerPipelineFactory.Build(
             aspects, 
-            async () =>
-            {
-                if (context.SkipMethodExecution)
-                    return await ReturnValueResolver.ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-
-                var result = await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
-                context.ReturnValue = result;
-                return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
-            },
+            AspectRunnerPipelineFactory.TaskResultTerminalStep(context, methodOriginalBodyExecutionDelegate),
             (aspect, next) => AspectRunnerPipelineFactory.TaskResultPipeline(context, aspect, next))()
             .ConfigureAwait(false);
     }
@@ -128,15 +100,9 @@ public static class AspectRunner
         Func<AspectNetAttributeContext, ValueTask> methodOriginalBodyExecutionDelegate)
     {
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
-        await AspectRunnerPipelineFactory.Build<Func<ValueTask>>(
+        await AspectRunnerPipelineFactory.Build(
             aspects, 
-            async () =>
-            {
-                if (context.SkipMethodExecution)
-                    return;
-
-                await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
-            },
+            AspectRunnerPipelineFactory.ValueTaskTerminalStep(context, methodOriginalBodyExecutionDelegate),
             (aspect, next) => AspectRunnerPipelineFactory.ValueTaskPipeline(context, aspect, next))()
             .ConfigureAwait(false);
     }
@@ -155,17 +121,9 @@ public static class AspectRunner
         Func<AspectNetAttributeContext, ValueTask<TResult>> methodOriginalBodyExecutionDelegate)
     {
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
-        return await AspectRunnerPipelineFactory.Build<Func<ValueTask<TResult>>>(
+        return await AspectRunnerPipelineFactory.Build(
             aspects, 
-            async () =>
-            {
-                if (context.SkipMethodExecution)
-                    return await ReturnValueResolver.ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
-
-                var result = await methodOriginalBodyExecutionDelegate(context).ConfigureAwait(false);
-                context.ReturnValue = result;
-                return ReturnValueResolver.ResolveReturnValue<TResult>(context.ReturnValue);
-            },
+            AspectRunnerPipelineFactory.ValueTaskResultTerminalStep(context, methodOriginalBodyExecutionDelegate),
             (aspect, next) => AspectRunnerPipelineFactory.ValueTaskResultPipeline(context, aspect, next))()
             .ConfigureAwait(false);
     }
