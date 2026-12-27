@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using CommunityToolkit.Diagnostics;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes.Cache;
 using SimpleBitware.AspectNet.Attributes.Extensions;
@@ -39,7 +40,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         set
         {
             duration = TimeSpan.Parse(value, CultureInfo.InvariantCulture);
-            ValidatePositive(duration, nameof(value), "Duration must be greater than zero.");
+            Guard.IsGreaterThan(duration, TimeSpan.Zero, nameof(value));
 
             field = value;
         }
@@ -55,7 +56,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         get => field;
         set
         {
-            ValidatePositive(value, nameof(value), "Limit must be greater than zero.");
+            Guard.IsGreaterThan(value, 0, nameof(value));
 
             field = value;
         }
@@ -85,7 +86,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         get => field;
         set
         {
-            ValidatePositive(value, nameof(value), $"{nameof(MemoryLimit)} must be greater than zero.");
+            Guard.IsGreaterThan(value, 0, nameof(value));
 
             field = value;
         }
@@ -185,23 +186,5 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
     private static void Store(PendingCacheWrite pending, object? value)
     {
         pending.Cache.Set(pending.Key, value, pending.Duration);
-    }
-
-    private static void ValidatePositive(TimeSpan value, string parameterName, string message)
-    {
-        if (value <= TimeSpan.Zero)
-            throw new ArgumentException(message, parameterName);
-    }
-
-    private static void ValidatePositive(int value, string parameterName, string message)
-    {
-        if (value <= 0)
-            throw new ArgumentException(message, parameterName);
-    }
-
-    private static void ValidatePositive(long value, string parameterName, string message)
-    {
-        if (value <= 0)
-            throw new ArgumentException(message, parameterName);
     }
 }
