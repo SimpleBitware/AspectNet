@@ -56,7 +56,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         get => field;
         set
         {
-            Guard.IsGreaterThan(value, 0, nameof(value));
+            Guard.IsGreaterThan(value, 0);
 
             field = value;
         }
@@ -86,7 +86,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         get => field;
         set
         {
-            Guard.IsGreaterThan(value, 0, nameof(value));
+            Guard.IsGreaterThan(value, 0);
 
             field = value;
         }
