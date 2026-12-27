@@ -28,6 +28,11 @@ Compile and run all tests.
 Use industry best practices such as:
 - SOLID principles
 - DRY
+All public classes and their public members should have meaningful names and be documented with XML comments.
+
+All tests classes names should match ClassNameTests pattern.
+All tests should use //given //when //then pattern and their names should follow MethodName_Should_Do_When_Condition pattern.
+
 
 ## Known Constraints
 

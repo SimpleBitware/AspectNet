@@ -1,6 +1,5 @@
 using Mono.Cecil;
 using Mono.Cecil.Cil;
-using SimpleBitware.AspectNet.Abstractions.Runtime;
 using SimpleBitware.AspectNet.Cecil.Builders;
 using SimpleBitware.AspectNet.Cecil.Runtime;
 
@@ -8,73 +7,6 @@ namespace SimpleBitware.AspectNet.Cecil.Extensions;
 
 internal static class InstructionSetBlockBuilderBaseExtensions
 {
-    public static InstructionsSetBlockBuilder AddTryBlockForAsyncMethods(
-        this InstructionsSetBlockBuilder builder,
-        ModuleCache moduleCache,
-        VariableDefinition? returnValueVariableDefinition,
-        VariableDefinition contextVariableDefinition,
-        AspectContextReferences contextReferences,
-        VariableDefinition aspectVariableDefinition,
-        TypeReference returnTypeReference,
-        bool isInnermost,
-        InstructionSet currentInstructionSet)
-    {
-        if (returnValueVariableDefinition is null)
-            return builder;
-
-        // --- 1. Resolve and Import RunAsync Method ---
-        var isGeneric = returnTypeReference.IsGenericInstance;
-        var isValueTask = returnTypeReference.IsValueTaskType();
-
-        var runnerTypeRef = moduleCache.ImportReference(typeof(AsyncAspectRunner));
-        var runnerTypeDefinition = moduleCache.Resolve(runnerTypeRef);
-
-        var runAsyncRunnerMethodDefinition = runnerTypeDefinition.Methods
-            .First(m =>
-                m.Name == nameof(AsyncAspectRunner.RunAsync) &&
-                m.HasGenericParameters == isGeneric &&
-                m.Parameters.Any(p => isValueTask ? p.ParameterType.IsValueTaskType() : p.ParameterType.IsTaskType())
-            );
-
-        var importedMethod = moduleCache.Module.ImportReference(runAsyncRunnerMethodDefinition);
-        if (isGeneric && returnTypeReference is GenericInstanceType genericVt)
-        {
-            // Extract the T from Task<T> or ValueTask<T>
-            var closedMethod = new GenericInstanceMethod(importedMethod);
-            closedMethod.GenericArguments.Add(moduleCache.ImportReference(genericVt.GenericArguments[0]));
-            importedMethod = closedMethod;
-        }
-
-        var successLandingInstruction = builder.CreateEmptyInstruction();
-        var skipMethodExecutionLandingInstruction = builder.CreateEmptyInstruction();
-        var oldReturnInstruction = currentInstructionSet.Instructions.LastOrDefault(x => x.OpCode.Code == Code.Ret);
-
-        var sanitizedInnerInstructions = TrimTrailingRet(currentInstructionSet.Instructions)
-            .ApplyPeepholeOptimization();
-
-        if (oldReturnInstruction != null)
-            RedirectLogicalBranches(sanitizedInnerInstructions, oldReturnInstruction, successLandingInstruction);
-
-        return builder
-            .GoToWhenTrue(contextVariableDefinition, contextReferences.SkipMethodExecutionGetMethod, skipMethodExecutionLandingInstruction)
-            .AddInstructions(sanitizedInnerInstructions)
-            .AddInstructions([successLandingInstruction]) // The "Gate"
-            .If(isInnermost,
-                ifBlockBuilder => ifBlockBuilder
-                    .SetVariable(variableBuilder => variableBuilder
-                        // Innermost captures the Task from the state machine's .Task getter/stack
-                        .AssignResultToVariable(returnValueVariableDefinition)
-                        .Build()
-                    )
-                    .Build()
-            )
-            .AddInstructions([skipMethodExecutionLandingInstruction])
-            .ExecuteStaticMethod(importedMethod, returnValueVariableDefinition, aspectVariableDefinition, contextVariableDefinition)
-            .SetVariable(variableBuilder => variableBuilder
-                .AssignResultToVariable(returnValueVariableDefinition)
-                .Build());
-    }
-    
     public static InstructionsSetBlockBuilder AddFinallyBlockForAsyncMethods(
         this InstructionsSetBlockBuilder blockBuilder,
         VariableDefinition aspectVariableDefinition,
