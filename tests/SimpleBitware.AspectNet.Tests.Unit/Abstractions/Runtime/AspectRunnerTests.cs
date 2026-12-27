@@ -5,7 +5,49 @@ namespace SimpleBitware.AspectNet.Tests.Unit.Abstractions.Runtime;
 
 public partial class AspectRunnerTests
 {
-        private static async Task VerifyResultAspectOrder(ExecutionKind kind)
+    [TestCase(ExecutionKind.Synchronous, false)]
+    [TestCase(ExecutionKind.Synchronous, true)]
+    [TestCase(ExecutionKind.Task, false)]
+    [TestCase(ExecutionKind.Task, true)]
+    [TestCase(ExecutionKind.ValueTask, false)]
+    [TestCase(ExecutionKind.ValueTask, true)]
+    public async Task Execute_Should_Throw_Replacement_Exception_When_Aspect_Replaces_Exception(ExecutionKind kind, bool returnsResult)
+    {
+        //given
+        var context = CreateContext();
+        var original = new InvalidOperationException("body failed");
+        var replacement = new ArgumentException("replacement");
+        Exception? observedByOuter = null;
+        var outer = new RecordingAspect
+        {
+            ExceptionHandler = (_, invocation) => observedByOuter = invocation.Exception
+        };
+        var inner = new RecordingAspect
+        {
+            ExceptionHandler = (_, invocation) => invocation.Exception = replacement
+        };
+
+        //when
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+        {
+            if (returnsResult)
+                await ExecuteResult(kind, context, [outer, inner], _ => throw original);
+            else
+                await ExecuteVoid(kind, context, [outer, inner], _ => throw original);
+        });
+
+        //then
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.SameAs(replacement));
+            Assert.That(observedByOuter, Is.SameAs(replacement));
+            Assert.That(context.Exception, Is.SameAs(replacement));
+            Assert.That(inner.Calls, Does.Contain(nameof(IAspectNetAttribute.OnExit)));
+            Assert.That(outer.Calls, Does.Contain(nameof(IAspectNetAttribute.OnExit)));
+        }
+    }
+
+    private static async Task VerifyResultAspectOrder(ExecutionKind kind)
     {
         //given
         var context = CreateContext();
@@ -32,7 +74,7 @@ public partial class AspectRunnerTests
             }));
         }
     }
-    
+
     private static async Task VerifyVoidAspectOrder(ExecutionKind kind)
     {
         //given
@@ -265,10 +307,18 @@ public partial class AspectRunnerTests
                 AspectRunner.Execute(context, aspects, body);
                 break;
             case ExecutionKind.Task:
-                await AspectRunner.ExecuteAsync(context, aspects, c => { body(c); return Task.CompletedTask; });
+                await AspectRunner.ExecuteAsync(context, aspects, c =>
+                {
+                    body(c);
+                    return Task.CompletedTask;
+                });
                 break;
             case ExecutionKind.ValueTask:
-                await AspectRunner.ExecuteValueTaskAsync(context, aspects, c => { body(c); return ValueTask.CompletedTask; });
+                await AspectRunner.ExecuteValueTaskAsync(context, aspects, c =>
+                {
+                    body(c);
+                    return ValueTask.CompletedTask;
+                });
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind));

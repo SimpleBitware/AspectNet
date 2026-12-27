@@ -59,8 +59,12 @@ public static class AspectRunner
                     {
                         context.Exception = ex;
                         aspect.OnException(context);
-                        if (context.Exception is not null)
-                            throw;
+                        if (context.Exception is { } exception)
+                        {
+                            if (ReferenceEquals(exception, ex))
+                                throw;
+                            throw exception;
+                        }
 
                         return ResolveReturnValue<TResult>(context.ReturnValue);
                     }
@@ -120,8 +124,12 @@ public static class AspectRunner
                     {
                         context.Exception = ex;
                         aspect.OnException(context);
-                        if (context.Exception is not null)
-                            throw;
+                        if (context.Exception is { } exception)
+                        {
+                            if (ReferenceEquals(exception, ex))
+                                throw;
+                            throw exception;
+                        }
                     }
                 }
                 finally
@@ -183,8 +191,12 @@ public static class AspectRunner
                     {
                         context.Exception = ex;
                         aspect.OnException(context);
-                        if (context.Exception is not null)
-                            throw;
+                        if (context.Exception is { } exception)
+                        {
+                            if (ReferenceEquals(exception, ex))
+                                throw;
+                            throw exception;
+                        }
                     }
                 }
                 finally
@@ -250,8 +262,12 @@ public static class AspectRunner
                     {
                         context.Exception = ex;
                         aspect.OnException(context);
-                        if (context.Exception is not null)
-                            throw;
+                        if (context.Exception is { } exception)
+                        {
+                            if (ReferenceEquals(exception, ex))
+                                throw;
+                            throw exception;
+                        }
 
                         return await ResolveTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
                     }
@@ -322,8 +338,12 @@ public static class AspectRunner
                     {
                         context.Exception = ex;
                         aspect.OnException(context);
-                        if (context.Exception is not null)
-                            throw;
+                        if (context.Exception is { } exception)
+                        {
+                            if (ReferenceEquals(exception, ex))
+                                throw;
+                            throw exception;
+                        }
                     }
                 }
                 finally
@@ -389,8 +409,12 @@ public static class AspectRunner
                     {
                         context.Exception = ex;
                         aspect.OnException(context);
-                        if (context.Exception is not null)
-                            throw;
+                        if (context.Exception is { } exception)
+                        {
+                            if (ReferenceEquals(exception, ex))
+                                throw;
+                            throw exception;
+                        }
 
                         return await ResolveValueTaskReturnValueAsync<TResult>(context.ReturnValue).ConfigureAwait(false);
                     }
