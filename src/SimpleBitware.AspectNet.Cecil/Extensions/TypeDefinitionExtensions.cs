@@ -25,119 +25,135 @@ internal static class TypeDefinitionExtensions
 
     private static readonly string ObjectTypeFullName = typeof(object).FullName!;
 
-    public static TypeReference GetRuntimeTypeReference(this TypeDefinition typeDefinition)
+    /// <param name="typeDefinition">The type definitions to search.</param>
+    extension(TypeDefinition typeDefinition)
     {
-        if (!typeDefinition.HasGenericParameters)
-            return typeDefinition;
-
-        var genericInstance = new GenericInstanceType(typeDefinition);
-        foreach (var parameter in typeDefinition.GenericParameters)
+        public TypeReference GetRuntimeTypeReference()
         {
-            genericInstance.GenericArguments.Add(parameter);
-        }
+            if (!typeDefinition.HasGenericParameters)
+                return typeDefinition;
 
-        return genericInstance;
-    }
-
-    /// <summary>
-    /// Gets a dictionary mapping method to their associated aspect attributes from all types in the module.
-    /// </summary>
-    /// <param name="type">The type definitions to search.</param>
-    /// <param name="classAspects"></param>
-    /// <param name="baseAspectNetAttribute">The base aspect attribute type to check inheritance against.</param>
-    /// <param name="excludeFromWeavingAttributes">The attribute types to filter out (e.g., exclusion attributes).</param>
-    /// <returns>An immutable dictionary mapping method definitions to arrays of aspect attributes.</returns>
-    /// <remarks>
-    /// This method aggregates aspect attributes from class-level and method-level declarations,
-    /// merging them appropriately and filtering out methods that should be excluded from weaving.
-    /// </remarks>
-    public static IReadOnlyDictionary<MethodDefinition, CustomAttribute[]> GetMethodsDecoratedWithAspectNetDerivedAttributes(
-        this TypeDefinition type,
-        CustomAttribute[] classAspects,
-        TypeDefinition baseAspectNetAttribute,
-        TypeReference[] excludeFromWeavingAttributes)
-    {
-        var methodsAspects = type.Methods.GetMethodLevelAttributes(classAspects, baseAspectNetAttribute, excludeFromWeavingAttributes);
-        var propertiesAspects = type.Properties.GetPropertyLevelAttributes(classAspects, baseAspectNetAttribute, excludeFromWeavingAttributes);
-
-        var memberAspects = methodsAspects.Concat(propertiesAspects);
-        return memberAspects
-            .GroupBy(kvp => kvp.Key)
-            .Select(group => new KeyValuePair<MethodDefinition, CustomAttribute[]>(
-                group.Key,
-                group.SelectMany(x => x.Value)
-                    .Distinct(AttributeInstanceComparer.Instance)
-                    .ToArray()
-            ))
-            .Where(kvp => kvp.Value.Length > 0)
-            .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-    }
-
-    public static IMemberDefinition[] GetInheritedMembersToBridge(this TypeDefinition targetType, TypeReference aspectNetExcludeAttributeTypeReference)
-    {
-        var aspectNetExcludeAttributeTypeReferenceFullName = aspectNetExcludeAttributeTypeReference.FullName;
-        var membersToBridge = new List<IMemberDefinition>();
-        var currentBase = targetType.BaseType?.Module.Cache().Resolve(targetType.BaseType);
-
-        // Set of signatures already defined in the targetType to avoid bridging what's already there
-        var existingSignatures = new HashSet<string>(
-            targetType.Methods.Select(m => m.FullName.Replace(targetType.FullName, ""))
-        );
-
-        while (currentBase != null && currentBase.FullName != ObjectTypeFullName)
-        {
-            // 1. Collect Methods (exclude property accessors — handled via inheritedProperties)
-            var inheritedMethods = currentBase.Methods
-                .Where(method => !method.IsPrivate && method is { IsStatic: false, IsConstructor: false })
-                .Where(method => !method.IsGetter && !method.IsSetter)
-                .Where(method => method.CustomAttributes.All(a => a.AttributeType.FullName != aspectNetExcludeAttributeTypeReferenceFullName))
-                .Where(method =>
-                {
-                    var relativeSignature = method.FullName.Replace(currentBase.FullName, "");
-                    return existingSignatures.Add(relativeSignature);
-                });
-
-            membersToBridge.AddRange(inheritedMethods);
-
-            // 2. Collect Properties
-            var inheritedProperties = currentBase.Properties
-                .Where(p => (p.GetMethod?.IsPrivate == false) || (p.SetMethod?.IsPrivate == false))
-                .Where(p => p.CustomAttributes.All(a => a.AttributeType.FullName != aspectNetExcludeAttributeTypeReferenceFullName))
-                .Where(prop => targetType.Properties.All(p => p.Name != prop.Name));
-
-            membersToBridge.AddRange(inheritedProperties);
-            currentBase = currentBase.BaseType?.Module.Cache().Resolve(currentBase.BaseType);
-        }
-
-        return membersToBridge.ToArray();
-    }
-
-    public static void MaterializeInheritedBridges(this TypeDefinition targetType, IMemberDefinition[] members)
-    {
-        foreach (var member in members)
-        {
-            switch (member)
+            var genericInstance = new GenericInstanceType(typeDefinition);
+            foreach (var parameter in typeDefinition.GenericParameters)
             {
-                case MethodDefinition method:
-                    MaterializeMethodBridge(targetType, method);
-                    break;
-                case PropertyDefinition prop:
-                {
-                    var getMethod = prop.GetMethod != null ? MaterializeMethodBridge(targetType, prop.GetMethod) : null;
-                    var setMethod = prop.SetMethod != null ? MaterializeMethodBridge(targetType, prop.SetMethod) : null;
+                genericInstance.GenericArguments.Add(parameter);
+            }
 
-                    var propType = getMethod?.ReturnType ?? setMethod?.Parameters.LastOrDefault()?.ParameterType;
-                    if (propType == null) continue;
-                
-                    var newProp = new PropertyDefinition(prop.Name, prop.Attributes, propType)
+            return genericInstance;
+        }
+
+        /// <summary>
+        /// Gets a dictionary mapping method to their associated aspect attributes from all types in the module.
+        /// </summary>
+        /// <param name="classAspects"></param>
+        /// <param name="baseAspectNetAttribute">The base aspect attribute type to check inheritance against.</param>
+        /// <param name="excludeFromWeavingAttributes">The attribute types to filter out (e.g., exclusion attributes).</param>
+        /// <returns>An immutable dictionary mapping method definitions to arrays of aspect attributes.</returns>
+        /// <remarks>
+        /// This method aggregates aspect attributes from class-level and method-level declarations,
+        /// merging them appropriately and filtering out methods that should be excluded from weaving.
+        /// </remarks>
+        public IReadOnlyDictionary<MethodDefinition, CustomAttribute[]> GetMethodsDecoratedWithAspectNetDerivedAttributes(CustomAttribute[] classAspects,
+            TypeDefinition baseAspectNetAttribute,
+            TypeReference[] excludeFromWeavingAttributes)
+        {
+            var methodsAspects = typeDefinition.Methods.GetMethodLevelAttributes(classAspects, baseAspectNetAttribute, excludeFromWeavingAttributes);
+            var propertiesAspects = typeDefinition.Properties.GetPropertyLevelAttributes(classAspects, baseAspectNetAttribute, excludeFromWeavingAttributes);
+
+            var memberAspects = methodsAspects.Concat(propertiesAspects);
+            return memberAspects
+                .GroupBy(kvp => kvp.Key)
+                .Select(group => new KeyValuePair<MethodDefinition, CustomAttribute[]>(
+                    group.Key,
+                    group.SelectMany(x => x.Value)
+                        .Distinct(AttributeInstanceComparer.Instance)
+                        .ToArray()
+                ))
+                .Where(kvp => kvp.Value.Length > 0)
+                .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+        }
+
+        public IMemberDefinition[] GetInheritedMembersToBridge(TypeReference aspectNetExcludeAttributeTypeReference)
+        {
+            var aspectNetExcludeAttributeTypeReferenceFullName = aspectNetExcludeAttributeTypeReference.FullName;
+            var membersToBridge = new List<IMemberDefinition>();
+            var currentBase = typeDefinition.BaseType?.Module.Cache().Resolve(typeDefinition.BaseType);
+
+            // Set of signatures already defined in the targetType to avoid bridging what's already there
+            var existingSignatures = new HashSet<string>(
+                typeDefinition.Methods.Select(m => m.FullName.Replace(typeDefinition.FullName, ""))
+            );
+
+            while (currentBase != null && currentBase.FullName != ObjectTypeFullName)
+            {
+                // 1. Collect Methods (exclude property accessors — handled via inheritedProperties)
+                var inheritedMethods = currentBase.Methods
+                    .Where(method => !method.IsPrivate && method is { IsStatic: false, IsConstructor: false })
+                    .Where(method => !method.IsGetter && !method.IsSetter)
+                    .Where(method => method.CustomAttributes.All(a => a.AttributeType.FullName != aspectNetExcludeAttributeTypeReferenceFullName))
+                    .Where(method =>
                     {
-                        GetMethod = getMethod,
-                        SetMethod = setMethod
-                    };
-                    targetType.Properties.Add(newProp);
-                    break;
+                        var relativeSignature = method.FullName.Replace(currentBase.FullName, "");
+                        return existingSignatures.Add(relativeSignature);
+                    });
+
+                membersToBridge.AddRange(inheritedMethods);
+
+                // 2. Collect Properties
+                var inheritedProperties = currentBase.Properties
+                    .Where(p => (p.GetMethod?.IsPrivate == false) || (p.SetMethod?.IsPrivate == false))
+                    .Where(p => p.CustomAttributes.All(a => a.AttributeType.FullName != aspectNetExcludeAttributeTypeReferenceFullName))
+                    .Where(prop => typeDefinition.Properties.All(p => p.Name != prop.Name));
+
+                membersToBridge.AddRange(inheritedProperties);
+                currentBase = currentBase.BaseType?.Module.Cache().Resolve(currentBase.BaseType);
+            }
+
+            return membersToBridge.ToArray();
+        }
+
+        public void MaterializeInheritedBridges(IMemberDefinition[] members)
+        {
+            foreach (var member in members)
+            {
+                switch (member)
+                {
+                    case MethodDefinition method:
+                        MaterializeMethodBridge(typeDefinition, method);
+                        break;
+                    case PropertyDefinition prop:
+                    {
+                        var getMethod = prop.GetMethod != null ? MaterializeMethodBridge(typeDefinition, prop.GetMethod) : null;
+                        var setMethod = prop.SetMethod != null ? MaterializeMethodBridge(typeDefinition, prop.SetMethod) : null;
+
+                        var propType = getMethod?.ReturnType ?? setMethod?.Parameters.LastOrDefault()?.ParameterType;
+                        if (propType == null) continue;
+                
+                        var newProp = new PropertyDefinition(prop.Name, prop.Attributes, propType)
+                        {
+                            GetMethod = getMethod,
+                            SetMethod = setMethod
+                        };
+                        typeDefinition.Properties.Add(newProp);
+                        break;
+                    }
                 }
             }
+        }
+        
+        public PropertyDefinition? FindProperty(string name)
+        {
+            var current = typeDefinition;
+            while (current is not null)
+            {
+                var property = current.Properties.FirstOrDefault(p => p.Name == name);
+                if (property is not null)
+                    return property;
+
+                current = current.BaseType is not null ? current.Module.Cache().Resolve(current.BaseType) : null;
+            }
+
+            return null;
         }
     }
 

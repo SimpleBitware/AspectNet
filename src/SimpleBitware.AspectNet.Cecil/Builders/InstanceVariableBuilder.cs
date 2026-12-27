@@ -72,18 +72,17 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
         MethodReference? setMethodReference,
         TypeReference declaringType)
     {
-        if (variableDefinition is not null && setMethodReference is not null)
-        {
-            var getTypeFromHandleMethod = ModuleCache.ImportReference(
-                typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
-            Instructions.AddRange(
-            [
-                Processor.Create(OpCodes.Ldloc, variableDefinition),
-                Processor.Create(OpCodes.Ldtoken, ImportTypeToken(declaringType)),
-                Processor.Create(OpCodes.Call, getTypeFromHandleMethod),
-                Processor.Create(OpCodes.Callvirt, setMethodReference)
-            ]);
-        }
+        if (variableDefinition is null || setMethodReference is null) 
+            return this;
+        
+        var getTypeFromHandleMethod = ModuleCache.ContextReferences.GetTypeFromHandleMethod;
+        Instructions.AddRange(
+        [
+            Processor.Create(OpCodes.Ldloc, variableDefinition),
+            Processor.Create(OpCodes.Ldtoken, ImportTypeToken(declaringType)),
+            Processor.Create(OpCodes.Call, getTypeFromHandleMethod),
+            Processor.Create(OpCodes.Callvirt, setMethodReference)
+        ]);
 
         return this;
     }
@@ -124,9 +123,7 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
             paramInfoType.GetConstructor([typeof(Type), typeof(object), typeof(ParameterKind)])
             ?? throw new SymbolsNotFoundException($"3-argument constructor not found on {paramInfoType}."));
 
-        var getTypeFromHandleMethod = ModuleCache.ImportReference(
-            typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
-
+        var getTypeFromHandleMethod = ModuleCache.ContextReferences.GetTypeFromHandleMethod;
         var addToDictionary = ModuleCache.ImportReference(
             typeof(Dictionary<string, AspectNetParameterInfo>)
                 .GetMethod(nameof(Dictionary<string, AspectNetParameterInfo>.Add), [typeof(string), paramInfoType])!);
@@ -233,11 +230,13 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
 
     private bool IsByRefLike(TypeReference typeReference)
     {
-        if (typeReference is ByReferenceType byRef)
-            return IsByRefLike(byRef.ElementType);
-
-        if (typeReference is PointerType or FunctionPointerType)
-            return true;
+        switch (typeReference)
+        {
+            case ByReferenceType byRef:
+                return IsByRefLike(byRef.ElementType);
+            case PointerType or FunctionPointerType:
+                return true;
+        }
 
         if (typeReference.IsGenericParameter)
             return false;
@@ -250,5 +249,4 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
         return resolved.CustomAttributes.Any(a =>
             a.AttributeType.FullName == "System.Runtime.CompilerServices.IsByRefLikeAttribute");
     }
-
 }

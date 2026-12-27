@@ -3,6 +3,7 @@ using Mono.Cecil.Cil;
 using Mono.Cecil.Rocks;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Abstractions.Runtime;
+using SimpleBitware.AspectNet.Cecil.Extensions;
 using SimpleBitware.AspectNet.Cecil.Runtime;
 
 namespace SimpleBitware.AspectNet.Cecil.Builders;
@@ -48,10 +49,7 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         var compilerGeneratedCtor = typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)
             .GetConstructor(Type.EmptyTypes);
         if (compilerGeneratedCtor is not null)
-        {
-            bodyMethod.CustomAttributes.Add(
-                new CustomAttribute(ModuleCache.ImportReference(compilerGeneratedCtor)));
-        }
+            bodyMethod.CustomAttributes.Add(new CustomAttribute(ModuleCache.ImportReference(compilerGeneratedCtor)));
 
         var clonedGenericParameters = Method.GenericParameters
             .Select(gp => new GenericParameter(gp.Name, bodyMethod)
@@ -180,7 +178,7 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
             {
                 foreach (var namedProperty in attr.Properties)
                 {
-                    var propertyDef = FindProperty(attrTypeDef, namedProperty.Name)
+                    var propertyDef = attrTypeDef.FindProperty(namedProperty.Name)
                                       ?? throw new SymbolsNotFoundException($"Property '{namedProperty.Name}' not found on {attr.AttributeType.FullName}.");
                     var setMethod = propertyDef.SetMethod
                                     ?? throw new SymbolsNotFoundException($"Setter for property '{namedProperty.Name}' not found on {attr.AttributeType.FullName}.");
@@ -314,10 +312,8 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         thunk.Body.InitLocals = true;
 
         var parametersPropGet = ModuleCache.ContextReferences.ParametersGetMethod;
-        var indexerGet = ModuleCache.ImportReference(
-            typeof(IDictionary<string, AspectNetParameterInfo>).GetProperty("Item")!.GetGetMethod()!);
-        var valueGet = ModuleCache.ImportReference(
-            typeof(AspectNetParameterInfo).GetProperty(nameof(AspectNetParameterInfo.ParameterValue))!.GetGetMethod()!);
+        var indexerGet = ModuleCache.ContextReferences.ParameterDictionaryIndexerGetMethod;
+        var valueGet = ModuleCache.ContextReferences.ParameterValueGetMethod;
 
         var argLocals = new VariableDefinition[Method.Parameters.Count];
         var contextArgOp = thunk.IsStatic ? OpCodes.Ldarg_0 : OpCodes.Ldarg_1;
@@ -387,9 +383,8 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         il.Emit(callOp, bodyMethodRef);
 
         // Write back by-ref / out parameter values into context.Parameters[name].ParameterValue
-        var valueSet = ModuleCache.ImportReference(
-            typeof(AspectNetParameterInfo).GetProperty(nameof(AspectNetParameterInfo.ParameterValue))!.GetSetMethod()!);
-        var paramInfoType = ModuleCache.ImportReference(typeof(AspectNetParameterInfo));
+        var valueSet = ModuleCache.ContextReferences.ParameterValueSetMethod;
+        var paramInfoType = ModuleCache.ContextReferences.ParameterInfoType;
 
         for (var i = 0; i < Method.Parameters.Count; i++)
         {
@@ -630,21 +625,6 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         }
     }
 
-    private PropertyDefinition? FindProperty(TypeDefinition typeDef, string name)
-    {
-        var current = typeDef;
-        while (current is not null)
-        {
-            var property = current.Properties.FirstOrDefault(p => p.Name == name);
-            if (property is not null)
-                return property;
-
-            current = current.BaseType is not null ? ModuleCache.Resolve(current.BaseType) : null;
-        }
-
-        return null;
-    }
-
     private FieldDefinition? FindField(TypeDefinition typeDef, string name)
     {
         var current = typeDef;
@@ -713,8 +693,7 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                 Instructions.Add(Processor.Create(OpCodes.Ldnull));
                 return;
             case TypeReference tr:
-                var getTypeFromHandle = ModuleCache.ImportReference(
-                    typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
+                var getTypeFromHandle = ModuleCache.ContextReferences.GetTypeFromHandleMethod;
                 Instructions.Add(Processor.Create(OpCodes.Ldtoken, ModuleCache.ImportReference(tr)));
                 Instructions.Add(Processor.Create(OpCodes.Call, getTypeFromHandle));
                 return;

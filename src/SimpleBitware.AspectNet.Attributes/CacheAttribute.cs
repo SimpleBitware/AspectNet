@@ -39,8 +39,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         set
         {
             duration = TimeSpan.Parse(value, CultureInfo.InvariantCulture);
-            if (duration <= TimeSpan.Zero)
-                throw new ArgumentException("Duration must be greater than zero.", nameof(value));
+            ValidatePositive(duration, nameof(value), "Duration must be greater than zero.");
 
             field = value;
         }
@@ -56,8 +55,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         get => field;
         set
         {
-            if (value <= 0)
-                throw new ArgumentException("Limit must be greater than zero.", nameof(value));
+            ValidatePositive(value, nameof(value), "Limit must be greater than zero.");
 
             field = value;
         }
@@ -87,8 +85,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         get => field;
         set
         {
-            if (value <= 0)
-                throw new ArgumentException($"{nameof(MemoryLimit)} must be greater than zero.", nameof(value));
+            ValidatePositive(value, nameof(value), $"{nameof(MemoryLimit)} must be greater than zero.");
 
             field = value;
         }
@@ -188,5 +185,23 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
     private static void Store(PendingCacheWrite pending, object? value)
     {
         pending.Cache.Set(pending.Key, value, pending.Duration);
+    }
+
+    private static void ValidatePositive(TimeSpan value, string parameterName, string message)
+    {
+        if (value <= TimeSpan.Zero)
+            throw new ArgumentException(message, parameterName);
+    }
+
+    private static void ValidatePositive(int value, string parameterName, string message)
+    {
+        if (value <= 0)
+            throw new ArgumentException(message, parameterName);
+    }
+
+    private static void ValidatePositive(long value, string parameterName, string message)
+    {
+        if (value <= 0)
+            throw new ArgumentException(message, parameterName);
     }
 }
