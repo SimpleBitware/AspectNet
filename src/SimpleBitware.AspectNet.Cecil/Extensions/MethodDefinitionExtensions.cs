@@ -48,7 +48,7 @@ internal static class MethodDefinitionExtensions
 
         var moduleCache = method.Module.Cache();
         var processor = method.Body.GetILProcessor();
-        var contextReferences = new AspectContextReferences(moduleCache);
+        var contextReferences = moduleCache.ContextReferences;
 
         var contextVariableDefinition = new VariableDefinition(moduleCache.ImportReference(typeof(AspectNetAttributeContext)));
         var contextReturnType = method.GetContextReturnType();

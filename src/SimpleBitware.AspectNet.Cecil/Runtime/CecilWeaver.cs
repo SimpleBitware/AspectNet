@@ -54,7 +54,7 @@ public class CecilWeaver
             if (generateDebugFiles)
                 File.WriteAllText("before.il", module.DumpModule());
 
-            var baseAspectNetAttributeTypeDefinition = module.Cache().Resolve(module.ImportReference(BaseAspectNetAttributeType));
+            var baseAspectNetAttributeTypeDefinition = module.Cache().Resolve(module.Cache().ImportReference(BaseAspectNetAttributeType));
             var aspectNetExcludeAttributeTypeReference = module.Cache().ImportReference(AspectNetExcludeAttributeType);
             var processedByAspectNetAttributeTypeReference = module.Cache().ImportReference(ProcessedByAspectNetAttributeType);
 

@@ -318,11 +318,10 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         var il = thunk.Body.GetILProcessor();
         thunk.Body.InitLocals = true;
 
-        var parametersPropGet = ModuleCache.Module.ImportReference(
-            typeof(AspectNetAttributeContext).GetProperty(nameof(AspectNetAttributeContext.Parameters))!.GetGetMethod()!);
-        var indexerGet = ModuleCache.Module.ImportReference(
+        var parametersPropGet = ModuleCache.ContextReferences.ParametersGetMethod;
+        var indexerGet = ModuleCache.ImportReference(
             typeof(IDictionary<string, AspectNetParameterInfo>).GetProperty("Item")!.GetGetMethod()!);
-        var valueGet = ModuleCache.Module.ImportReference(
+        var valueGet = ModuleCache.ImportReference(
             typeof(AspectNetParameterInfo).GetProperty(nameof(AspectNetParameterInfo.ParameterValue))!.GetGetMethod()!);
 
         var argLocals = new VariableDefinition[Method.Parameters.Count];
@@ -393,9 +392,9 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         il.Emit(callOp, bodyMethodRef);
 
         // Write back by-ref / out parameter values into context.Parameters[name].ParameterValue
-        var valueSet = ModuleCache.Module.ImportReference(
+        var valueSet = ModuleCache.ImportReference(
             typeof(AspectNetParameterInfo).GetProperty(nameof(AspectNetParameterInfo.ParameterValue))!.GetSetMethod()!);
-        var paramInfoType = ModuleCache.Module.ImportReference(typeof(AspectNetParameterInfo));
+        var paramInfoType = ModuleCache.ImportReference(typeof(AspectNetParameterInfo));
 
         for (var i = 0; i < Method.Parameters.Count; i++)
         {
@@ -428,6 +427,7 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         return thunk;
     }
 
+    // Rebound generic references must retain their owner; the cache keys do not include it.
     private TypeReference RebindTypeArgument(TypeReference type, MethodDefinition thunk)
     {
         if (type is GenericParameter gp && gp.Type == GenericParameterType.Method &&
@@ -591,7 +591,7 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         if (candidate is null)
             throw new SymbolsNotFoundException($"Could not resolve {dispatch.MethodName} on AspectRunner for {dispatch.DelegateType.FullName}.");
 
-        var importedMethod = ModuleCache.Module.ImportReference(candidate);
+        var importedMethod = ModuleCache.ImportReference(candidate);
         if (expectedGenericArity == 0)
             return importedMethod;
 
@@ -727,11 +727,11 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
             case TypeReference tr:
                 var getTypeFromHandle = ModuleCache.ImportReference(
                     typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
-                Instructions.Add(Processor.Create(OpCodes.Ldtoken, ModuleCache.Module.ImportReference(tr)));
+                Instructions.Add(Processor.Create(OpCodes.Ldtoken, ModuleCache.ImportReference(tr)));
                 Instructions.Add(Processor.Create(OpCodes.Call, getTypeFromHandle));
                 return;
             case CustomAttributeArgument[] array when arg.Type is ArrayType arrayType:
-                var elemType = ModuleCache.Module.ImportReference(arrayType.ElementType);
+                var elemType = ModuleCache.ImportReference(arrayType.ElementType);
                 Instructions.Add(Processor.Create(OpCodes.Ldc_I4, array.Length));
                 Instructions.Add(Processor.Create(OpCodes.Newarr, elemType));
                 for (var i = 0; i < array.Length; i++)
@@ -750,7 +750,7 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         }
 
         if (targetType?.MetadataType == MetadataType.Object && arg.Type.MetadataType != MetadataType.String)
-            Instructions.Add(Processor.Create(OpCodes.Box, ModuleCache.Module.ImportReference(arg.Type)));
+            Instructions.Add(Processor.Create(OpCodes.Box, ModuleCache.ImportReference(arg.Type)));
     }
 
     private static OpCode GetStoreElementOpCode(TypeReference elemType) => elemType.MetadataType switch

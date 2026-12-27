@@ -61,7 +61,7 @@ internal static class CustomAttributeExtensions
     public static CustomAttribute[] GetAspectNetDerivedAttributes(this IList<CustomAttribute> customAttributes, TypeDefinition baseAspectNetAttribute)
     {
         return customAttributes
-            .Where(customAttribute => baseAspectNetAttribute.Module.Cache().IsAspect(customAttribute.AttributeType, baseAspectNetAttribute))
+            .Where(customAttribute => customAttribute.AttributeType.Module.Cache().IsAspect(customAttribute.AttributeType, baseAspectNetAttribute))
             .ToArray();
     }
 

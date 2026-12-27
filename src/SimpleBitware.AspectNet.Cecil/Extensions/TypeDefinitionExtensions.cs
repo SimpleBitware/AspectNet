@@ -334,7 +334,7 @@ internal static class TypeDefinitionExtensions
             if (!SignatureAttributeNames.Contains(attr.AttributeType.FullName))
                 continue;
 
-            var customAttribute = new CustomAttribute(module.ImportReference(attr.Constructor));
+            var customAttribute = new CustomAttribute(module.Cache().ImportReference(attr.Constructor));
 
             foreach (var arg in attr.ConstructorArguments)
             {

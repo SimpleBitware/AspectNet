@@ -38,9 +38,8 @@ internal static class ModuleDefinitionExtensions
     
     public static MethodReference ImportTaskFromResult(this ModuleDefinition module, TypeReference innerTypeReference)
     {
-        var taskType = module.Cache().ImportReference(typeof(Task)).Resolve();
-        if (taskType == null)
-            throw new Exception($"Could not resolve {typeof(Task).FullName}");
+        var cache = module.Cache();
+        var taskType = cache.Resolve(cache.ImportReference(typeof(Task)));
 
         // 2. Find the static FromResult<T> method
         var fromResultMethodDefinition = taskType.Methods
@@ -48,7 +47,7 @@ internal static class ModuleDefinitionExtensions
         if (fromResultMethodDefinition == null)
             throw new Exception($"Could not find {typeof(Task).FullName}.{nameof(Task.FromResult)} method");
 
-        var fromResultMethodReference = module.ImportReference(fromResultMethodDefinition);
+        var fromResultMethodReference = cache.ImportReference(fromResultMethodDefinition);
         var genericFromResult = new GenericInstanceMethod(fromResultMethodReference);
         genericFromResult.GenericArguments.Add(innerTypeReference);
 
