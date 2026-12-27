@@ -17,6 +17,10 @@ internal class AspectContextReferences(ModuleCache moduleCache)
         typeof(AspectNetAttributeContext).GetProperty(propertyName)
         ?? throw new InvalidOperationException($"Property {propertyName} not found on {nameof(AspectNetAttributeContext)}.");
 
+    private static PropertyInfo GetParameterProperty(string propertyName) =>
+        typeof(AspectNetParameterInfo).GetProperty(propertyName)
+        ?? throw new InvalidOperationException($"Property {propertyName} not found on {nameof(AspectNetParameterInfo)}.");
+
     /// <summary>
     /// Gets the method reference for the MemberName property setter.
     /// </summary>
@@ -43,27 +47,27 @@ internal class AspectContextReferences(ModuleCache moduleCache)
     public MethodReference ParametersGetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.Parameters)).GetMethod!);
 
     /// <summary>
-    /// Gets the method reference for the Exception property getter.
+    /// Gets the method reference for the ParameterValue property getter.
     /// </summary>
-    public MethodReference ExceptionGetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.Exception)).GetMethod!);
+    public MethodReference ParameterValueGetMethod { get; } = moduleCache.ImportReference(GetParameterProperty(nameof(AspectNetParameterInfo.ParameterValue)).GetGetMethod()!);
 
     /// <summary>
-    /// Gets the method reference for the Exception property setter.
+    /// Gets the method reference for the ParameterValue property setter.
     /// </summary>
-    public MethodReference ExceptionSetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.Exception)).SetMethod!);
+    public MethodReference ParameterValueSetMethod { get; } = moduleCache.ImportReference(GetParameterProperty(nameof(AspectNetParameterInfo.ParameterValue)).GetSetMethod()!);
 
     /// <summary>
-    /// Gets the method reference for the ReturnValue property getter.
+    /// Gets the imported AspectNetParameterInfo type reference.
     /// </summary>
-    public MethodReference ReturnValueGetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.ReturnValue)).GetMethod!);
+    public TypeReference ParameterInfoType { get; } = moduleCache.ImportReference(typeof(AspectNetParameterInfo));
 
     /// <summary>
-    /// Gets the method reference for the ReturnValue property setter.
+    /// Gets the method reference for the parameter dictionary indexer.
     /// </summary>
-    public MethodReference ReturnValueSetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.ReturnValue)).SetMethod!);
+    public MethodReference ParameterDictionaryIndexerGetMethod { get; } = moduleCache.ImportReference(typeof(IDictionary<string, AspectNetParameterInfo>).GetProperty("Item")!.GetGetMethod()!);
 
     /// <summary>
-    /// Gets the method reference for the SkipMethodExecution property getter.
+    /// Gets the method reference for Type.GetTypeFromHandle.
     /// </summary>
-    public MethodReference SkipMethodExecutionGetMethod { get; } = moduleCache.ImportReference(GetContextProperty(nameof(AspectNetAttributeContext.SkipMethodExecution)).GetMethod!);
+    public MethodReference GetTypeFromHandleMethod { get; } = moduleCache.ImportReference(typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
 }

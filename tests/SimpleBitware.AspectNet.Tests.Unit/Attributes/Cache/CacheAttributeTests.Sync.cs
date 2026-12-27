@@ -149,8 +149,8 @@ public partial class CacheAttributeTests
             Assert.That(attribute.Duration, Is.EqualTo("00:05:30"));
             Assert.That(attribute.SizeLimit, Is.EqualTo(10));
             Assert.That(attribute.MemoryLimit, Is.EqualTo(1024));
-            Assert.Throws<ArgumentException>(() => attribute.SizeLimit = 0);
-            Assert.Throws<ArgumentException>(() => attribute.MemoryLimit = 0);
+            Assert.Throws<ArgumentOutOfRangeException>(() => attribute.SizeLimit = 0);
+            Assert.Throws<ArgumentOutOfRangeException>(() => attribute.MemoryLimit = 0);
         }
     }
 }

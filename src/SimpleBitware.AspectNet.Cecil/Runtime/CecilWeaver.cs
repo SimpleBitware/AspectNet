@@ -18,7 +18,7 @@ public class CecilWeaver
     private static readonly Type BaseAspectNetAttributeType = typeof(IAspectNetAttribute);
     private static readonly Type ProcessedByAspectNetAttributeType = typeof(ProcessedByAspectNetAttribute);
     private static readonly Type AspectNetExcludeAttributeType = typeof(AspectNetExcludeAttribute);
-    
+
     /// <summary>
     /// Processes an assembly.
     /// </summary>
@@ -27,12 +27,9 @@ public class CecilWeaver
     /// <param name="assemblyPath">The path to the assembly to process.</param>
     /// <param name="pdbFilePath">The path to the PDB file, or null if no symbols are available.</param>
     /// <param name="generateDebugFiles">Whether to generate IL output files for debugging.</param>
-    /// <returns>An array of file paths for the processed assembly and PDB files.</returns>
+    /// <returns>The paths of the processed assembly and PDB, and the cached items.</returns>
     /// <exception cref="ApplicationException">Thrown when the module cannot be loaded.</exception>
     /// <exception cref="SymbolsNotFoundException">Thrown when required types cannot be resolved.</exception>
-    /// <remarks>
-    /// This generic method provides the core weaving logic.
-    /// </remarks>
     public WeavingResult ProcessAssembly(
         string[] dllSearchDirectories,
         string[] references,
@@ -53,7 +50,7 @@ public class CecilWeaver
             if (generateDebugFiles)
                 File.WriteAllText("before.il", module.DumpModule());
 
-            var baseAspectNetAttributeTypeDefinition = module.Cache().Resolve(module.ImportReference(BaseAspectNetAttributeType));
+            var baseAspectNetAttributeTypeDefinition = module.Cache().Resolve(module.Cache().ImportReference(BaseAspectNetAttributeType));
             var aspectNetExcludeAttributeTypeReference = module.Cache().ImportReference(AspectNetExcludeAttributeType);
             var processedByAspectNetAttributeTypeReference = module.Cache().ImportReference(ProcessedByAspectNetAttributeType);
 
@@ -62,8 +59,8 @@ public class CecilWeaver
             var processedByAspectNetAttributeDefaultConstructorMethodReference = module.Cache().ImportReference(processedByAspectNetAttributeDefaultConstructor);
 
             WeaveModuleTypes(
-                module.GetTypes(), 
-                baseAspectNetAttributeTypeDefinition, 
+                module.GetTypes(),
+                baseAspectNetAttributeTypeDefinition,
                 aspectNetExcludeAttributeTypeReference,
                 processedByAspectNetAttributeTypeReference,
                 processedByAspectNetAttributeDefaultConstructorMethodReference);
@@ -84,7 +81,7 @@ public class CecilWeaver
     }
 
     private static void WeaveModuleTypes(
-        IEnumerable<TypeDefinition> moduleTypes, 
+        IEnumerable<TypeDefinition> moduleTypes,
         TypeDefinition baseAspectNetAttributeTypeDefinition,
         TypeReference aspectNetExcludeAttributeTypeReference,
         TypeReference processedByAspectNetAttributeTypeReference,
@@ -139,7 +136,7 @@ public class CecilWeaver
                 .ApplyMarkerAttribute(processedByAspectNetAttributeDefaultConstructorMethodReference);
         }
     }
-    
+
     private static ReaderParameters GetReaderParameters(string[] dllSearchDirectories, string[] references, string? pdbFilePath)
     {
         var resolver = new DefaultAssemblyResolver();
@@ -159,7 +156,7 @@ public class CecilWeaver
             AssemblyResolver = resolver
         };
     }
-    
+
     private static WriterParameters GetWriteParameters(ReaderParameters readerParameters)
     {
         return new WriterParameters

@@ -26,6 +26,72 @@ public class CacheAndSingleFlightTests
     }
 
     [Test]
+    public async Task ExecuteAsync_Should_Cache_Result_When_Combined_With_SingleFlight()
+    {
+        //given
+        var cancellationToken = CancellationToken.None;
+        using var cacheSingleFlightTestClass = new CacheSingleFlightTestClass();
+        var operationId = Guid.NewGuid();
+
+        //when
+        var firstResult = await cacheSingleFlightTestClass.ExecuteAsync(operationId, cancellationToken);
+        var cachedResult = await cacheSingleFlightTestClass.ExecuteAsync(operationId, cancellationToken);
+
+        //then
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(firstResult, Is.EqualTo(1));
+            Assert.That(cachedResult, Is.EqualTo(1));
+            Assert.That(cacheSingleFlightTestClass.ExecutionCount, Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task ExecuteAsync_Should_Share_Result_When_Concurrent_Callers_Use_The_Same_Key()
+    {
+        //given
+        var cancellationToken = CancellationToken.None;
+        using var cacheSingleFlightTestClass = new CacheSingleFlightTestClass(blockExecution: true);
+        var operationId = Guid.NewGuid();
+        var otherOperationId = Guid.NewGuid();
+        var waitTimeout = Debugger.IsAttached ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(5);
+
+        //when
+        var first = cacheSingleFlightTestClass.ExecuteAsync(operationId, cancellationToken);
+        var second = cacheSingleFlightTestClass.ExecuteAsync(operationId, cancellationToken);
+        var third = cacheSingleFlightTestClass.ExecuteAsync(operationId, cancellationToken);
+        var other = cacheSingleFlightTestClass.ExecuteAsync(otherOperationId, cancellationToken);
+        try
+        {
+            //then
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(first.IsCompleted, Is.False);
+                Assert.That(second.IsCompleted, Is.False);
+                Assert.That(third.IsCompleted, Is.False);
+                Assert.That(other.IsCompleted, Is.False);
+                Assert.That(cacheSingleFlightTestClass.ExecutionCount, Is.EqualTo(2));
+            }
+        }
+        finally
+        {
+            cacheSingleFlightTestClass.ReleaseExecution();
+        }
+
+        var results = await Task.WhenAll(first, second, third, other).WaitAsync(waitTimeout, cancellationToken);
+        var cachedResult = await cacheSingleFlightTestClass.ExecuteAsync(operationId, cancellationToken).WaitAsync(waitTimeout, cancellationToken);
+        var otherCachedResult = await cacheSingleFlightTestClass.ExecuteAsync(otherOperationId, cancellationToken).WaitAsync(waitTimeout, cancellationToken);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(results, Is.EqualTo(new[] { 1, 1, 1, 2 }));
+            Assert.That(cachedResult, Is.EqualTo(1));
+            Assert.That(otherCachedResult, Is.EqualTo(2));
+            Assert.That(cacheSingleFlightTestClass.ExecutionCount, Is.EqualTo(2));
+        }
+    }
+
+    [Test]
     public void Should_Share_Result_When_Three_Concurrent_Callers_Use_Cache_And_SingleFlight()
     {
         //given

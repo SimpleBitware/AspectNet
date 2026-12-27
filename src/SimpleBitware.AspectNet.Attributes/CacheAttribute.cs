@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using CommunityToolkit.Diagnostics;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes.Cache;
 using SimpleBitware.AspectNet.Attributes.Extensions;
@@ -39,8 +40,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         set
         {
             duration = TimeSpan.Parse(value, CultureInfo.InvariantCulture);
-            if (duration <= TimeSpan.Zero)
-                throw new ArgumentException("Duration must be greater than zero.", nameof(value));
+            Guard.IsGreaterThan(duration, TimeSpan.Zero, nameof(value));
 
             field = value;
         }
@@ -56,8 +56,7 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         get => field;
         set
         {
-            if (value <= 0)
-                throw new ArgumentException("Limit must be greater than zero.", nameof(value));
+            Guard.IsGreaterThan(value, 0);
 
             field = value;
         }
@@ -87,13 +86,16 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         get => field;
         set
         {
-            if (value <= 0)
-                throw new ArgumentException($"{nameof(MemoryLimit)} must be greater than zero.", nameof(value));
+            Guard.IsGreaterThan(value, 0);
 
             field = value;
         }
     } = long.MaxValue;
 
+    /// <summary>
+    /// Looks up the invocation in the cache and skips execution on a hit.
+    /// </summary>
+    /// <param name="context">The context containing the member and its arguments.</param>
     public override void OnEntry(AspectNetAttributeContext context)
     {
         if (!context.IsCacheable())
@@ -111,6 +113,10 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         context.Data[PendingCacheWriteDataKey] = new PendingCacheWrite(cache, cacheKey, duration, context.ReturnType!);
     }
 
+    /// <summary>
+    /// Stores the successful invocation result in the cache when a write is pending.
+    /// </summary>
+    /// <param name="context">The context containing the result to cache.</param>
     public override void OnSuccess(AspectNetAttributeContext context)
     {
         if (!context.Data.TryGetValue(PendingCacheWriteDataKey, out var pendingValue) || pendingValue is not PendingCacheWrite pending)
@@ -143,11 +149,19 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
         Store(pending, returnValue);
     }
 
+    /// <summary>
+    /// Discards the pending cache write when the invocation fails.
+    /// </summary>
+    /// <param name="context">The context containing the pending cache write.</param>
     public override void OnException(AspectNetAttributeContext context)
     {
         context.Data.Remove(PendingCacheWriteDataKey);
     }
 
+    /// <summary>
+    /// Removes any remaining pending cache write from the invocation context.
+    /// </summary>
+    /// <param name="context">The context containing the pending cache write.</param>
     public override void OnExit(AspectNetAttributeContext context)
     {
         context.Data.Remove(PendingCacheWriteDataKey);
