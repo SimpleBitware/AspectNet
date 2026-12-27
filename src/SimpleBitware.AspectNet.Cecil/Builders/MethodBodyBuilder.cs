@@ -14,7 +14,7 @@ namespace SimpleBitware.AspectNet.Cecil.Builders;
 internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor, ModuleCache moduleCache)
     : InstructionSetBlockBuilderBase<MethodBodyBuilder>(method, processor, moduleCache)
 {
-    private const string BodyMethodPrefix = "__AspectNet__";
+    private const string BodyMethodPrefix = "__SimpleBitware_AspectNet__";
     private const string BodyMethodSuffix = "_Body";
     private const string ThunkMethodSuffix = "_Thunk";
 
@@ -108,18 +108,17 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         foreach (var oldInstruction in instructionsToClone)
         {
             var cloned = instructionMap[oldInstruction];
-            if (oldInstruction.Operand is Instruction target && instructionMap.TryGetValue(target, out var mappedTarget))
-                cloned.Operand = mappedTarget;
-            else if (oldInstruction.Operand is Instruction[] targets)
-                cloned.Operand = targets.Select(t => instructionMap[t]).ToArray();
+            cloned.Operand = oldInstruction.Operand switch
+            {
+                Instruction target when instructionMap.TryGetValue(target, out var mappedTarget) => mappedTarget,
+                Instruction[] targets => targets.Select(t => instructionMap[t]).ToArray(),
+                _ => cloned.Operand
+            };
         }
 
-        var handlers = oldBody.ExceptionHandlers
-            .Where(handler => handler.TryStart is null || instructionMap.ContainsKey(handler.TryStart));
-        
-        foreach (var handler in handlers)
-        {
-            var clonedHandler = new ExceptionHandler(handler.HandlerType)
+        var clonedHandlers = oldBody.ExceptionHandlers
+            .Where(handler => handler.TryStart is null || instructionMap.ContainsKey(handler.TryStart))
+            .Select(handler=> new ExceptionHandler(handler.HandlerType)
             {
                 CatchType = handler.CatchType is not null ? ImportTypeForOwner(handler.CatchType, bodyMethod) : null,
                 TryStart = handler.TryStart is not null ? instructionMap[handler.TryStart] : null,
@@ -127,8 +126,11 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
                 HandlerStart = handler.HandlerStart is not null && instructionMap.TryGetValue(handler.HandlerStart, out var handlerStart) ? handlerStart : null,
                 HandlerEnd = handler.HandlerEnd is not null && instructionMap.TryGetValue(handler.HandlerEnd, out var handlerEnd) ? handlerEnd : null,
                 FilterStart = handler.FilterStart is not null && instructionMap.TryGetValue(handler.FilterStart, out var filterStart) ? filterStart : null
-            };
-            newBody.ExceptionHandlers.Add(clonedHandler);
+            });
+        
+        foreach (var handler in clonedHandlers)
+        {
+            newBody.ExceptionHandlers.Add(handler);
         }
 
         oldBody.Instructions.Clear();
@@ -232,10 +234,7 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
         Instructions.Add(Processor.Create(OpCodes.Ldloc, contextVariable));
         Instructions.Add(Processor.Create(OpCodes.Ldloc, aspectsArrayVar));
 
-        if (targetMethod.IsStatic)
-            Instructions.Add(Processor.Create(OpCodes.Ldnull));
-        else
-            Instructions.Add(Processor.Create(OpCodes.Ldarg_0));
+        Instructions.Add(targetMethod.IsStatic ? Processor.Create(OpCodes.Ldnull) : Processor.Create(OpCodes.Ldarg_0));
 
         var targetMethodRef = BuildScopedMethodReference(targetMethod);
         Instructions.Add(Processor.Create(OpCodes.Ldftn, targetMethodRef));
@@ -426,20 +425,21 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
     // Rebound generic references must retain their owner; the cache keys do not include it.
     private TypeReference RebindTypeArgument(TypeReference type, MethodDefinition thunk)
     {
-        if (type is GenericParameter gp && gp.Type == GenericParameterType.Method &&
-            gp.Position < thunk.GenericParameters.Count)
-            return thunk.GenericParameters[gp.Position];
-
-        if (type is GenericInstanceType git)
+        switch (type)
         {
-            var element = ModuleCache.ImportReference(git.ElementType);
-            var instance = new GenericInstanceType(element);
-            foreach (var arg in git.GenericArguments)
-                instance.GenericArguments.Add(RebindTypeArgument(arg, thunk));
-            return ModuleCache.Module.ImportReference(instance);
+            case GenericParameter { Type: GenericParameterType.Method } gp when gp.Position < thunk.GenericParameters.Count:
+                return thunk.GenericParameters[gp.Position];
+            case GenericInstanceType git:
+            {
+                var element = ModuleCache.ImportReference(git.ElementType);
+                var instance = new GenericInstanceType(element);
+                foreach (var arg in git.GenericArguments)
+                    instance.GenericArguments.Add(RebindTypeArgument(arg, thunk));
+                return ModuleCache.Module.ImportReference(instance);
+            }
+            default:
+                return type;
         }
-
-        return type;
     }
 
     private MethodReference BuildScopedMethodReference(MethodDefinition targetMethod)
@@ -472,15 +472,13 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
 
         var imported = ModuleCache.Module.ImportReference(methodRef);
 
-        if (targetMethod.HasGenericParameters)
+        if (!targetMethod.HasGenericParameters) return imported;
         {
             var gim = new GenericInstanceMethod(imported);
             foreach (var gp in targetMethod.GenericParameters)
                 gim.GenericArguments.Add(gp);
             return ModuleCache.Module.ImportReference(gim);
         }
-
-        return imported;
     }
 
     private RunnerDispatch ResolveRunnerDispatch(TypeReference returnType, TypeReference contextType)
@@ -598,44 +596,38 @@ internal class MethodBodyBuilder(MethodDefinition method, ILProcessor processor,
 
     private TypeReference ImportTypeForOwner(TypeReference typeRef, MethodDefinition? ownerMethod)
     {
-        if (typeRef is GenericParameter gp)
+        switch (typeRef)
         {
-            if (gp.Type == GenericParameterType.Type && gp.Position < Method.DeclaringType.GenericParameters.Count)
+            case GenericParameter { Type: GenericParameterType.Type } gp when gp.Position < Method.DeclaringType.GenericParameters.Count:
                 return Method.DeclaringType.GenericParameters[gp.Position];
-
-            if (ownerMethod is not null && gp.Type == GenericParameterType.Method && gp.Position < ownerMethod.GenericParameters.Count)
+            case GenericParameter gp when ownerMethod is not null && gp.Type == GenericParameterType.Method && gp.Position < ownerMethod.GenericParameters.Count:
                 return ownerMethod.GenericParameters[gp.Position];
-
-            if (gp.Type == GenericParameterType.Method && gp.Position < Method.GenericParameters.Count)
+            case GenericParameter { Type: GenericParameterType.Method } gp when gp.Position < Method.GenericParameters.Count:
                 return Method.GenericParameters[gp.Position];
-
-            return ModuleCache.Module.ImportReference(typeRef);
+            case GenericParameter:
+                return ModuleCache.Module.ImportReference(typeRef);
+            case ByReferenceType brt:
+                return new ByReferenceType(ImportTypeForOwner(brt.ElementType, ownerMethod));
+            case PointerType pt:
+                return new PointerType(ImportTypeForOwner(pt.ElementType, ownerMethod));
+            case ArrayType at:
+            {
+                var arrayType = new ArrayType(ImportTypeForOwner(at.ElementType, ownerMethod), at.Rank);
+                for (var i = 0; i < at.Dimensions.Count; i++)
+                    arrayType.Dimensions[i] = at.Dimensions[i];
+                return arrayType;
+            }
+            case GenericInstanceType git:
+            {
+                var element = ModuleCache.ImportReference(git.ElementType);
+                var instance = new GenericInstanceType(element);
+                foreach (var arg in git.GenericArguments)
+                    instance.GenericArguments.Add(ImportTypeForOwner(arg, ownerMethod));
+                return ModuleCache.Module.ImportReference(instance);
+            }
+            default:
+                return ModuleCache.Module.ImportReference(typeRef);
         }
-
-        if (typeRef is ByReferenceType brt)
-            return new ByReferenceType(ImportTypeForOwner(brt.ElementType, ownerMethod));
-
-        if (typeRef is PointerType pt)
-            return new PointerType(ImportTypeForOwner(pt.ElementType, ownerMethod));
-
-        if (typeRef is ArrayType at)
-        {
-            var arrayType = new ArrayType(ImportTypeForOwner(at.ElementType, ownerMethod), at.Rank);
-            for (var i = 0; i < at.Dimensions.Count; i++)
-                arrayType.Dimensions[i] = at.Dimensions[i];
-            return arrayType;
-        }
-
-        if (typeRef is GenericInstanceType git)
-        {
-            var element = ModuleCache.ImportReference(git.ElementType);
-            var instance = new GenericInstanceType(element);
-            foreach (var arg in git.GenericArguments)
-                instance.GenericArguments.Add(ImportTypeForOwner(arg, ownerMethod));
-            return ModuleCache.Module.ImportReference(instance);
-        }
-
-        return ModuleCache.Module.ImportReference(typeRef);
     }
 
     private PropertyDefinition? FindProperty(TypeDefinition typeDef, string name)
