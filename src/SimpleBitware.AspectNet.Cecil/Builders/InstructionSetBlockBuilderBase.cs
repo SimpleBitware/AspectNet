@@ -18,32 +18,6 @@ internal abstract class InstructionSetBlockBuilderBase<TBuilder>(MethodDefinitio
     where TBuilder : InstructionSetBlockBuilderBase<TBuilder>
 {
     /// <summary>
-    /// Iterates over items using an onion pattern, where each iteration wraps the previous instructions.
-    /// </summary>
-    /// <typeparam name="T">The type of items to iterate over.</typeparam>
-    /// <param name="items">The collection of items to iterate over.</param>
-    /// <param name="initialInstructionSet">The initial instruction set to start with.</param>
-    /// <param name="function">A function that produces an instruction set for each item, receiving the builder, item, and current instruction set.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// The onion pattern creates nested instruction blocks where each iteration's output becomes
-    /// the input for the next iteration, creating a layered structure.
-    /// </remarks>
-    [Obsolete("Prefer MethodBodyBuilder.MoveBodyToHelperMethod + EmitRunnerInvocation so exception handling lives in C# AspectRunner.")]
-    public TBuilder ForEachAsOnion<T>(IEnumerable<T> items, InstructionSet initialInstructionSet, Func<InstructionsSetBlockBuilder, T, InstructionSet, InstructionSet> function)
-    {
-        var currentInstructionSet = initialInstructionSet;
-        foreach (var item in items)
-        {
-            var blockBuilder = new InstructionsSetBlockBuilder(Method, Processor, ModuleCache);
-            currentInstructionSet = function(blockBuilder, item, currentInstructionSet);
-        }
-
-        Instructions.AddRange(currentInstructionSet.Instructions);
-        return (TBuilder)this;
-    }
-
-    /// <summary>
     /// Adds an instance variable block with an instance of type T created by the provided function.
     /// </summary>
     /// <typeparam name="T">The type of instance to create.</typeparam>
@@ -187,41 +161,6 @@ internal abstract class InstructionSetBlockBuilderBase<TBuilder>(MethodDefinitio
     private TBuilder AddInstructions(InstructionSet instructionSet)
     {
         Instructions.AddRange(instructionSet.Instructions);
-        return (TBuilder)this;
-    }
-
-    /// <summary>
-    /// Creates and adds a try-catch-finally block built by the provided function.
-    /// </summary>
-    /// <param name="tryBlockBuilder">A delegate that receives a <see cref="InstructionsSetBlockBuilder"/> and returns an <see cref="InstructionSet"/>.</param>
-    /// <param name="catchBlockBuilder">A delegate that receives a <see cref="InstructionsSetBlockBuilder"/> and returns an <see cref="InstructionSet"/>.</param>
-    /// <param name="finallyBlockBuilder">A delegate that receives a <see cref="InstructionsSetBlockBuilder"/> and returns an <see cref="InstructionSet"/>.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// Retained for compatibility; prefer delegating exception handling to <see cref="AspectRunner"/>.
-    /// </remarks>
-    [Obsolete("Prefer AspectRunner for exception handling instead of emitting per-aspect IL try-catch blocks.")]
-    public TBuilder AddTryCatch(
-        Func<InstructionsSetBlockBuilder, InstructionSet> tryBlockBuilder,
-        Func<InstructionsSetBlockBuilder, InstructionSet> catchBlockBuilder,
-        Func<InstructionsSetBlockBuilder, InstructionSet> finallyBlockBuilder)
-    {
-        var tryInstructionsSetBlockBuilder = new InstructionsSetBlockBuilder(Method, Processor, ModuleCache);
-        var catchInstructionsSetBlockBuilder = new InstructionsSetBlockBuilder(Method, Processor, ModuleCache);
-        var finallyInstructionsSetBlockBuilder = new InstructionsSetBlockBuilder(Method, Processor, ModuleCache);
-
-        var blockBuilder = new TryCatchBuilder(Method, Processor, ModuleCache);
-        blockBuilder
-            .StartTry()
-            .AddInstructions(tryBlockBuilder(tryInstructionsSetBlockBuilder))
-            .EndTry()
-            .StartCatch()
-            .AddInstructions(catchBlockBuilder(catchInstructionsSetBlockBuilder))
-            .EndCatch()
-            .StartFinally()
-            .AddInstructions(finallyBlockBuilder(finallyInstructionsSetBlockBuilder))
-            .EndFinally();
-        Instructions.AddRange(blockBuilder.Build().Instructions);
         return (TBuilder)this;
     }
 

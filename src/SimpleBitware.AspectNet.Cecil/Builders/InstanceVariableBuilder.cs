@@ -193,42 +193,6 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
         return this;
     }
 
-    [Obsolete("Use SetParametersDictionaryProperty to capture AspectNetParameterInfo entries including parameter types and kinds.")]
-    public InstanceVariableBuilder SetDictionaryProperty<TKey, TValue>(
-        VariableDefinition? variableDefinition,
-        MethodReference? getMethodReference,
-        IList<ParameterDefinition> parameters)
-    {
-        if (variableDefinition is not null && getMethodReference is not null)
-        {
-            var addToDictionary = ModuleCache.ImportReference(
-                typeof(Dictionary<TKey, TValue>).GetMethod(
-                    nameof(Dictionary<TKey, TValue>.Add),
-                    [typeof(TKey), typeof(TValue)])!);
-
-            for (var i = 0; i < parameters.Count; i++)
-            {
-                var param = parameters[i];
-                var paramName = string.IsNullOrEmpty(param.Name) ? $"arg{i}" : param.Name;
-
-                Instructions.AddRange(
-                [
-                    Processor.Create(OpCodes.Ldloc, variableDefinition),
-                    Processor.Create(OpCodes.Callvirt, getMethodReference),
-                    Processor.Create(OpCodes.Ldstr, paramName),
-                    Processor.Create(OpCodes.Ldarg, param),
-                ]);
-
-                if (param.ParameterType.IsValueType || param.ParameterType is GenericParameter)
-                    Instructions.Add(Processor.Create(OpCodes.Box, param.ParameterType));
-
-                Instructions.Add(Processor.Create(OpCodes.Callvirt, addToDictionary));
-            }
-        }
-
-        return this;
-    }
-
     /// <summary>
     /// Populates the <see cref="AspectNetAttributeContext.Parameters"/> dictionary with
     /// <see cref="AspectNetParameterInfo"/> instances via the 3-argument constructor.
@@ -369,9 +333,6 @@ internal class InstanceVariableBuilder(MethodDefinition method, ILProcessor proc
             return false;
 
         var resolved = ModuleCache.Resolve(elementType);
-        if (resolved is null)
-            return false;
-
         return resolved.CustomAttributes.Any(a =>
             a.AttributeType.FullName == "System.Runtime.CompilerServices.IsByRefLikeAttribute");
     }

@@ -129,51 +129,6 @@ internal class InstructionsSetBlockBuilder(MethodDefinition method, ILProcessor 
         return this;
     }
 
-    /// <summary>
-    /// Generates IL to rethrow an exception when a condition is equal to a specific value.
-    /// </summary>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// Retained for compatibility; prefer delegating exception handling to <see cref="AspectRunner"/>.
-    /// </remarks>
-    [Obsolete("Prefer AspectRunner for exception handling instead of emitting IL rethrow blocks.")]
-    public InstructionsSetBlockBuilder RethrowWhenEqual()
-    {
-        var skipToInstruction = Processor.Create(OpCodes.Nop);
-        Instructions.AddRange([
-            Processor.Create(OpCodes.Bne_Un_S, skipToInstruction),
-            Processor.Create(OpCodes.Rethrow),
-            skipToInstruction
-        ]);
-
-        return this;
-    }
-
-    /// <summary>
-    /// Generates IL to throw an exception if a condition is true.
-    /// </summary>
-    /// <param name="variable">The variable to use in the condition check.</param>
-    /// <param name="methodReference">The method to call to obtain the exception value.</param>
-    /// <returns>The current builder instance for method chaining.</returns>
-    /// <remarks>
-    /// Retained for compatibility; prefer delegating exception handling to <see cref="AspectRunner"/>.
-    /// </remarks>
-    [Obsolete("Prefer AspectRunner for exception handling instead of emitting IL throw blocks.")]
-    public InstructionsSetBlockBuilder ThrowWhenDifferent(VariableDefinition variable, MethodReference? methodReference)
-    {
-        var skipToInstruction = Processor.Create(OpCodes.Nop);
-        AddInstructions([
-                Processor.Create(OpCodes.Brfalse_S, skipToInstruction)
-            ])
-            .ExecuteInstanceMethod(variable, methodReference)
-            .AddInstructions([
-                Processor.Create(OpCodes.Throw),
-                skipToInstruction
-            ]);
-
-        return this;
-    }
-
     public InstructionsSetBlockBuilder GoToWhenFalse(VariableDefinition condition, Instruction targetInstruction)
     {
         AddInstructions([
