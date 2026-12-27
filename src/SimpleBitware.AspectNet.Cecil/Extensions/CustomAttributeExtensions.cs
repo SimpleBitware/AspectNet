@@ -32,81 +32,38 @@ internal static class CustomAttributeExtensions
             : DefaultPriority;
     }
 
-    /// <summary>
-    /// Determines whether a collection of custom attributes contains any attributes with the specified full names.
-    /// </summary>
     /// <param name="customAttributes">The collection of custom attributes to search.</param>
-    /// <param name="excludeFromWeavingAttributes">The full names of attributes to filter by.</param>
-    /// <returns><c>true</c> if any of the specified attributes are found; otherwise, <c>false</c>.</returns>
-    /// <remarks>
-    /// This method is used to check if certain attributes (like exclusion attributes) are present
-    /// before applying aspect weaving logic.
-    /// </remarks>
-    public static bool ContainsFilterAttributes(this IList<CustomAttribute> customAttributes, TypeReference[] excludeFromWeavingAttributes)
+    extension(IList<CustomAttribute> customAttributes)
     {
-        return customAttributes.Any(x => excludeFromWeavingAttributes.Any(a => a.FullName == x.AttributeType.FullName));
-    }
-
-    /// <summary>
-    /// Gets all custom attributes that are derived from the specified base aspect attribute type.
-    /// </summary>
-    /// <param name="customAttributes">The collection of custom attributes to filter.</param>
-    /// <param name="baseAspectNetAttribute">The base aspect attribute type to check inheritance against.</param>
-    /// <returns>An array of custom attributes that derive from the base aspect attribute.</returns>
-    /// <remarks>
-    /// This method uses the module cache to determine inheritance relationships and filter
-    /// attributes that are aspect-related. It's essential for collecting all applicable aspects
-    /// for a given method or type.
-    /// </remarks>
-    public static CustomAttribute[] GetAspectNetDerivedAttributes(this IList<CustomAttribute> customAttributes, TypeDefinition baseAspectNetAttribute)
-    {
-        return customAttributes
-            .Where(customAttribute => baseAspectNetAttribute.Module.Cache().IsAspect(customAttribute.AttributeType, baseAspectNetAttribute))
-            .ToArray();
-    }
-
-    public static PropertyAssignment[] GetAttributePropertyAssignments(this CustomAttribute attribute)
-    {
-        var assignments = new List<PropertyAssignment>();
-        var attributeType = attribute.AttributeType.Module.Cache().Resolve(attribute.AttributeType);
-
-        foreach (var namedArgument in attribute.Properties)
+        /// <summary>
+        /// Determines whether a collection of custom attributes contains any attributes with the specified full names.
+        /// </summary>
+        /// <param name="excludeFromWeavingAttributes">The full names of attributes to filter by.</param>
+        /// <returns><c>true</c> if any of the specified attributes are found; otherwise, <c>false</c>.</returns>
+        /// <remarks>
+        /// This method is used to check if certain attributes (like exclusion attributes) are present
+        /// before applying aspect weaving logic.
+        /// </remarks>
+        public bool ContainsFilterAttributes(TypeReference[] excludeFromWeavingAttributes)
         {
-            // Search the hierarchy for the property definition
-            var propertyDef = FindPropertyInHierarchy(attributeType, namedArgument.Name);
-
-            if (propertyDef?.SetMethod is { IsPublic: true })
-            {
-                assignments.Add(new PropertyAssignment
-                {
-                    Setter = attribute.AttributeType.Module.Cache().ImportReference(propertyDef.SetMethod),
-                    Value = namedArgument.Argument.Value
-                });
-            }
+            return customAttributes.Any(x => excludeFromWeavingAttributes.Any(a => a.FullName == x.AttributeType.FullName));
         }
 
-        return assignments.ToArray();
-    }
-
-    private static PropertyDefinition? FindPropertyInHierarchy(TypeDefinition type, string propertyName)
-    {
-        var currentType = type;
-
-        while (currentType != null)
+        /// <summary>
+        /// Gets all custom attributes that are derived from the specified base aspect attribute type.
+        /// </summary>
+        /// <param name="baseAspectNetAttribute">The base aspect attribute type to check inheritance against.</param>
+        /// <returns>An array of custom attributes that derive from the base aspect attribute.</returns>
+        /// <remarks>
+        /// This method uses the module cache to determine inheritance relationships and filter
+        /// attributes that are aspect-related. It's essential for collecting all applicable aspects
+        /// for a given method or type.
+        /// </remarks>
+        public CustomAttribute[] GetAspectNetDerivedAttributes(TypeDefinition baseAspectNetAttribute)
         {
-            // Check if the property exists on the current level
-            var prop = currentType.Properties.FirstOrDefault(p => p.Name == propertyName);
-            if (prop != null) return prop;
-
-            // Move up to the base type
-            // BaseType is a TypeReference, so we must Resolve() it to get a TypeDefinition
-            var baseTypeRef = currentType.BaseType;
-            if (baseTypeRef == null || baseTypeRef.FullName == typeof(object).FullName) 
-                break;
-
-            currentType = baseTypeRef.Resolve();
+            return customAttributes
+                .Where(customAttribute => customAttribute.AttributeType.Module.Cache().IsAspect(customAttribute.AttributeType, baseAspectNetAttribute))
+                .ToArray();
         }
-
-        return null;
     }
 }

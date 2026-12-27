@@ -14,16 +14,9 @@
 /// [AspectNet(Priority = 1)]
 /// </code>
 /// </example>
-[AttributeUsage( AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor, AllowMultiple = true)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor, AllowMultiple = true)]
 public abstract class AbstractAspectNetAttribute : Attribute, IAspectNetAttribute
 {
-    /// <summary>
-    /// Gets the service provider registered with <c>UseAspectNet</c>.
-    /// </summary>
-    /// <remarks>The provider is captured when the aspect instance is created.</remarks>
-    /// <value>Defaults to <see langword="null"/> if no provider has been registered.</value>
-    protected readonly IServiceProvider? ServiceProvider = AspectNetDependencyInjection.ServiceProvider;
-    
     /// <summary>
     /// Gets or sets the execution priority.
     /// </summary>

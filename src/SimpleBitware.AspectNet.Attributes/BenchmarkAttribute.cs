@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 
@@ -20,10 +19,9 @@ namespace SimpleBitware.AspectNet.Attributes;
 /// </code>
 /// </example>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor)]
-public class BenchmarkAttribute: AbstractAspectNetAttribute
+public class BenchmarkAttribute : AbstractAspectNetAttribute
 {
-    private const string StopwatchDataKey = nameof(BenchmarkAttribute);
-    private readonly ILogger<BenchmarkAttribute> logger;
+    private const string StopwatchDataKey = "Stopwatch";
 
     /// <summary>
     /// Gets or sets the <see cref="TimeSpan"/> format used for the benchmark log value.
@@ -32,18 +30,9 @@ public class BenchmarkAttribute: AbstractAspectNetAttribute
     public string Format { get; set; } = @"dd\:hh\:mm\:ss\.ffffff";
 
     /// <summary>
-    /// Initializes a benchmark aspect and resolves the logging service.
+    /// Starts measuring the invocation duration.
     /// </summary>
-    /// <exception cref="ArgumentNullException">
-    /// Thrown when AspectNet has no service provider configured.
-    /// Application's IoC needs to be registered using <see cref="SimpleBitware.AspectNet.Abstractions.Extensions.DependencyInjection.ServiceProviderExtensions.UseAspectNet"/>.
-    /// </exception>
-    public BenchmarkAttribute()
-    {
-        logger = ServiceProvider?.GetRequiredService<ILogger<BenchmarkAttribute>>() ?? throw new ArgumentNullException(nameof(ServiceProvider));
-    }
-
-    /// <inheritdoc />
+    /// <param name="context">The context used to store the stopwatch.</param>
     public override void OnEntry(AspectNetAttributeContext context)
     {
         var stopwatch = new Stopwatch();
@@ -52,7 +41,10 @@ public class BenchmarkAttribute: AbstractAspectNetAttribute
         base.OnEntry(context);
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Stops measuring and logs the invocation duration.
+    /// </summary>
+    /// <param name="context">The context containing the stopwatch and member information.</param>
     public override void OnExit(AspectNetAttributeContext context)
     {
         base.OnExit(context);
@@ -62,6 +54,7 @@ public class BenchmarkAttribute: AbstractAspectNetAttribute
 
     private void LogBenchmark(AspectNetAttributeContext context)
     {
+        var logger = context.GetCachedService<ILogger<BenchmarkAttribute>>();
         logger.LogInformation("{0}.{1} run for {2}", context.ClassType.FullName, context.MemberName, GetStopwatch(context)?.Elapsed.ToString(Format, CultureInfo.InvariantCulture) ?? "error");
     }
 

@@ -22,6 +22,11 @@ internal class ModuleCache(ModuleDefinition module)
     public ModuleDefinition Module { get; } = module ?? throw new ArgumentNullException(nameof(module));
 
     /// <summary>
+    /// Gets the context property references shared by methods in this module.
+    /// </summary>
+    public AspectContextReferences ContextReferences => LazyInitializer.EnsureInitialized(ref field, () => new AspectContextReferences(this))!;
+
+    /// <summary>
     /// Gets all cached items.
     /// </summary>
     /// <returns>An array containing all cached items.</returns>
@@ -30,12 +35,12 @@ internal class ModuleCache(ModuleDefinition module)
         return typeDefinitions.Keys
             .Concat(typeReferences.Keys)
             .Concat(methodReferences.Keys)
-            .Concat(methodBaseReferences.Values.Select(x=>x.FullName))
+            .Concat(methodBaseReferences.Values.Select(x => x.FullName))
             .Concat(aspectCache.Keys)
             .Concat(inheritanceCache.Keys)
             .ToArray();
     }
-    
+
     /// <summary>
     /// Resolves a type reference to its type definition with caching.
     /// </summary>
@@ -50,7 +55,7 @@ internal class ModuleCache(ModuleDefinition module)
         var resolvedTypeDefinition = typeReference.Resolve();
         if (resolvedTypeDefinition != null)
             typeDefinitions[typeReference.FullName] = resolvedTypeDefinition;
-    
+
         return resolvedTypeDefinition ?? throw new ArgumentException($"TypeDefinition not found for {typeReference.FullName}");
     }
 
@@ -62,13 +67,13 @@ internal class ModuleCache(ModuleDefinition module)
     /// <exception cref="ArgumentException">Thrown when the type reference cannot be imported.</exception>
     public TypeReference ImportReference(Type type)
     {
-        if (typeReferences.TryGetValue(type.FullName, out var cached))
+        if (type.FullName is not null && typeReferences.TryGetValue(type.FullName, out var cached))
             return cached;
-        
+
         var importedTypeReference = Module.ImportReference(type);
         if (importedTypeReference != null)
             typeReferences.TryAdd(importedTypeReference.FullName, importedTypeReference);
-    
+
         return importedTypeReference ?? throw new ArgumentException($"TypeReference not found for {type.FullName}");
     }
 
@@ -82,25 +87,25 @@ internal class ModuleCache(ModuleDefinition module)
     {
         if (typeReferences.TryGetValue(typeReference.FullName, out var cached))
             return cached;
-        
+
         var importedTypeReference = Module.ImportReference(typeReference);
         if (importedTypeReference != null)
             typeReferences.TryAdd(importedTypeReference.FullName, importedTypeReference);
-    
+
         return importedTypeReference ?? throw new ArgumentException($"TypeReference not found for {typeReference.FullName}");
     }
-    
+
     /// <summary>
     /// Imports a method base as a method reference.
     /// </summary>
     /// <param name="method">The method base to import, or null.</param>
-    /// <returns>The imported method reference</returns>
+    /// <returns>The imported method reference.</returns>
     /// <exception cref="ArgumentException">Thrown when the method reference cannot be imported.</exception>
     public MethodReference ImportReference(MethodBase method)
     {
         if (methodBaseReferences.TryGetValue(method.MethodHandle, out var cached))
             return cached;
-        
+
         var importedMethodReference = Module.ImportReference(method);
         if (importedMethodReference != null)
             methodBaseReferences.TryAdd(method.MethodHandle, importedMethodReference);
@@ -124,30 +129,28 @@ internal class ModuleCache(ModuleDefinition module)
 
         return methodReference;
     }
-    
+
     /// <summary>
-    /// Imports a method reference from a type definition by name and parameter count.
+    /// Imports a method reference (including generic instance methods) into the target module with caching.
     /// </summary>
-    /// <param name="typeDefinition">The type definition containing the method.</param>
-    /// <param name="name">The name of the method.</param>
-    /// <param name="paramCount">The number of parameters the method should have.</param>
+    /// <param name="methodReference">The method reference to import.</param>
     /// <returns>The imported method reference.</returns>
-    public MethodReference ImportReference(TypeDefinition typeDefinition, string name, int paramCount)
+    public MethodReference ImportReference(MethodReference methodReference)
     {
-        var key = $"{typeDefinition.FullName}:{name}({paramCount})";
-        if(methodReferences.TryGetValue(key, out var cachedMethodReference))
+        if (methodReference is null)
+            throw new ArgumentNullException(nameof(methodReference));
+
+        var key = methodReference.FullName;
+        if (methodReferences.TryGetValue(key, out var cachedMethodReference))
             return cachedMethodReference;
-        
-        var method = typeDefinition.Methods.FirstOrDefault(m => m.Name == name && m.Parameters.Count == paramCount);
-        
-        var methodReference = (method == null && typeDefinition.BaseType != null)
-            ? ImportReference(Resolve(typeDefinition.BaseType), name, paramCount)
-            : Module.ImportReference(method);
-        
-        methodReferences.TryAdd(key, methodReference);
-        return methodReference;
+
+        var imported = Module.ImportReference(methodReference);
+        if (imported != null)
+            methodReferences.TryAdd(key, imported);
+
+        return imported ?? throw new ArgumentException($"MethodReference not found for {methodReference.FullName}");
     }
-    
+
     /// <summary>
     /// Determines whether a type reference represents an aspect type, with caching.
     /// </summary>
@@ -162,7 +165,7 @@ internal class ModuleCache(ModuleDefinition module)
 
         result = InheritsFrom(Resolve(typeReference), baseType);
         aspectCache.TryAdd(fullName, result);
-        
+
         return result;
     }
 
@@ -174,10 +177,10 @@ internal class ModuleCache(ModuleDefinition module)
     /// <returns><c>true</c> if the type inherits from the base type; otherwise, <c>false</c>.</returns>
     private bool InheritsFrom(TypeDefinition? type, TypeDefinition baseType)
     {
-        if (type == null) 
+        if (type == null)
             return false;
-    
-        if (type.FullName == baseType.FullName) 
+
+        if (type.FullName == baseType.FullName)
             return true;
 
         if (inheritanceCache.TryGetValue(type.FullName, out var result))
@@ -196,7 +199,7 @@ internal class ModuleCache(ModuleDefinition module)
         }
         catch
         {
-            result = false; 
+            result = false;
         }
 
         inheritanceCache.TryAdd(type.FullName, result);

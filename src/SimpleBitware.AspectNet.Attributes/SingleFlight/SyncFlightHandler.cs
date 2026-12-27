@@ -17,7 +17,10 @@ public sealed class SyncFlightHandler(MemberExecutionReference memberExecutionRe
     private SyncFlight? activeFlight;
     private bool isLeader;
 
-    /// <inheritdoc cref="ISingleFlightHandler.OnEntry"/>
+    /// <summary>
+    /// Joins a synchronous flight or starts a new leader flight.
+    /// </summary>
+    /// <param name="context">The context containing the member metadata and arguments.</param>
     public void OnEntry(AspectNetAttributeContext context)
     {
         var candidate = new SyncFlight();
@@ -41,7 +44,10 @@ public sealed class SyncFlightHandler(MemberExecutionReference memberExecutionRe
         activeFlight = candidate;
     }
 
-    /// <inheritdoc cref="ISingleFlightHandler.OnSuccess"/>
+    /// <summary>
+    /// Publishes the leader's successful result to waiting callers.
+    /// </summary>
+    /// <param name="context">The context containing the leader's result.</param>
     public void OnSuccess(AspectNetAttributeContext context)
     {
         if (!isLeader || activeFlight == null)
@@ -52,7 +58,10 @@ public sealed class SyncFlightHandler(MemberExecutionReference memberExecutionRe
         isLeader = false;
     }
 
-    /// <inheritdoc cref="ISingleFlightHandler.OnException"/>
+    /// <summary>
+    /// Publishes the leader's exception to waiting callers.
+    /// </summary>
+    /// <param name="context">The context containing the leader's exception.</param>
     public void OnException(AspectNetAttributeContext context)
     {
         if (!isLeader || activeFlight == null || context.Exception == null)
@@ -63,7 +72,10 @@ public sealed class SyncFlightHandler(MemberExecutionReference memberExecutionRe
         isLeader = false;
     }
 
-    /// <inheritdoc cref="ISingleFlightHandler.OnExit"/>
+    /// <summary>
+    /// Cleans up an unfinished leader flight and fails its waiting callers.
+    /// </summary>
+    /// <param name="context">The context for the invocation.</param>
     public void OnExit(AspectNetAttributeContext context)
     {
         // Defensive cleanup in case a leader exits without hitting OnSuccess or OnException

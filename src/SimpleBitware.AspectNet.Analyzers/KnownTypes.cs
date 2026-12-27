@@ -28,7 +28,7 @@ public sealed class KnownTypes
     public INamedTypeSymbol? ValueTaskOfT { get; }
     
     /// <summary>
-    /// Gets the symbol for the open generic <see cref="System.Collections.Generic.IAsyncEnumerable{T}"/> type.
+    /// Gets the symbol for the open generic <c>System.Collections.Generic.IAsyncEnumerable&lt;T&gt;</c> type.
     /// </summary>
     public INamedTypeSymbol? IAsyncEnumerableOfT { get; }
     
@@ -38,7 +38,7 @@ public sealed class KnownTypes
     public INamedTypeSymbol? IEnumeratorOfT { get; }
     
     /// <summary>
-    /// Gets the symbol for the open generic <see cref="System.Collections.Generic.IAsyncEnumerator{T}"/> type.
+    /// Gets the symbol for the open generic <c>System.Collections.Generic.IAsyncEnumerator&lt;T&gt;</c> type.
     /// </summary>
     public INamedTypeSymbol? IAsyncEnumeratorOfT { get; }
     
@@ -48,7 +48,7 @@ public sealed class KnownTypes
     public INamedTypeSymbol? IDisposable { get; }
     
     /// <summary>
-    /// Gets the symbol for <see cref="System.IAsyncDisposable"/>.
+    /// Gets the symbol for <c>System.IAsyncDisposable</c>.
     /// </summary>
     public INamedTypeSymbol? IAsyncDisposable { get; }
     
@@ -63,10 +63,10 @@ public sealed class KnownTypes
         INamedTypeSymbol? taskOfT,
         INamedTypeSymbol? valueTask,
         INamedTypeSymbol? valueTaskOfT,
-        INamedTypeSymbol? iAsyncEnumerableOfT,
         INamedTypeSymbol? iEnumeratorOfT,
-        INamedTypeSymbol? iAsyncEnumeratorOfT,
         INamedTypeSymbol? iDisposable,
+        INamedTypeSymbol? iAsyncEnumerableOfT,
+        INamedTypeSymbol? iAsyncEnumeratorOfT,
         INamedTypeSymbol? iAsyncDisposable)
     {
         TargetAttribute = targetAttribute;
@@ -74,10 +74,10 @@ public sealed class KnownTypes
         TaskOfT = taskOfT;
         ValueTask = valueTask;
         ValueTaskOfT = valueTaskOfT;
-        IAsyncEnumerableOfT = iAsyncEnumerableOfT;
         IEnumeratorOfT = iEnumeratorOfT;
-        IAsyncEnumeratorOfT = iAsyncEnumeratorOfT;
         IDisposable = iDisposable;
+        IAsyncEnumerableOfT = iAsyncEnumerableOfT;
+        IAsyncEnumeratorOfT = iAsyncEnumeratorOfT;
         IAsyncDisposable = iAsyncDisposable;
     }
 
@@ -90,14 +90,15 @@ public sealed class KnownTypes
     public static KnownTypes Create(Compilation compilation, INamedTypeSymbol targetAttribute)
         => new(
             targetAttribute,
-            compilation.GetTypeByMetadataName("System.Threading.Tasks.Task"),
-            compilation.GetTypeByMetadataName("System.Threading.Tasks.Task`1"),
-            compilation.GetTypeByMetadataName("System.Threading.Tasks.ValueTask"),
-            compilation.GetTypeByMetadataName("System.Threading.Tasks.ValueTask`1"),
+            compilation.GetTypeByMetadataName(typeof(Task).FullName!),
+            compilation.GetTypeByMetadataName(typeof(Task<>).FullName!),
+            compilation.GetTypeByMetadataName(typeof(ValueTask).FullName!),
+            compilation.GetTypeByMetadataName(typeof(ValueTask<>).FullName!),
+            compilation.GetTypeByMetadataName(typeof(IEnumerator<>).FullName!),
+            compilation.GetTypeByMetadataName(typeof(IDisposable).FullName!),
+            //not part of netstandard2.0
             compilation.GetTypeByMetadataName("System.Collections.Generic.IAsyncEnumerable`1"),
-            compilation.GetTypeByMetadataName("System.Collections.Generic.IEnumerator`1"),
             compilation.GetTypeByMetadataName("System.Collections.Generic.IAsyncEnumerator`1"),
-            compilation.GetTypeByMetadataName("System.IDisposable"),
             compilation.GetTypeByMetadataName("System.IAsyncDisposable"));
 
     /// <summary>Determines whether an attribute class is the configured target attribute.</summary>

@@ -3,6 +3,9 @@ namespace SimpleBitware.AspectNet.Abstractions.Attributes;
 /// <summary>
 /// Represents the runtime type, value, and passing semantics of a method parameter.
 /// </summary>
+/// <param name="type">The declared type of the parameter.</param>
+/// <param name="parameterValue">The value passed for the parameter.</param>
+/// <param name="kind">The parameter passing kind.</param>
 public sealed class AspectNetParameterInfo(
     Type type,
     object? parameterValue = null,
