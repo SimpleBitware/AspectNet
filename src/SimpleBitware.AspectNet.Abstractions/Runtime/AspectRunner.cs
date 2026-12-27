@@ -88,7 +88,7 @@ public static class AspectRunner
     {
         ValidateArguments(context, aspects, body);
 
-        Action pipeline = () =>
+        var pipeline = () =>
         {
             if (context.SkipMethodExecution)
                 return;
@@ -299,10 +299,15 @@ public static class AspectRunner
                     aspect.OnEntry(context);
                     if (context.SkipMethodExecution)
                     {
-                        if (context.ReturnValue is ValueTask skippedValueTask)
-                            await skippedValueTask.ConfigureAwait(false);
-                        else if (context.ReturnValue is Task skippedTask)
-                            await skippedTask.ConfigureAwait(false);
+                        switch (context.ReturnValue)
+                        {
+                            case ValueTask skippedValueTask:
+                                await skippedValueTask.ConfigureAwait(false);
+                                break;
+                            case Task skippedTask:
+                                await skippedTask.ConfigureAwait(false);
+                                break;
+                        }
 
                         aspect.OnSuccess(context);
                         return;
