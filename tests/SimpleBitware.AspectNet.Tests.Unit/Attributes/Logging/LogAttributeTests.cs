@@ -21,8 +21,8 @@ public class LogAttributeTests
     public void Lifecycle_Should_Use_Global_Settings_And_Local_Overrides_When_Configured()
     {
         //given
-        var oldFormat = LogAttribute.GlobalFormat;
-        var oldEvents = LogAttribute.GlobalEvents;
+        var oldFormat = LogAttribute.DefaultFormat;
+        var oldEvents = LogAttribute.DefaultEvents;
         try
         {
             var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(logger);
@@ -32,16 +32,16 @@ public class LogAttributeTests
             attribute.OnEntry(context);
             attribute.OnException(context);
             attribute.OnExit(context);
-            LogAttribute.GlobalFormat = "global {memberName}";
-            LogAttribute.GlobalEvents = LogEvents.OnExit;
+            LogAttribute.DefaultFormat = "global {memberName}";
+            LogAttribute.DefaultEvents = LogEvents.OnExit;
             attribute.OnEntry(context);
             attribute.OnExit(context);
             attribute.Format = string.Empty;
             attribute.Events = LogEvents.OnEntry;
             attribute.OnExit(context);
             attribute.OnEntry(context);
-            LogAttribute.GlobalFormat = "changed";
-            LogAttribute.GlobalEvents = LogEvents.None;
+            LogAttribute.DefaultFormat = "changed";
+            LogAttribute.DefaultEvents = LogEvents.None;
             attribute.OnEntry(context);
 
             //then
@@ -57,13 +57,13 @@ public class LogAttributeTests
                     ]));
                 Assert.That(attribute.Events, Is.EqualTo(LogEvents.OnEntry));
                 Assert.That(logger.RequestedServiceType, Is.EqualTo(typeof(ILogger<LogAttributeTests>)));
-                Assert.Throws<ArgumentNullException>(() => LogAttribute.GlobalFormat = null!);
+                Assert.Throws<ArgumentNullException>(() => LogAttribute.DefaultFormat = null!);
             }
         }
         finally
         {
-            LogAttribute.GlobalFormat = oldFormat;
-            LogAttribute.GlobalEvents = oldEvents;
+            LogAttribute.DefaultFormat = oldFormat;
+            LogAttribute.DefaultEvents = oldEvents;
         }
     }
 
