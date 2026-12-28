@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 using Mono.Collections.Generic;
@@ -14,13 +15,15 @@ internal static class TypeDefinitionExtensions
     // (Nullability, params, tuples, ref readonly, etc.)
     private static readonly HashSet<string> SignatureAttributeNames =
     [
+        typeof(DynamicAttribute).FullName,
+        typeof(TupleElementNamesAttribute).FullName,
+        typeof(ParamArrayAttribute).FullName,
+        
+        /* for types which do not exist in netstandard2.0 we need to use their hard coded full names */
         "System.Runtime.CompilerServices.NullableAttribute",
         "System.Runtime.CompilerServices.NullableContextAttribute",
-        "System.Runtime.CompilerServices.DynamicAttribute",
-        "System.Runtime.CompilerServices.TupleElementNamesAttribute",
         "System.Runtime.CompilerServices.IsReadOnlyAttribute",
-        "System.Runtime.CompilerServices.IsByRefLikeAttribute",
-        "System.ParamArrayAttribute"
+        "System.Runtime.CompilerServices.IsByRefLikeAttribute"
     ];
 
     private static readonly string ObjectTypeFullName = typeof(object).FullName!;
@@ -87,13 +90,14 @@ internal static class TypeDefinitionExtensions
             while (currentBase != null && currentBase.FullName != ObjectTypeFullName)
             {
                 // 1. Collect Methods (exclude property accessors — handled via inheritedProperties)
+                var scopedBase = currentBase;
                 var inheritedMethods = currentBase.Methods
                     .Where(method => !method.IsPrivate && method is { IsStatic: false, IsConstructor: false })
                     .Where(method => !method.IsGetter && !method.IsSetter)
                     .Where(method => method.CustomAttributes.All(a => a.AttributeType.FullName != aspectNetExcludeAttributeTypeReferenceFullName))
                     .Where(method =>
                     {
-                        var relativeSignature = method.FullName.Replace(currentBase.FullName, "");
+                        var relativeSignature = method.FullName.Replace(scopedBase.FullName, "");
                         return existingSignatures.Add(relativeSignature);
                     });
 
@@ -166,7 +170,7 @@ internal static class TypeDefinitionExtensions
         // Build generic substitutions by navigating the inheritance chain
         var substitutions = GetGenericSubstitutions(targetType, declaringType, module);
 
-        MethodAttributes attrs = baseMethod.Attributes;
+        var attrs = baseMethod.Attributes;
         attrs &= ~MethodAttributes.Abstract;
         attrs |= MethodAttributes.HideBySig;
 
@@ -193,7 +197,7 @@ internal static class TypeDefinitionExtensions
         // 2. Map Generics
         if (baseMethod.HasGenericParameters)
         {
-            for (int i = 0; i < baseMethod.GenericParameters.Count; i++)
+            for (var i = 0; i < baseMethod.GenericParameters.Count; i++)
             {
                 var gp = baseMethod.GenericParameters[i];
                 var newGp = new GenericParameter(gp.Name, bridge);
@@ -234,7 +238,7 @@ internal static class TypeDefinitionExtensions
         // 6. Generate IL
         var proc = bridge.Body.GetILProcessor();
         proc.Emit(OpCodes.Ldarg_0);
-        for (int i = 0; i < bridge.Parameters.Count; i++)
+        for (var i = 0; i < bridge.Parameters.Count; i++)
             proc.Emit(OpCodes.Ldarg, i + 1);
 
         proc.Emit(OpCodes.Call, baseMethodRef);
@@ -261,37 +265,33 @@ internal static class TypeDefinitionExtensions
                     : type;
             }
 
-            if (gp.Type == GenericParameterType.Type)
-            {
-                if (baseType is GenericInstanceType git1 && gp.Position < git1.GenericArguments.Count)
-                {
-                    return module.Cache().ImportReference(git1.GenericArguments[gp.Position]);
-                }
+            if (gp.Type != GenericParameterType.Type) 
+                return type;
+            
+            if (baseType is GenericInstanceType git1 && gp.Position < git1.GenericArguments.Count)
+                return module.Cache().ImportReference(git1.GenericArguments[gp.Position]);
 
-                if (targetType.HasGenericParameters && gp.Position < targetType.GenericParameters.Count)
-                {
-                    return targetType.GenericParameters[gp.Position];
-                }
-            }
+            if (targetType.HasGenericParameters && gp.Position < targetType.GenericParameters.Count)
+                return targetType.GenericParameters[gp.Position];
 
             return type;
         }
 
-        if (type is ArrayType at)
-            return new ArrayType(SafeReplace(at.ElementType, baseType, targetType, bridge, module, substitutions), at.Rank);
-
-        if (type is ByReferenceType brt)
-            return new ByReferenceType(SafeReplace(brt.ElementType, baseType, targetType, bridge, module, substitutions));
-
-        if (type is GenericInstanceType git)
+        switch (type)
         {
-            var instance = new GenericInstanceType(module.Cache().ImportReference(git.ElementType));
-            foreach (var arg in git.GenericArguments)
-                instance.GenericArguments.Add(SafeReplace(arg, baseType, targetType, bridge, module, substitutions));
-            return instance;
+            case ArrayType at:
+                return new ArrayType(SafeReplace(at.ElementType, baseType, targetType, bridge, module, substitutions), at.Rank);
+            case ByReferenceType brt:
+                return new ByReferenceType(SafeReplace(brt.ElementType, baseType, targetType, bridge, module, substitutions));
         }
 
-        return module.Cache().ImportReference(type);
+        if (type is not GenericInstanceType git) return module.Cache().ImportReference(type);
+        var instance = new GenericInstanceType(module.Cache().ImportReference(git.ElementType));
+        foreach (var arg in git.GenericArguments)
+            instance.GenericArguments.Add(SafeReplace(arg, baseType, targetType, bridge, module, substitutions));
+        
+        return instance;
+
     }
 
     private static Dictionary<GenericParameter, TypeReference> GetGenericSubstitutions(TypeDefinition targetType, TypeDefinition declaringType, ModuleDefinition module)
@@ -325,19 +325,21 @@ internal static class TypeDefinitionExtensions
         if (type is GenericParameter gp && substitutions.TryGetValue(gp, out var sub))
             return sub;
 
-        if (type.IsArray) return new ArrayType(SubstituteType(type.GetElementType(), substitutions, module), ((ArrayType)type).Rank);
-        if (type.IsByReference) return new ByReferenceType(SubstituteType(type.GetElementType(), substitutions, module));
+        if (type.IsArray) 
+            return new ArrayType(SubstituteType(type.GetElementType(), substitutions, module), ((ArrayType)type).Rank);
+        
+        if (type.IsByReference) 
+            return new ByReferenceType(SubstituteType(type.GetElementType(), substitutions, module));
 
-        if (type.IsGenericInstance)
-        {
-            var git = (GenericInstanceType)type;
-            var newGit = new GenericInstanceType(module.Cache().ImportReference(git.ElementType));
-            foreach (var arg in git.GenericArguments)
-                newGit.GenericArguments.Add(SubstituteType(arg, substitutions, module));
-            return newGit;
-        }
-
-        return module.Cache().ImportReference(type);
+        if (!type.IsGenericInstance) 
+            return module.Cache().ImportReference(type);
+        
+        var git = (GenericInstanceType)type;
+        var newGit = new GenericInstanceType(module.Cache().ImportReference(git.ElementType));
+        foreach (var arg in git.GenericArguments)
+            newGit.GenericArguments.Add(SubstituteType(arg, substitutions, module));
+        
+        return newGit;
     }
 
     private static void CopySignatureAttributes(ICustomAttributeProvider source, ICustomAttributeProvider target, ModuleDefinition module)
@@ -426,26 +428,25 @@ internal static class TypeDefinitionExtensions
         TypeDefinition baseAspectNetAttribute,
         TypeReference[] excludeFromWeavingAttributes)
     {
-        foreach (var property in properties)
-        {
-            if (property.CustomAttributes.ContainsFilterAttributes(excludeFromWeavingAttributes))
-                continue;
-
-            var propertyAspects = property.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttribute);
-            foreach (var accessor in new[] { property.GetMethod, property.SetMethod })
+        return properties
+            .Where(property => !property.CustomAttributes.ContainsFilterAttributes(excludeFromWeavingAttributes))
+            .SelectMany(property =>
             {
-                if (accessor is null || accessor.CustomAttributes.ContainsFilterAttributes(excludeFromWeavingAttributes))
-                    continue;
+                var propertyAspects = property.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttribute);
+                return new[] { property.GetMethod, property.SetMethod }
+                    .Where(accessor => accessor is not null
+                        && !accessor.CustomAttributes.ContainsFilterAttributes(excludeFromWeavingAttributes))
+                    .Select(accessor =>
+                    {
+                        var methodAspects = accessor.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttribute);
+                        var merged = methodAspects
+                            .Concat(propertyAspects)
+                            .Concat(classAspects)
+                            .ToArray();
 
-                var methodAspects = accessor.CustomAttributes.GetAspectNetDerivedAttributes(baseAspectNetAttribute);
-                var merged = methodAspects
-                    .Concat(propertyAspects)
-                    .Concat(classAspects)
-                    .ToArray();
-
-                if (merged.Length > 0)
-                    yield return new KeyValuePair<MethodDefinition, CustomAttribute[]>(accessor, merged);
-            }
-        }
+                        return new KeyValuePair<MethodDefinition, CustomAttribute[]>(accessor, merged);
+                    });
+            })
+            .Where(kvp => kvp.Value.Length > 0);
     }
 }
