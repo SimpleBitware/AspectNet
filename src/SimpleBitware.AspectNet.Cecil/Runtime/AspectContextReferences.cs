@@ -13,12 +13,10 @@ namespace SimpleBitware.AspectNet.Cecil.Runtime;
 /// </remarks>
 internal class AspectContextReferences(ModuleCache moduleCache)
 {
-    private static PropertyInfo GetContextProperty(string propertyName) =>
-        typeof(AspectNetAttributeContext).GetProperty(propertyName)
+    private static PropertyInfo GetContextProperty(string propertyName) => typeof(AspectNetAttributeContext).GetProperty(propertyName)
         ?? throw new InvalidOperationException($"Property {propertyName} not found on {nameof(AspectNetAttributeContext)}.");
 
-    private static PropertyInfo GetParameterProperty(string propertyName) =>
-        typeof(AspectNetParameterInfo).GetProperty(propertyName)
+    private static PropertyInfo GetParameterProperty(string propertyName) => typeof(AspectNetParameterInfo).GetProperty(propertyName)
         ?? throw new InvalidOperationException($"Property {propertyName} not found on {nameof(AspectNetParameterInfo)}.");
 
     /// <summary>

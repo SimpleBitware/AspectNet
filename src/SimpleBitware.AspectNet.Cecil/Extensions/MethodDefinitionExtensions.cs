@@ -127,25 +127,25 @@ internal static class MethodDefinitionExtensions
     private static (Instruction[] Start, Instruction[] Inner) SplitConstructorInstructions(MethodDefinition method)
     {
         var instructions = method.Body.Instructions;
-        if (method.IsConstructor)
+        if (!method.IsConstructor) 
+            return ([], [.. instructions]);
+        
+        for (var i = 0; i < instructions.Count; i++)
         {
-            for (var i = 0; i < instructions.Count; i++)
-            {
-                if (instructions[i].OpCode == OpCodes.Call &&
-                    instructions[i].Operand is MethodReference { Name: Constants.InstanceConstructorMethodName })
-                {
-                    var splitIndex = i + 1;
-                    var start = new Instruction[splitIndex];
-                    var inner = new Instruction[instructions.Count - splitIndex];
-                    for (var s = 0; s < splitIndex; s++)
-                        start[s] = instructions[s];
-                    for (var n = 0; n < inner.Length; n++)
-                        inner[n] = instructions[splitIndex + n];
-                    return (start, inner);
-                }
-            }
+            if (instructions[i].OpCode != OpCodes.Call ||
+                instructions[i].Operand is not MethodReference { Name: Constants.InstanceConstructorMethodName }) 
+                continue;
+                
+            var splitIndex = i + 1;
+            var start = new Instruction[splitIndex];
+            var inner = new Instruction[instructions.Count - splitIndex];
+            for (var s = 0; s < splitIndex; s++)
+                start[s] = instructions[s];
+            for (var n = 0; n < inner.Length; n++)
+                inner[n] = instructions[splitIndex + n];
+            return (start, inner);
         }
 
-        return ([], instructions.ToArray());
+        return ([], [.. instructions]);
     }
 }
