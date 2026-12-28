@@ -5,9 +5,9 @@ namespace SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
 internal static class AspectNetAttributeContextFactory
 {
-    public static AspectNetAttributeContext CreateContext(IServiceProvider serviceProvider) => new()
+    public static AspectNetAttributeContext CreateContext<T>(IServiceProvider serviceProvider) => new()
     {
-        ClassType = typeof(BenchmarkAttributeTests),
+        ClassType = typeof(T),
         MemberName = "Method",
         ServiceProvider = serviceProvider
     };

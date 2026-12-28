@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Moq;
 using SimpleBitware.AspectNet.Abstractions.Extensions.DependencyInjection;
-using SimpleBitware.AspectNet.Attributes;
 using SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
 namespace SimpleBitware.AspectNet.Tests.End2End;
@@ -13,7 +12,7 @@ namespace SimpleBitware.AspectNet.Tests.End2End;
 /// </summary>
 public partial class IoCAspectClassTests
 {
-    private readonly Mock<ILogger<BenchmarkAttribute>> loggerMock = new();
+    private readonly Mock<ILogger> loggerMock = new();
     private readonly Mock<IServiceProvider> serviceProviderMock = new();
     private readonly ConcurrentQueue<(string Message, IReadOnlyList<KeyValuePair<string, object?>> Properties)> capturedLogs = new();
 
@@ -39,9 +38,14 @@ public partial class IoCAspectClassTests
                 var properties = (IReadOnlyList<KeyValuePair<string, object?>>)state;
                 var message = (string)formatter.DynamicInvoke(state, ex)!;
                 capturedLogs.Enqueue((message, properties));
+                using var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
+                var consoleLogger = loggerFactory.CreateLogger(typeof(IoCAspectClass).FullName!);
+                consoleLogger.Log(level, eventId, state, ex, (value, exception) =>
+                    (string)formatter.DynamicInvoke(value, exception)!);
             });
 
-        serviceProviderMock.Setup(provider => provider.GetService(typeof(ILogger<BenchmarkAttribute>)))
+        serviceProviderMock.Setup(provider => provider.GetService(
+                typeof(ILogger<>).MakeGenericType(typeof(IoCAspectClass))))
             .Returns(loggerMock.Object);
         serviceProviderMock.Object.UseAspectNet();
     }
@@ -79,6 +83,20 @@ public partial class IoCAspectClassTests
             Assert.That(properties[5].Value, Is.InstanceOf<TimeSpan>());
             Assert.That(properties[6].Value, Is.EqualTo(properties[3].Value));
             Assert.That(properties[7].Value, Is.EqualTo(@"local {classFullName}|{className}|{memberName}|parameter={parameter}|optional={optional}|{runTime:dd\:hh\:mm\:ss\.ffffff}|{{unknown}}|parameter={parameter}"));
+        }
+    }
+
+    [Test]
+    public void Log_Should_Log_Selected_Events_When_Woven_Method_Throws()
+    {
+        //when
+        var exception = Assert.Throws<InvalidOperationException>(() => IoCAspectClass.LoggedFailure(42));
+
+        //then
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception!.Message, Is.EqualTo("failure"));
+            Assert.That(capturedLogs.Count(entry => entry.Message == "failed LoggedFailure parameter=42"), Is.EqualTo(2));
         }
     }
 }
