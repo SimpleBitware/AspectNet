@@ -1,5 +1,5 @@
 using SimpleBitware.AspectNet.Attributes;
-using SimpleBitware.AspectNet.Attributes.Log;
+using SimpleBitware.AspectNet.Attributes.Logging;
 
 namespace SimpleBitware.AspectNet.Tests.Library.TestClasses;
 

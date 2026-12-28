@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
-using SimpleBitware.AspectNet.Attributes.Log;
+using SimpleBitware.AspectNet.Attributes.Logging;
 using SimpleBitware.AspectNet.Attributes.Helpers;
 
 namespace SimpleBitware.AspectNet.Attributes;
