@@ -1,13 +1,18 @@
 using Microsoft.Extensions.Logging;
-using SimpleBitware.AspectNet.Attributes;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Benchmark;
 
-internal sealed class BenchmarkTestLogger : ILogger<BenchmarkAttribute>, IServiceProvider
+internal sealed class BenchmarkTestLogger : ILogger<BenchmarkAttributeTests>, IServiceProvider
 {
     public string Message { get; private set; } = string.Empty;
     public IReadOnlyList<KeyValuePair<string, object?>> Properties { get; private set; } = [];
-    public object? GetService(Type serviceType) => serviceType == typeof(ILogger<BenchmarkAttribute>) ? this : null;
+    public object? RequestedServiceType { get; private set; }
+    public object? GetService(Type serviceType)
+    {
+        RequestedServiceType = serviceType;
+        return serviceType == typeof(ILogger<BenchmarkAttributeTests>) ? this : null;
+    }
+
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
     public bool IsEnabled(LogLevel logLevel) => true;
 

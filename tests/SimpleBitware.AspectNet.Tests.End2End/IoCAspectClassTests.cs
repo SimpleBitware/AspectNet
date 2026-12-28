@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Moq;
 using SimpleBitware.AspectNet.Abstractions.Extensions.DependencyInjection;
-using SimpleBitware.AspectNet.Attributes;
 using SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
 namespace SimpleBitware.AspectNet.Tests.End2End;
@@ -13,7 +12,7 @@ namespace SimpleBitware.AspectNet.Tests.End2End;
 /// </summary>
 public partial class IoCAspectClassTests
 {
-    private readonly Mock<ILogger<BenchmarkAttribute>> loggerMock = new();
+    private readonly Mock<ILogger> loggerMock = new();
     private readonly Mock<IServiceProvider> serviceProviderMock = new();
     private readonly ConcurrentQueue<(string Message, IReadOnlyList<KeyValuePair<string, object?>> Properties)> capturedLogs = new();
 
@@ -41,7 +40,8 @@ public partial class IoCAspectClassTests
                 capturedLogs.Enqueue((message, properties));
             });
 
-        serviceProviderMock.Setup(provider => provider.GetService(typeof(ILogger<BenchmarkAttribute>)))
+        serviceProviderMock.Setup(provider => provider.GetService(
+                typeof(ILogger<>).MakeGenericType(typeof(IoCAspectClass))))
             .Returns(loggerMock.Object);
         serviceProviderMock.Object.UseAspectNet();
     }

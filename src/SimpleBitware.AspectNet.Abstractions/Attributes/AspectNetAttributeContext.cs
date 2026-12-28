@@ -100,23 +100,35 @@ public sealed class AspectNetAttributeContext
     /// <typeparam name="T">The type of service to resolve.</typeparam>
     /// <returns>The cached or resolved service, or <see langword="null"/> if it is unavailable.</returns>
     public T? GetCachedService<T>() where T : class
+        => (T?)GetCachedService(typeof(T));
+
+    /// <summary>
+    /// Attempts to resolve an optional service of the specified type from <see cref="ServiceProvider"/>,
+    /// caching non-null results for this context and provider instance.
+    /// </summary>
+    /// <param name="serviceType">The type of service to resolve.</param>
+    /// <returns>The cached or resolved service, or <see langword="null"/> if it is unavailable.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="serviceType"/> is <see langword="null"/>.</exception>
+    public object? GetCachedService(Type serviceType)
     {
+        if (serviceType is null)
+            throw new ArgumentNullException(nameof(serviceType));
+
         var provider = ServiceProvider; // prevents reading from different providers when property changes mid-execution.
         if (provider is null)
             return null;
 
-        var key = new ServiceCacheKey(typeof(T), provider);
+        var key = new ServiceCacheKey(serviceType, provider);
 
         if (serviceCache.TryGetValue(key, out var cached))
-            return (T)cached;
+            return cached;
 
-        var resolved = provider.GetService(typeof(T));
+        var resolved = provider.GetService(serviceType);
         if (resolved is null)
             return null;
 
-        var service = (T)resolved;
-        serviceCache[key] = service;
-        return service;
+        serviceCache[key] = resolved;
+        return resolved;
     }
 
     /// <summary>

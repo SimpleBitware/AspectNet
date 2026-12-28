@@ -35,7 +35,7 @@ Do not use "magic strings". Use build-in constants where possible or create them
 Use one class/type per file. Avoid private classes/types.
 Remove all unused usings.
 Fix all warnings.
-Prefer collection expression.
+Prefer collection expression and initializer.
 
 ## Known Constraints
 

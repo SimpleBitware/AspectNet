@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Extensions.Logging;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
@@ -41,6 +42,7 @@ public class BenchmarkAttributeTests
             Assert.That(properties[3].Value, Is.EqualTo("{memberName}"));
             Assert.That(properties[4].Value, Is.Null);
             Assert.That(properties[5].Value, Is.InstanceOf<TimeSpan>());
+            Assert.That(logger.RequestedServiceType, Is.EqualTo(typeof(ILogger<BenchmarkAttributeTests>)));
         }
 
         var elapsed = (TimeSpan)properties[5].Value!;
@@ -125,10 +127,12 @@ public class BenchmarkAttributeTests
             MemberName = "Method",
             ServiceProvider = logger,
             Parameters = new Dictionary<string, AspectNetParameterInfo>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "selected", new AspectNetParameterInfo(typeof(int), 42) },
+                { "secret", new AspectNetParameterInfo(typeof(string), "not logged") },
+                { "parameters", new AspectNetParameterInfo(typeof(string), "value") }
+            }
         };
-        context.Parameters.Add("selected", new AspectNetParameterInfo(typeof(int), 42));
-        context.Parameters.Add("secret", new AspectNetParameterInfo(typeof(string), "not logged"));
-        context.Parameters.Add("parameters", new AspectNetParameterInfo(typeof(string), "value"));
         attribute.OnEntry(context);
 
         //when
@@ -242,7 +246,7 @@ public class BenchmarkAttributeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(logger.Message, Is.EqualTo("Method {unknown} {unfinished"));
-            Assert.That(logger.Properties.Select(property => property.Key), Is.EqualTo(new[] { "memberName", "{OriginalFormat}" }));
+            Assert.That(logger.Properties.Select(property => property.Key), Is.EqualTo(["memberName", "{OriginalFormat}"]));
             Assert.That(logger.Properties[1].Value, Is.EqualTo("{memberName} {{unknown}} {{unfinished"));
         }
     }

@@ -13,7 +13,7 @@ namespace SimpleBitware.AspectNet.Attributes;
 /// </summary>
 /// <remarks>
 /// Can be applied to a class, method, property, or constructor. AspectNet must be configured with a service
-/// provider that supplies <see cref="ILogger{TCategoryName}"/> for this attribute.
+/// provider that supplies an <see cref="ILogger{TCategoryName}"/> for the decorated class.
 /// </remarks>
 /// <example>
 /// <code>
@@ -84,8 +84,9 @@ public class BenchmarkAttribute : AbstractAspectNetAttribute
 
     private void LogBenchmark(AspectNetAttributeContext context)
     {
-        var logger = context.GetCachedService<ILogger<BenchmarkAttribute>>()
-            ?? throw new InvalidOperationException("BenchmarkAttribute requires an ILogger<BenchmarkAttribute> service.");
+        var loggerType = typeof(ILogger<>).MakeGenericType(context.ClassType);
+        var logger = context.GetCachedService(loggerType) as ILogger
+            ?? throw new InvalidOperationException($"BenchmarkAttribute requires an {loggerType} service.");
         var format = Format ?? GlobalFormat;
         var message = new StringBuilder();
         var template = new StringBuilder();
