@@ -1,5 +1,7 @@
 name: Prevent forbidden labels
 
+permissions: {}
+
 on:
   pull_request:
     types: [labeled]
@@ -14,5 +16,5 @@ jobs:
       - name: Fail if PR is not from Dependabot
         if: github.actor != 'dependabot[bot]'
         run: |
-          echo "Restruicted label identified. Only Dependabot is allowed to use this label."
+          echo "Restricted label identified. Only Dependabot is allowed to use this label."
           exit 1
