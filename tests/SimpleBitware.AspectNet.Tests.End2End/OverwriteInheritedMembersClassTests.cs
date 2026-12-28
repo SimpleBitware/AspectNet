@@ -14,7 +14,7 @@ public class OverwriteInheritedMembersClassTests
     private readonly OverwriteInheritedMembersClass<int> testClass = new();
     
     [Test]
-    public void Should_Use_The_Inherited_Weaved_Constructor()
+    public void Should_Use_The_Inherited_Woven_Constructor()
     {
         //given
         var classType = testClass.GetType();

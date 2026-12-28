@@ -4,7 +4,7 @@ namespace SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
 public static class IoCAspectClass
 {
-    [Benchmark(Format = @"dd\:hh\:mm\:ss\.ff")]
+    [Benchmark(Format = "{classFullName}.{memberName} run for {runTime:dd:hh:mm:ss.ff}")]
     public static async Task<string> MethodAsync(string parameter)
     {
         await Task.Delay(100);
@@ -13,6 +13,12 @@ public static class IoCAspectClass
     
     [Benchmark]
     public static string Method(string parameter)
+    {
+        return parameter;
+    }
+
+    [Benchmark(Format = "local {classFullName}|{className}|{memberName}|{parameter}|{optional}|{runTime}|{unknown}|{parameter}")]
+    public static string MethodWithPattern(string parameter, string? optional)
     {
         return parameter;
     }

@@ -19,7 +19,7 @@ internal static class MethodDefinitionExtensions
     extension(MethodDefinition method)
     {
         /// <summary>
-        /// Applies a marker attribute to a weaved method to indicate it has been processed.
+        /// Applies a marker attribute to a woven method to indicate it has been processed.
         /// </summary>
         public void ApplyMarkerAttribute(MethodReference markerAttributeConstructor)
         {
