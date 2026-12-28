@@ -42,7 +42,7 @@ public partial class OrderService
 }
 ```
 
-4. Aspect code will be weaved into the decorated method at build time.
+4. Aspect code will be woven into the decorated method at build time.
 
 ## Documentation
 

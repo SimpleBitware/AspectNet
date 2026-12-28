@@ -1,5 +1,5 @@
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using SimpleBitware.AspectNet.Abstractions.Extensions.DependencyInjection;
@@ -8,24 +8,22 @@ using SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
 namespace SimpleBitware.AspectNet.Tests.End2End;
 
+/// <summary>
+/// Tests logging from woven benchmark attributes.
+/// </summary>
 public partial class IoCAspectClassTests
 {
     private readonly Mock<ILogger<BenchmarkAttribute>> loggerMock = new();
-    private readonly List<string> capturedMessages = [];
-    private const string BenchmarkDefaultLogPattern =
-        @"^SimpleBitware\.AspectNet\.Tests\.Library\.TestClasses\.IoCAspectClass\.Method run for " +
-        @"(?<days>\d{2}):(?<hours>(?:[01]\d|2[0-3])):(?<minutes>[0-5]\d):(?<seconds>[0-5]\d)\.(?<micro>\d{6})$";
-    
+    private readonly Mock<IServiceProvider> serviceProviderMock = new();
+    private readonly ConcurrentQueue<(string Message, IReadOnlyList<KeyValuePair<string, object?>> Properties)> capturedLogs = new();
+
     private const string BenchmarkModifiedLogPattern =
         @"^SimpleBitware\.AspectNet\.Tests\.Library\.TestClasses\.IoCAspectClass\.MethodAsync run for " +
         @"(?<days>\d{2}):(?<hours>(?:[01]\d|2[0-3])):(?<minutes>[0-5]\d):(?<seconds>[0-5]\d)\.(?<micro>\d{2})$";
-    
-    [GeneratedRegex(BenchmarkDefaultLogPattern)]
-    private static partial Regex BenchmarkDefaultLogRegex();
-    
+
     [GeneratedRegex(BenchmarkModifiedLogPattern)]
     private static partial Regex BenchmarkModifiedLogRegex();
-    
+
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
@@ -38,35 +36,49 @@ public partial class IoCAspectClassTests
                 It.IsAny<Func<It.IsAnyType, Exception, string>>()!))
             .Callback((LogLevel level, EventId eventId, object state, Exception ex, Delegate formatter) =>
             {
-                var message = formatter.DynamicInvoke(state, ex)?.ToString();
-                if(message is null)
-                    return;
-                
-                capturedMessages.Add(message);
+                var properties = (IReadOnlyList<KeyValuePair<string, object?>>)state;
+                var message = (string)formatter.DynamicInvoke(state, ex)!;
+                capturedLogs.Enqueue((message, properties));
             });
-        
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddSingleton(loggerMock.Object);
-        serviceCollection.BuildServiceProvider().UseAspectNet();
-    }
-    
-    [Test]
-    public void Should_Log_Benchmark_Using_Default_Format()
-    {
-        //when
-        IoCAspectClass.Method(Guid.NewGuid().ToString());
 
-        //then
-        Assert.That(capturedMessages.Any(x => BenchmarkDefaultLogRegex().IsMatch(x)), Is.True);
+        serviceProviderMock.Setup(provider => provider.GetService(typeof(ILogger<BenchmarkAttribute>)))
+            .Returns(loggerMock.Object);
+        serviceProviderMock.Object.UseAspectNet();
     }
-    
+
     [Test]
-    public async Task Should_Log_Benchmark_Using_Specified_Format()
+    public async Task OnExit_Should_LogSpecifiedTimeFormat_When_MethodIsAsync()
     {
         //when
         await IoCAspectClass.MethodAsync(Guid.NewGuid().ToString());
 
         //then
-        Assert.That(capturedMessages.Any(x => BenchmarkModifiedLogRegex().IsMatch(x)), Is.True);
+        Assert.That(capturedLogs.Any(log => BenchmarkModifiedLogRegex().IsMatch(log.Message)), Is.True);
+    }
+
+    [Test]
+    public void OnExit_Should_LogAllPlaceholders_When_LocalFormatIsSet()
+    {
+        //when
+        IoCAspectClass.MethodWithPattern("{memberName}", null);
+
+        //then
+        var (message, properties) = capturedLogs.Single(entry => entry.Message.StartsWith(
+            "local SimpleBitware.AspectNet.Tests.Library.TestClasses.IoCAspectClass|", StringComparison.Ordinal));
+        Assert.That(message, Does.Match(
+            @"^local SimpleBitware\.AspectNet\.Tests\.Library\.TestClasses\.IoCAspectClass\|IoCAspectClass\|MethodWithPattern\|parameter=\{memberName\}\|optional=null\|\d{2}:\d{2}:\d{2}:\d{2}\.\d{6}\|\{unknown\}\|parameter=\{memberName\}$"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(properties.Select(property => property.Key), Is.EqualTo(["classFullName", "className", "memberName", "parameter", "optional", "runTime", "parameter", "{OriginalFormat}"]));
+            Assert.That(properties[0].Value, Is.EqualTo(typeof(IoCAspectClass).FullName));
+            Assert.That(properties[1].Value, Is.EqualTo(nameof(IoCAspectClass)));
+            Assert.That(properties[2].Value, Is.EqualTo(nameof(IoCAspectClass.MethodWithPattern)));
+            Assert.That(properties[3].Value, Is.EqualTo("{memberName}"));
+            Assert.That(properties[4].Value, Is.Null);
+            Assert.That(properties[5].Value, Is.InstanceOf<TimeSpan>());
+            Assert.That(properties[6].Value, Is.EqualTo(properties[3].Value));
+            Assert.That(properties[7].Value, Is.EqualTo(@"local {classFullName}|{className}|{memberName}|parameter={parameter}|optional={optional}|{runTime:dd\:hh\:mm\:ss\.ffffff}|{{unknown}}|parameter={parameter}"));
+        }
     }
 }
