@@ -1,34 +1,48 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-
 version: 2
+
 updates:
   - package-ecosystem: "nuget"
-    directories:
-      - "/src/**"
+    directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/London"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "nuget"
+    groups:
+      microsoft-extensions:
+        patterns:
+          - "Microsoft.Extensions.*"
+        update-types:
+          - "minor"
+          - "patch"
+      test-packages:
+        patterns:
+          - "NUnit*"
+          - "Moq*"
+          - "Microsoft.NET.Test.Sdk"
+          - "coverlet*"
+          - "CommunityToolkit.Diagnostics"
     ignore:
-      - dependency-name: "Microsoft.Build.Utilities.Core"
-      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
-      - dependency-name: "Microsoft.CodeAnalysis.Analyzers"
-      - dependency-name: "Microsoft.Extensions.Caching.Memory"
-      - dependency-name: "Microsoft.Extensions.Logging.Abstractions"
-      - dependency-name: "Microsoft.Extensions.DependencyInjection.Abstractions"
-      
-
-  - package-ecosystem: "nuget"
-    directories:
-      - "/tests/**"
-    schedule:
-      interval: "weekly"
-    ignore:
-      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
-      - dependency-name: "Microsoft.CodeAnalysis.Analyzers"
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "Microsoft.Build.*"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/London"
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"
