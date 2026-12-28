@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Logging;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes;
+using SimpleBitware.AspectNet.Attributes.Log;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Benchmark;
@@ -14,6 +15,28 @@ public class BenchmarkAttributeTests
 {
     private readonly BenchmarkTestLogger logger = new();
 
+    [Test]
+    public void OnEntry_Should_Log_Parameter_Value_When_Parameter_Is_Named_RunTime()
+    {
+        //given
+        var attribute = new LogAttribute { Events = LogEvents.OnEntry, Format = "{runTime}|{runTime:ss}|{runTime}" };
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
+        context.Parameters.Add("runTime", new AspectNetParameterInfo(typeof(int), 42));
+
+        //when
+        attribute.OnEntry(context);
+
+        //then
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(logger.Message, Is.EqualTo("runTime=42|{runTime:ss}|runTime=42"));
+            Assert.That(logger.Properties.Select(property => property.Key), Is.EqualTo(["runTime", "runTime", "{OriginalFormat}"]));
+            Assert.That(logger.Properties[0].Value, Is.EqualTo(42).And.TypeOf<int>());
+            Assert.That(logger.Properties[1].Value, Is.EqualTo(42).And.TypeOf<int>());
+            Assert.That(logger.Properties[2].Value, Is.EqualTo("runTime={runTime}|{{runTime:ss}}|runTime={runTime}"));
+        }
+    }
+    
     [Test]
     public void OnExit_Should_LogAllPlaceholders_When_LocalFormatIsSet()
     {
