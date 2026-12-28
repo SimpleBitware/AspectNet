@@ -15,7 +15,7 @@ namespace SimpleBitware.AspectNet.Attributes;
 /// <remarks>
 /// Cache entries are keyed by the member and its parameter values, serialized as JSON, and expire after the configured duration.
 /// Configure AspectNet with a service provider that supplies an <see cref="IDistributedCache"/>.
-/// <see cref="CancellationToken"/> parameters are ignored.
+/// <see cref="CancellationToken"/> parameter values are ignored.
 /// </remarks>
 /// <example>
 /// <code>
@@ -60,6 +60,14 @@ public sealed class DistributedCacheAttribute : AbstractAspectNetAttribute
     /// <summary>
     /// Reads the distributed cache and skips execution when a result is found.
     /// </summary>
+    /// <remarks>
+    /// The cache key combines <see cref="KeyPrefix"/> with a hash of the declaring class, member name,
+    /// return type, parameter signature, and parameter values serialized as JSON. Parameter names,
+    /// declared and runtime types, and passing kinds are included; <see cref="CancellationToken"/>
+    /// values are excluded, although their declarations remain part of the member signature.
+    /// The object instance is not included, so matching calls on different instances share entries.
+    /// On a cache miss, a successful result is stored for the configured <see cref="Duration"/>.
+    /// </remarks>
     /// <param name="context">The context containing the member and its arguments.</param>
     /// <exception cref="InvalidOperationException">No <see cref="IDistributedCache"/> is registered.</exception>
     public override void OnEntry(AspectNetAttributeContext context)
