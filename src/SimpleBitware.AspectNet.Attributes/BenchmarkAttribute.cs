@@ -24,18 +24,18 @@ public class BenchmarkAttribute : AbstractAspectNetAttribute
     private const string StopwatchDataKey = "Stopwatch";
     private const string DefaultLogFormat = "{classFullName}.{memberName} run for {runTime}";
     /// <summary>
-    /// Gets or sets the application-wide benchmark log pattern.
+    /// Gets or sets the default benchmark log pattern.
     /// </summary>
     /// <value>Defaults to <c>{classFullName}.{memberName} run for {runTime}</c>.</value>
     /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
-    public static string GlobalFormat
+    public static string DefaultFormat
     {
         get => field;
         set => field = value ?? throw new ArgumentNullException(nameof(value));
     } = DefaultLogFormat;
 
     /// <summary>
-    /// Gets or sets the log format for this attribute, overriding <see cref="GlobalFormat"/>.
+    /// Gets or sets the log format for this attribute, overriding <see cref="DefaultFormat"/>.
     /// </summary>
     /// <remarks>
     /// Supported placeholders are <c>{classFullName}</c>, <c>{className}</c>, <c>{memberName}</c>,
@@ -47,7 +47,7 @@ public class BenchmarkAttribute : AbstractAspectNetAttribute
     /// Structured log properties contain the selected parameter values and the runtime as a <see cref="TimeSpan"/>.
     /// Including parameters may expose sensitive values.
     /// </remarks>
-    /// <value>Defaults to <see langword="null"/>, which uses <see cref="GlobalFormat"/>.</value>
+    /// <value>Defaults to <see langword="null"/>, which uses <see cref="DefaultFormat"/>.</value>
     public string? Format { get; set; }
 
     /// <summary>
@@ -75,7 +75,7 @@ public class BenchmarkAttribute : AbstractAspectNetAttribute
 
     private void LogBenchmark(AspectNetAttributeContext context)
     {
-        AspectLogFormatter.LogBenchmark(context, Format ?? GlobalFormat, GetStopwatch(context)?.Elapsed);
+        AspectLogFormatter.LogBenchmark(context, Format ?? DefaultFormat, GetStopwatch(context)?.Elapsed);
     }
 
     private static Stopwatch? GetStopwatch(AspectNetAttributeContext context)
