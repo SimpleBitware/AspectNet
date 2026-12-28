@@ -120,15 +120,7 @@ internal static class ObjectExtensions
             return GetPrimitiveOrEnumSize(type);
 
         var fields = GetInstanceFields(type);
-        bool hasReferences = false;
-        foreach (var f in fields)
-        {
-            if (!f.FieldType.IsValueType)
-            {
-                hasReferences = true;
-                break;
-            }
-        }
+        var hasReferences = fields.Any(f => !f.FieldType.IsValueType);
 
         if (!hasReferences && ValueTypeSizeCache.TryGetValue(type, out var cachedSize))
             return cachedSize;
@@ -145,12 +137,12 @@ internal static class ObjectExtensions
             else
             {
                 size += PointerSize;
-                if (value is not null)
-                {
-                    var fieldVal = field.GetValue(value);
-                    if (fieldVal is not null)
-                        size += EstimateObject(fieldVal, visited);
-                }
+                if (value is null) 
+                    continue;
+                
+                var fieldVal = field.GetValue(value);
+                if (fieldVal is not null)
+                    size += EstimateObject(fieldVal, visited);
             }
         }
 
@@ -172,10 +164,9 @@ internal static class ObjectExtensions
         if (type == typeof(short) || type == typeof(ushort) || type == typeof(char)) return 2;
         if (type == typeof(int) || type == typeof(uint) || type == typeof(float)) return 4;
         if (type == typeof(long) || type == typeof(ulong) || type == typeof(double)) return 8;
-        if (type == typeof(decimal)) return 16;
-        if (type == typeof(IntPtr) || type == typeof(UIntPtr)) return PointerSize;
-
-        return PointerSize;
+        return type == typeof(decimal) 
+            ? 16 
+            : PointerSize;
     }
 
     private static FieldInfo[] GetInstanceFields(Type type)
@@ -188,7 +179,7 @@ internal static class ObjectExtensions
                 fields.AddRange(current.GetFields(
                     BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly));
             }
-            return fields.ToArray();
+            return [.. fields];
         });
     }
 
