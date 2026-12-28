@@ -2,8 +2,16 @@ using Microsoft.Extensions.Logging;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Benchmark;
 
-internal sealed class BenchmarkTestLogger : ILogger<BenchmarkAttributeTests>, IServiceProvider
+internal sealed class BenchmarkTestLogger : ILogger<BenchmarkAttributeTests>, IServiceProvider, IDisposable
 {
+    private readonly ILoggerFactory loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
+    private readonly ILogger logger;
+
+    public BenchmarkTestLogger()
+    {
+        logger = loggerFactory.CreateLogger<BenchmarkAttributeTests>();
+    }
+
     public string Message { get; private set; } = string.Empty;
     public IReadOnlyList<KeyValuePair<string, object?>> Properties { get; private set; } = [];
     public object? RequestedServiceType { get; private set; }
@@ -25,5 +33,8 @@ internal sealed class BenchmarkTestLogger : ILogger<BenchmarkAttributeTests>, IS
     {
         Message = formatter(state, exception);
         Properties = (IReadOnlyList<KeyValuePair<string, object?>>)state!;
+        logger.Log(logLevel, eventId, state, exception, formatter);
     }
+
+    public void Dispose() => loggerFactory.Dispose();
 }

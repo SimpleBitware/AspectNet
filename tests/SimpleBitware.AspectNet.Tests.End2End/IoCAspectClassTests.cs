@@ -38,6 +38,10 @@ public partial class IoCAspectClassTests
                 var properties = (IReadOnlyList<KeyValuePair<string, object?>>)state;
                 var message = (string)formatter.DynamicInvoke(state, ex)!;
                 capturedLogs.Enqueue((message, properties));
+                using var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
+                var consoleLogger = loggerFactory.CreateLogger(typeof(IoCAspectClass).FullName!);
+                consoleLogger.Log(level, eventId, state, ex, (value, exception) =>
+                    (string)formatter.DynamicInvoke(value, exception)!);
             });
 
         serviceProviderMock.Setup(provider => provider.GetService(

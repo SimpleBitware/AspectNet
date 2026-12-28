@@ -15,6 +15,9 @@ public class BenchmarkAttributeTests
 {
     private readonly BenchmarkTestLogger logger = new();
 
+    [TearDown]
+    public void TearDown() => logger.Dispose();
+
     [Test]
     public void OnEntry_Should_Log_Parameter_Value_When_Parameter_Is_Named_RunTime()
     {
