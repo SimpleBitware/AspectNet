@@ -1,4 +1,5 @@
 using SimpleBitware.AspectNet.Attributes;
+using SimpleBitware.AspectNet.Attributes.Log;
 
 namespace SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
@@ -21,5 +22,11 @@ public static class IoCAspectClass
     public static string MethodWithPattern(string parameter, string? optional)
     {
         return parameter;
+    }
+
+    [Log(Events = LogEvents.OnException | LogEvents.OnExit, Format = "failed {memberName} {parameter}")]
+    public static void LoggedFailure(int parameter)
+    {
+        throw new InvalidOperationException("failure");
     }
 }

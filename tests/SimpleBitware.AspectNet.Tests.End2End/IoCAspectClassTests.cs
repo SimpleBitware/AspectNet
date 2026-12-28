@@ -81,4 +81,18 @@ public partial class IoCAspectClassTests
             Assert.That(properties[7].Value, Is.EqualTo(@"local {classFullName}|{className}|{memberName}|parameter={parameter}|optional={optional}|{runTime:dd\:hh\:mm\:ss\.ffffff}|{{unknown}}|parameter={parameter}"));
         }
     }
+
+    [Test]
+    public void Log_Should_Log_Selected_Events_When_Woven_Method_Throws()
+    {
+        //when
+        var exception = Assert.Throws<InvalidOperationException>(() => IoCAspectClass.LoggedFailure(42));
+
+        //then
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception!.Message, Is.EqualTo("failure"));
+            Assert.That(capturedLogs.Count(entry => entry.Message == "failed LoggedFailure parameter=42"), Is.EqualTo(2));
+        }
+    }
 }

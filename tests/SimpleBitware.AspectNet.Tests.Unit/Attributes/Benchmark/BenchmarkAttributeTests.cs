@@ -22,7 +22,7 @@ public class BenchmarkAttributeTests
         {
             Format = "local {classFullName}|{className}|{memberName}|{parameter}|{optional}|{runTime}|{unknown}|{parameter}"
         };
-        var context = AspectNetAttributeContextFactory.CreateContext(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
         context.Parameters.Add("parameter", new AspectNetParameterInfo(typeof(string), "{memberName}"));
         context.Parameters.Add("optional", new AspectNetParameterInfo(typeof(string)));
         attribute.OnEntry(context);
@@ -62,7 +62,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = string.Empty };
-        var context = AspectNetAttributeContextFactory.CreateContext(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
         attribute.OnEntry(context);
 
         //when
@@ -77,7 +77,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = "no parameters: {parameters}" };
-        var context = AspectNetAttributeContextFactory.CreateContext(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
         attribute.OnEntry(context);
 
         //when
@@ -96,7 +96,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = "arguments: {count}, {enabled}" };
-        var context = AspectNetAttributeContextFactory.CreateContext(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
         context.Parameters.Add("count", new AspectNetParameterInfo(typeof(int), 42));
         context.Parameters.Add("enabled", new AspectNetParameterInfo(typeof(bool), true));
         attribute.OnEntry(context);
@@ -154,7 +154,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = "{classFullName}|{className}|{memberName}|{runTime}|{runTime:ss}" };
-        var context = AspectNetAttributeContextFactory.CreateContext(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
         foreach (var name in new[] { "classFullName", "className", "memberName", "runTime" })
             context.Parameters.Add(name, new AspectNetParameterInfo(typeof(string), "parameter value"));
         attribute.OnEntry(context);
@@ -188,7 +188,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = $"elapsed {{runTime:{format}}}" };
-        var context = AspectNetAttributeContextFactory.CreateContext(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
         attribute.OnEntry(context);
 
         //when
@@ -215,7 +215,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = @"{runTime:dd:hh:mm:ss.ffffff}|{runTime:dd\:hh\:mm\:ss\.ffffff}|{runTime}" };
-        var context = AspectNetAttributeContextFactory.CreateContext(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
         attribute.OnEntry(context);
 
         //when
@@ -236,7 +236,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = "{memberName} {unknown} {unfinished" };
-        var context = AspectNetAttributeContextFactory.CreateContext(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
         attribute.OnEntry(context);
 
         //when
@@ -256,7 +256,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = "{runTime:invalid}" };
-        var context = AspectNetAttributeContextFactory.CreateContext(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
         attribute.OnEntry(context);
 
         //then
