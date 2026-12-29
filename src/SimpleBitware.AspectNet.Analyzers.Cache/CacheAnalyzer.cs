@@ -10,7 +10,7 @@ namespace SimpleBitware.AspectNet.Analyzers;
 /// Analyzes members decorated with <c>CacheAttribute</c> and reports invalid usage or unsupported return values.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
+public sealed class CacheAnalyzer : MemberAttributeAnalyzerBase
 {
     /// <summary>
     /// Gets the metadata name of <c>CacheAttribute</c>.

@@ -31,7 +31,12 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
     protected abstract DiagnosticDescriptor UnsupportedByRefParameterRule { get; }
     
     /// <summary>Gets the diagnostic for disposable return types.</summary>
-    protected abstract DiagnosticDescriptor DisposableReturnTypeRule { get; }
+    protected virtual DiagnosticDescriptor? DisposableReturnTypeRule => null;
+
+    /// <summary>
+    /// Gets whether <see cref="ValueTask{T}"/> return types are unsupported.
+    /// </summary>
+    protected virtual bool RejectValueTaskOfT => true;
 
     /// <summary>
     /// Gets all diagnostics that can be reported by the analyzer.
@@ -40,8 +45,10 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
         ImmutableArray.Create(
             UnsupportedMemberKindRule,
             UnsupportedReturnTypeRule,
-            UnsupportedByRefParameterRule,
-            DisposableReturnTypeRule);
+            UnsupportedByRefParameterRule)
+            .AddRange(DisposableReturnTypeRule is { } disposableRule
+                ? ImmutableArray.Create(disposableRule)
+                : ImmutableArray<DiagnosticDescriptor>.Empty);
 
     /// <summary>
     /// Registers symbol analysis actions for members decorated with the target attribute.
@@ -79,7 +86,6 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
         foreach (var attribute in property.GetAttributes().Where(x=> knownTypes.IsTargetAttribute(x.AttributeClass)))
         {
             var location = attribute.GetSourceCodeLocation(property, context.CancellationToken);
-
             if (property.GetMethod is null)
             {
                 context.ReportDiagnostic(Diagnostic.Create(
@@ -170,7 +176,7 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
             return;
         }
 
-        if (KnownTypes.IsConstructedFrom(returnType, knownTypes.ValueTaskOfT))
+        if (RejectValueTaskOfT && KnownTypes.IsConstructedFrom(returnType, knownTypes.ValueTaskOfT))
         {
             ReportUnsupportedReturn(context, location, attrName, memberName, returnType, "ValueTask<T> cannot be awaited more than once");
             return;
@@ -201,11 +207,8 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
             return;
         }
 
-        if (KnownTypes.IsExactMatch(returnType, knownTypes.Task) ||
-            KnownTypes.IsExactMatch(returnType, knownTypes.ValueTask))
-        {
+        if (KnownTypes.IsExactMatch(returnType, knownTypes.Task) || KnownTypes.IsExactMatch(returnType, knownTypes.ValueTask))
             return;
-        }
 
         var effectiveType = returnType is INamedTypeSymbol namedType &&
                             (KnownTypes.IsConstructedFrom(namedType, knownTypes.TaskOfT) ||
@@ -213,10 +216,14 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
             ? namedType.TypeArguments[0]
             : returnType;
 
+        var disposableReturnTypeRule = DisposableReturnTypeRule;
+        if (disposableReturnTypeRule is null)
+            return;
+
         if (KnownTypes.Implements(effectiveType, knownTypes.IAsyncDisposable))
         {
             context.ReportDiagnostic(Diagnostic.Create(
-                DisposableReturnTypeRule,
+                disposableReturnTypeRule,
                 location,
                 attrName,
                 memberName,
@@ -226,7 +233,7 @@ public abstract class MemberAttributeAnalyzerBase : DiagnosticAnalyzer
         else if (KnownTypes.Implements(effectiveType, knownTypes.IDisposable))
         {
             context.ReportDiagnostic(Diagnostic.Create(
-                DisposableReturnTypeRule,
+                disposableReturnTypeRule,
                 location,
                 attrName,
                 memberName,

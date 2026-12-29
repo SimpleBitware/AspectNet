@@ -7,7 +7,7 @@ namespace SimpleBitware.AspectNet.Analyzers;
 /// Analyzes members decorated with <c>SingleFlightAttribute</c> and reports invalid usage or unsupported return values.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class SingleFlightAttributeAnalyzer : MemberAttributeAnalyzerBase
+public sealed class SingleFlightAnalyzer : MemberAttributeAnalyzerBase
 {
     /// <summary>
     /// Gets the metadata name of <c>SingleFlightAttribute</c>.

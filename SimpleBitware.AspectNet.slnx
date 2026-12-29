@@ -8,6 +8,7 @@
     <Project Path="src\SimpleBitware.AspectNet.Abstractions\SimpleBitware.AspectNet.Abstractions.csproj" />
     <Project Path="src/SimpleBitware.AspectNet.Analyzers.Abstractions/SimpleBitware.AspectNet.Analyzers.Abstractions.csproj" />
     <Project Path="src/SimpleBitware.AspectNet.Analyzers.Cache/SimpleBitware.AspectNet.Analyzers.Cache.csproj" />
+    <Project Path="src/SimpleBitware.AspectNet.Analyzers.DistributedCache/SimpleBitware.AspectNet.Analyzers.DistributedCache.csproj" />
     <Project Path="src/SimpleBitware.AspectNet.Analyzers.SingleFlight/SimpleBitware.AspectNet.Analyzers.SingleFlight.csproj" />
     <Project Path="src\SimpleBitware.AspectNet.Cecil\SimpleBitware.AspectNet.Cecil.csproj" />
     <Project Path="src\SimpleBitware.AspectNet\SimpleBitware.AspectNet.csproj" />
