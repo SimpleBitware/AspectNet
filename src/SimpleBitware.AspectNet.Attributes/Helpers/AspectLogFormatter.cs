@@ -85,8 +85,7 @@ internal static class AspectLogFormatter
                         break;
                     default:
                         value = context.Parameters[name].ParameterValue;
-                        rendered = $"{name}={(value is null ? "null" : Convert.ToString(value, CultureInfo.InvariantCulture))}";
-                        template.Append(name).Append('=');
+                        rendered = value is null ? "null" : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
                         break;
                 }
 

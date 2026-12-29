@@ -41,8 +41,9 @@ public class BenchmarkAttribute : AbstractAspectNetAttribute
     /// Supported placeholders are <c>{classFullName}</c>, <c>{className}</c>, <c>{memberName}</c>,
     /// <c>{runTime}</c>, <c>{runTime:format}</c>, and parameter names such as <c>{id}</c>. Without an inline format,
     /// the runtime uses <c>dd\:hh\:mm\:ss\.ffffff</c>. Colons and periods in an inline format
-    /// are treated as literals unless already escaped or quoted. A parameter placeholder is rendered as
-    /// <c>name=value</c>, with null values written as <c>null</c>. Parameter names are case-sensitive;
+    /// are treated as literals unless already escaped or quoted. A parameter placeholder renders only its value,
+    /// with null values written as <c>null</c>; for example, <c>id={id}</c> renders as <c>id=3</c>.
+    /// Parameter names are case-sensitive;
     /// unknown placeholders are left unchanged. Built-in placeholders take precedence over parameter names.
     /// Structured log properties contain the selected parameter values and the runtime as a <see cref="TimeSpan"/>.
     /// Including parameters may expose sensitive values.

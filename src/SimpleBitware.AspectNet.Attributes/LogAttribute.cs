@@ -30,7 +30,8 @@ public class LogAttribute : AbstractAspectNetAttribute
     /// <summary>Gets or sets the log format, overriding <see cref="DefaultFormat"/>.</summary>
     /// <remarks>
     /// Supports <c>{classFullName}</c>, <c>{className}</c>, <c>{memberName}</c> and parameter names.
-    /// Parameter placeholders render as <c>name=value</c>, using <c>null</c> for null values.
+    /// Parameter placeholders render only their values, using <c>null</c> for null values; for example,
+    /// <c>id={id}</c> renders as <c>id=3</c>.
     /// Names are case-sensitive, built-in placeholders take precedence, and unknown placeholders remain unchanged.
     /// Selected parameter values are included as structured properties and may expose sensitive information.
     /// </remarks>

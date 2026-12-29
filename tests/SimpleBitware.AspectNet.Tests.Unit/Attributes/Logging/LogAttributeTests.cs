@@ -116,7 +116,7 @@ public class LogAttributeTests
         var attribute = new LogAttribute
         {
             Events = LogEvents.OnEntry,
-            Format = "{classFullName}|{className}|{memberName}|{count}|{optional}|{Count}|{unknown}|{runTime}|{count}"
+            Format = "{classFullName}|{className}|{memberName}|{count}|{optional}|{Count}|{unknown}|{runTime}|count={count}"
         };
         var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(logger);
         context.Parameters.Add("count", new AspectNetParameterInfo(typeof(int), 42));
@@ -130,12 +130,12 @@ public class LogAttributeTests
         var entry = logger.Entries.Single();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(entry.Message, Is.EqualTo($"{typeof(LogAttributeTests).FullName}|LogAttributeTests|Method|count=42|optional=null|{{Count}}|{{unknown}}|{{runTime}}|count=42"));
+            Assert.That(entry.Message, Is.EqualTo($"{typeof(LogAttributeTests).FullName}|LogAttributeTests|Method|42|null|{{Count}}|{{unknown}}|{{runTime}}|count=42"));
             Assert.That(entry.Properties.Select(property => property.Key),
                 Is.EqualTo(["classFullName", "className", "memberName", "count", "optional", "count", "{OriginalFormat}"]));
             Assert.That(entry.Properties[3].Value, Is.EqualTo(42).And.TypeOf<int>());
             Assert.That(entry.Properties[4].Value, Is.Null);
-            Assert.That(entry.Properties[6].Value, Is.EqualTo("{classFullName}|{className}|{memberName}|count={count}|optional={optional}|{{Count}}|{{unknown}}|{{runTime}}|count={count}"));
+            Assert.That(entry.Properties[6].Value, Is.EqualTo("{classFullName}|{className}|{memberName}|{count}|{optional}|{{Count}}|{{unknown}}|{{runTime}}|count={count}"));
         }
     }
 
