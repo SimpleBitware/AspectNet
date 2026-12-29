@@ -12,7 +12,7 @@ public sealed class SingleFlightAttributeAnalyzer : MemberAttributeAnalyzerBase
     /// <summary>
     /// Gets the metadata name of <c>SingleFlightAttribute</c>.
     /// </summary>
-    protected override string TargetAttributeMetadataName => "SimpleBitware.AspectNet.Attributes.SingleFlightAttribute";
+    protected override string TargetAttributeMetadataName => "SimpleBitware.AspectNet.Aspects.SingleFlight.SingleFlightAttribute";
 
     private static readonly DiagnosticDescriptor UnsupportedMemberKindDescriptor = new(
         id: "SBAN021",

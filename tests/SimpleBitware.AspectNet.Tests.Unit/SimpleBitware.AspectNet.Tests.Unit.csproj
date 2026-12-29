@@ -30,7 +30,11 @@
     <ItemGroup>
         <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Abstractions\SimpleBitware.AspectNet.Abstractions.csproj"/>
         <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Analyzers\SimpleBitware.AspectNet.Analyzers.csproj" />
-        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Attributes\SimpleBitware.AspectNet.Attributes.csproj"/>
+        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Aspects.Benchmark\SimpleBitware.AspectNet.Aspects.Benchmark.csproj"/>
+        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Aspects.Cache\SimpleBitware.AspectNet.Aspects.Cache.csproj"/>
+        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Aspects.DistributedCache\SimpleBitware.AspectNet.Aspects.DistributedCache.csproj"/>
+        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Aspects.Logging\SimpleBitware.AspectNet.Aspects.Logging.csproj"/>
+        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Aspects.SingleFlight\SimpleBitware.AspectNet.Aspects.SingleFlight.csproj"/>
     </ItemGroup>
 
 </Project>

@@ -36,6 +36,7 @@ Use one class/type per file. Avoid private classes/types.
 Remove all unused usings.
 Fix all warnings.
 Prefer collection expression and initializer.
+All files should end with an empty line.
 
 ## Known Constraints
 

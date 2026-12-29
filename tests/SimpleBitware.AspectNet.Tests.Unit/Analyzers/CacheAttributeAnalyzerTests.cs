@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Testing;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
-using SimpleBitware.AspectNet.Attributes;
+using SimpleBitware.AspectNet.Aspects;
 using SimpleBitware.AspectNet.Analyzers;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Analyzers;
@@ -16,7 +16,7 @@ public sealed class CacheAttributeAnalyzerTests
         using System.Collections.Generic;
         using System.IO;
         using System.Threading.Tasks;
-        using SimpleBitware.AspectNet.Attributes;
+        using SimpleBitware.AspectNet.Aspects.Cache;
         """;
 
     // =========================================================================

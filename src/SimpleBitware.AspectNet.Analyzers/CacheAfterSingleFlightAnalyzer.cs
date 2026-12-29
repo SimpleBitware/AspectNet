@@ -23,8 +23,8 @@ namespace SimpleBitware.AspectNet.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CacheAfterSingleFlightAnalyzer : DiagnosticAnalyzer
 {
-    private const string CacheAttributeMetadataName = "SimpleBitware.AspectNet.Abstractions.Attributes.CacheAttribute";
-    private const string SingleFlightAttributeMetadataName = "SimpleBitware.AspectNet.Abstractions.Attributes.SingleFlightAttribute";
+    private const string CacheAttributeMetadataName = "SimpleBitware.AspectNet.Aspects.Cache.CacheAttribute";
+    private const string SingleFlightAttributeMetadataName = "SimpleBitware.AspectNet.Aspects.SingleFlight.SingleFlightAttribute";
 
     private static readonly DiagnosticDescriptor CacheAfterSingleFlightRule = new(
         id: "SBAN031",

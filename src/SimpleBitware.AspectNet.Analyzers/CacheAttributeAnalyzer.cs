@@ -15,7 +15,7 @@ public sealed class CacheAttributeAnalyzer : MemberAttributeAnalyzerBase
     /// <summary>
     /// Gets the metadata name of <c>CacheAttribute</c>.
     /// </summary>
-    protected override string TargetAttributeMetadataName => "SimpleBitware.AspectNet.Attributes.CacheAttribute";
+    protected override string TargetAttributeMetadataName => "SimpleBitware.AspectNet.Aspects.Cache.CacheAttribute";
 
     private static readonly DiagnosticDescriptor UnsupportedMemberKindDescriptor = new(
         id: "SBAN011",

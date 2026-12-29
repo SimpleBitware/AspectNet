@@ -1,4 +1,4 @@
-using SimpleBitware.AspectNet.Attributes.SingleFlight;
+using SimpleBitware.AspectNet.Aspects.SingleFlight;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.SingleFlight;
 

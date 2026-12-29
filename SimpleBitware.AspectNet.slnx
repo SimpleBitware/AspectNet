@@ -1,6 +1,10 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/SimpleBitware.AspectNet.Attributes/SimpleBitware.AspectNet.Attributes.csproj" />
+    <Project Path="src/SimpleBitware.AspectNet.Aspects.Benchmark/SimpleBitware.AspectNet.Aspects.Benchmark.csproj" />
+    <Project Path="src/SimpleBitware.AspectNet.Aspects.Cache/SimpleBitware.AspectNet.Aspects.Cache.csproj" />
+    <Project Path="src/SimpleBitware.AspectNet.Aspects.DistributedCache/SimpleBitware.AspectNet.Aspects.DistributedCache.csproj" />
+    <Project Path="src/SimpleBitware.AspectNet.Aspects.Logging/SimpleBitware.AspectNet.Aspects.Logging.csproj" />
+    <Project Path="src/SimpleBitware.AspectNet.Aspects.SingleFlight/SimpleBitware.AspectNet.Aspects.SingleFlight.csproj" />
     <Project Path="src\SimpleBitware.AspectNet.Abstractions\SimpleBitware.AspectNet.Abstractions.csproj" />
     <Project Path="src\SimpleBitware.AspectNet.Analyzers\SimpleBitware.AspectNet.Analyzers.csproj" />
     <Project Path="src\SimpleBitware.AspectNet.Cecil\SimpleBitware.AspectNet.Cecil.csproj" />
