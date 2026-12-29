@@ -35,6 +35,37 @@ public class BenchmarkAttributeTests
     }
 
     [Test]
+    public void OnExit_Should_Use_Current_Default_Format_When_Local_Format_Is_Not_Set()
+    {
+        //given
+        var oldFormat = BenchmarkDefaults.Format;
+        try
+        {
+            var attribute = new BenchmarkAttribute();
+            var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(serviceProvider.Object);
+
+            //when
+            BenchmarkDefaults.Format = "first {memberName}";
+            attribute.OnExit(context);
+            BenchmarkDefaults.Format = "second {memberName}";
+            attribute.OnExit(context);
+            attribute.Format = "local {memberName}";
+            attribute.OnExit(context);
+
+            //then
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(entries.Select(entry => entry.Message), Is.EqualTo(["first Method", "second Method", "local Method"]));
+                Assert.Throws<ArgumentNullException>(() => BenchmarkDefaults.Format = null!);
+            }
+        }
+        finally
+        {
+            BenchmarkDefaults.Format = oldFormat;
+        }
+    }
+
+    [Test]
     public void OnExit_Should_Log_All_Placeholders_When_Local_Format_Is_Set()
     {
         //given

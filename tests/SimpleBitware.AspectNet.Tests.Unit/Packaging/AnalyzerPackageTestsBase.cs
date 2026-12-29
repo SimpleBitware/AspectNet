@@ -184,7 +184,7 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
             // when
             var version = $"0.0.0-package-test.{suffix}";
             var build = await RunDotnetAsync(aspect, "build", "-c", Configuration, "--no-restore",
-                $"-p:MinVerVersionOverride={version}", "-p:RunAnalyzers=false");
+                $"-p:MinVerVersionOverride={version}", "-p:RunAnalyzers=false", "-p:UseSharedCompilation=false");
 
             // then
             Assert.That(build.ExitCode, Is.Zero, build.Output);

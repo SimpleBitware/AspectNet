@@ -36,8 +36,8 @@ public class LogAttributeTests
     public void Lifecycle_Should_Use_Global_Settings_And_Local_Overrides_When_Configured()
     {
         //given
-        var oldFormat = LogAttribute.DefaultFormat;
-        var oldEvents = LogAttribute.DefaultEvents;
+        var oldFormat = LogDefaults.Format;
+        var oldEvents = LogDefaults.Events;
         try
         {
             var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
@@ -47,16 +47,16 @@ public class LogAttributeTests
             attribute.OnEntry(context);
             attribute.OnException(context);
             attribute.OnExit(context);
-            LogAttribute.DefaultFormat = "global {memberName}";
-            LogAttribute.DefaultEvents = LogEvents.OnExit;
+            LogDefaults.Format = "global {memberName}";
+            LogDefaults.Events = LogEvents.OnExit;
             attribute.OnEntry(context);
             attribute.OnExit(context);
             attribute.Format = string.Empty;
             attribute.Events = LogEvents.OnEntry;
             attribute.OnExit(context);
             attribute.OnEntry(context);
-            LogAttribute.DefaultFormat = "changed";
-            LogAttribute.DefaultEvents = LogEvents.None;
+            LogDefaults.Format = "changed";
+            LogDefaults.Events = LogEvents.None;
             attribute.OnEntry(context);
 
             //then
@@ -72,13 +72,13 @@ public class LogAttributeTests
                     ]));
                 Assert.That(attribute.Events, Is.EqualTo(LogEvents.OnEntry));
                 serviceProvider.Verify(provider => provider.GetService(typeof(ILogger<LogAttributeTests>)), Times.AtLeastOnce);
-                Assert.Throws<ArgumentNullException>(() => LogAttribute.DefaultFormat = null!);
+                Assert.Throws<ArgumentNullException>(() => LogDefaults.Format = null!);
             }
         }
         finally
         {
-            LogAttribute.DefaultFormat = oldFormat;
-            LogAttribute.DefaultEvents = oldEvents;
+            LogDefaults.Format = oldFormat;
+            LogDefaults.Events = oldEvents;
         }
     }
 
