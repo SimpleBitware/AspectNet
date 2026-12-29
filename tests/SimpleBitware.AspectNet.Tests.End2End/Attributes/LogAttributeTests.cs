@@ -24,7 +24,7 @@ public class LogAttributeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exception!.Message, Is.EqualTo("failure"));
-            Assert.That(AspectTestContext.CapturedLogs.Count(entry => entry.Message == "failed LoggedFailure parameter=42"), Is.EqualTo(2));
+            Assert.That(AspectTestContext.CapturedLogs.Count(entry => entry.Message == "failed LoggedFailure 42"), Is.EqualTo(2));
         }
     }
 
@@ -38,7 +38,7 @@ public class LogAttributeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.EqualTo(42));
-            Assert.That(AspectTestContext.CapturedLogs.Count(entry => entry.Message == "async LoggedAsync parameter=42"), Is.EqualTo(2));
+            Assert.That(AspectTestContext.CapturedLogs.Count(entry => entry.Message == "async LoggedAsync 42"), Is.EqualTo(2));
         }
     }
 }

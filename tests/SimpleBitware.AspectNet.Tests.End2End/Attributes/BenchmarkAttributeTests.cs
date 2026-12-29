@@ -42,7 +42,7 @@ public partial class BenchmarkAttributeTests
         var (message, properties) = AspectTestContext.CapturedLogs.Single(entry => entry.Message.StartsWith(
             "local SimpleBitware.AspectNet.Tests.Library.TestClasses.IoCAspectClass|", StringComparison.Ordinal));
         Assert.That(message, Does.Match(
-            @"^local SimpleBitware\.AspectNet\.Tests\.Library\.TestClasses\.IoCAspectClass\|IoCAspectClass\|MethodWithPattern\|parameter=\{memberName\}\|optional=null\|\d{2}:\d{2}:\d{2}:\d{2}\.\d{6}\|\{unknown\}\|parameter=\{memberName\}$"));
+            @"^local SimpleBitware\.AspectNet\.Tests\.Library\.TestClasses\.IoCAspectClass\|IoCAspectClass\|MethodWithPattern\|\{memberName\}\|null\|\d{2}:\d{2}:\d{2}:\d{2}\.\d{6}\|\{unknown\}\|\{memberName\}$"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -54,7 +54,7 @@ public partial class BenchmarkAttributeTests
             Assert.That(properties[4].Value, Is.Null);
             Assert.That(properties[5].Value, Is.InstanceOf<TimeSpan>());
             Assert.That(properties[6].Value, Is.EqualTo(properties[3].Value));
-            Assert.That(properties[7].Value, Is.EqualTo(@"local {classFullName}|{className}|{memberName}|parameter={parameter}|optional={optional}|{runTime:dd\:hh\:mm\:ss\.ffffff}|{{unknown}}|parameter={parameter}"));
+            Assert.That(properties[7].Value, Is.EqualTo(@"local {classFullName}|{className}|{memberName}|{parameter}|{optional}|{runTime:dd\:hh\:mm\:ss\.ffffff}|{{unknown}}|{parameter}"));
         }
     }
 }
