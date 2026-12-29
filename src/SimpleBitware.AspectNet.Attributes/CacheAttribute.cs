@@ -13,7 +13,7 @@ namespace SimpleBitware.AspectNet.Attributes;
 /// </summary>
 /// <remarks>
 /// Cache entries are keyed by exact parameter values and expire after the configured duration.
-/// <see cref="CancellationToken"/> parameters are ignored.
+/// <see cref="CancellationToken"/> parameter values are ignored.
 /// </remarks>
 /// <example>
 /// <code>
@@ -95,6 +95,17 @@ public sealed class CacheAttribute : AbstractAspectNetAttribute
     /// <summary>
     /// Looks up the invocation in the cache and skips execution on a hit.
     /// </summary>
+    /// <remarks>
+    /// The in-process cache identifies entries by the declaring class, member name, return type,
+    /// parameter signature, and parameter values. Values are compared using their equality implementations;
+    /// <see cref="CancellationToken"/> values are excluded, although their declarations remain part
+    /// of the member signature.
+    /// <see cref="Cache.CachePolicy.PerClass"/> shares entries across instances, whereas
+    /// <see cref="Cache.CachePolicy.PerInstance"/> separates them by object identity for instance members.
+    /// On a miss, a successful result is stored for the configured <see cref="Duration"/>, subject to
+    /// <see cref="SizeLimit"/> and <see cref="MemoryLimit"/>. Void and non-generic <see cref="Task"/>
+    /// return types are not cached.
+    /// </remarks>
     /// <param name="context">The context containing the member and its arguments.</param>
     public override void OnEntry(AspectNetAttributeContext context)
     {

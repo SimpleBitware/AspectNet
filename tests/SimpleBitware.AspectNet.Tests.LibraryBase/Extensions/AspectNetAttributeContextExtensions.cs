@@ -8,7 +8,7 @@ public static class AspectNetAttributeContextExtensions
 {
     extension(AspectNetAttributeContext context)
     {
-        public ActivityKey GetActivityKey() => new(context.ClassType, context.MemberName, context.Parameters?.Count ?? 0);
+        public ActivityKey GetActivityKey() => new(context.ClassType, context.MemberName, context.Parameters.Count);
 
         public AspectNetAttributeContext PartialDeepCopy()
         {

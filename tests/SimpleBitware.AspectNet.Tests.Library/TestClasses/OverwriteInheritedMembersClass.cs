@@ -1,3 +1,4 @@
+using System.Globalization;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
 using SimpleBitware.AspectNet.Tests.LibraryBase.TestClasses;
 using SimpleBitware.AspectNet.Tests.Library.Attributes;
@@ -10,7 +11,7 @@ public class OverwriteInheritedMembersClass<T> : TestClassBase<T>
     public override void VoidMethod()
     {
         Console.WriteLine("EmptyMethod called");
-        if (DateTime.Now == DateTime.Parse("2000-01-01"))
+        if (DateTime.Now == DateTime.Parse("2000-01-01", CultureInfo.InvariantCulture))
             throw new Exception();
     }
 

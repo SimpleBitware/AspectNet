@@ -13,14 +13,6 @@ internal static class TaskExtensions
         return WaitAsyncInternal(task, cancellationToken);
     }
 
-    public static Task<T> WaitAsync<T>(this Task<T> task, CancellationToken cancellationToken)
-    {
-        if (task.IsCompleted || !cancellationToken.CanBeCanceled)
-            return task;
-
-        return WaitAsyncInternal(task, cancellationToken);
-    }
-
     private static async Task WaitAsyncInternal(Task task, CancellationToken cancellationToken)
     {
         var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -35,6 +27,14 @@ internal static class TaskExtensions
         }
 
         await task.ConfigureAwait(false);
+    }
+    
+    public static Task<T> WaitAsync<T>(this Task<T> task, CancellationToken cancellationToken)
+    {
+        if (task.IsCompleted || !cancellationToken.CanBeCanceled)
+            return task;
+
+        return WaitAsyncInternal(task, cancellationToken);
     }
 
     private static async Task<T> WaitAsyncInternal<T>(Task<T> task, CancellationToken cancellationToken)

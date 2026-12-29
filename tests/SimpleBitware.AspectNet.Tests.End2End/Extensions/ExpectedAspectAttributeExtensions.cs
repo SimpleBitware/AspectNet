@@ -6,53 +6,56 @@ namespace SimpleBitware.AspectNet.Tests.End2End.Extensions;
 
 public static class ExpectedAspectAttributeExtensions
 {
-    public static IEnumerable<ExpectedActivity> GetActivities(this ExpectedAspectAttribute[] expectedAspectAttributes)
+    extension(ExpectedAspectAttribute[] expectedAspectAttributes)
     {
-        var orderedAspects = expectedAspectAttributes
-            .Select((attribute, index) => (Attribute: attribute, Index: index))
-            .OrderBy(x => x.Attribute.Priority)
-            .ThenBy(x => x.Index)
-            .Select(x => x.Attribute)
-            .ToArray();
-
-        foreach (var aspect in orderedAspects)
+        public IEnumerable<ExpectedActivity> GetActivities()
         {
-            var context = aspect.Context.PartialDeepCopy();
-            context.Exception = null;
-            context.ReturnValue = null;
-            yield return new ExpectedActivity()
+            var orderedAspects = expectedAspectAttributes
+                .Select((attribute, index) => (Attribute: attribute, Index: index))
+                .OrderBy(x => x.Attribute.Priority)
+                .ThenBy(x => x.Index)
+                .Select(x => x.Attribute)
+                .ToArray();
+
+            foreach (var aspect in orderedAspects)
             {
-                AspectType = aspect.Type,
-                AspectPriority = aspect.Priority,
-                AspectMethodName = nameof(IAspectNetAttribute.OnEntry),
-                Context = context
-            };
-        }
+                var context = aspect.Context.PartialDeepCopy();
+                context.Exception = null;
+                context.ReturnValue = null;
+                yield return new ExpectedActivity()
+                {
+                    AspectType = aspect.Type,
+                    AspectPriority = aspect.Priority,
+                    AspectMethodName = nameof(IAspectNetAttribute.OnEntry),
+                    Context = context
+                };
+            }
         
-        foreach (var aspect in orderedAspects.Reverse())
-        {
-            yield return new ExpectedActivity()
+            foreach (var aspect in orderedAspects.Reverse())
             {
-                AspectType = aspect.Type,
-                AspectPriority = aspect.Priority,
-                AspectMethodName = aspect.Context.Exception == null ? nameof(IAspectNetAttribute.OnSuccess) : nameof(IAspectNetAttribute.OnException),
-                Context = aspect.Context.PartialDeepCopy(),
-            };
+                yield return new ExpectedActivity()
+                {
+                    AspectType = aspect.Type,
+                    AspectPriority = aspect.Priority,
+                    AspectMethodName = aspect.Context.Exception == null ? nameof(IAspectNetAttribute.OnSuccess) : nameof(IAspectNetAttribute.OnException),
+                    Context = aspect.Context.PartialDeepCopy(),
+                };
             
-            yield return new ExpectedActivity()
-            {
-                AspectType = aspect.Type,
-                AspectPriority = aspect.Priority,
-                AspectMethodName = nameof(IAspectNetAttribute.OnExit),
-                Context = aspect.Context.PartialDeepCopy()
-            };
+                yield return new ExpectedActivity()
+                {
+                    AspectType = aspect.Type,
+                    AspectPriority = aspect.Priority,
+                    AspectMethodName = nameof(IAspectNetAttribute.OnExit),
+                    Context = aspect.Context.PartialDeepCopy()
+                };
+            }
         }
-    }
 
-    public static IEnumerable<ExpectedActivity> GetExpectedActivitiesForConstructor(this ExpectedAspectAttribute[] constructorAspectAttributes, ExpectedAspectAttribute[] inheritedAspectAttributes)
-    {
-        var constructorActivities = constructorAspectAttributes.GetActivities();
-        var inheritedActivities = inheritedAspectAttributes.GetActivities();
-        return inheritedActivities.Concat(constructorActivities);
+        public IEnumerable<ExpectedActivity> GetExpectedActivitiesForConstructor(ExpectedAspectAttribute[] inheritedAspectAttributes)
+        {
+            var constructorActivities = expectedAspectAttributes.GetActivities();
+            var inheritedActivities = inheritedAspectAttributes.GetActivities();
+            return inheritedActivities.Concat(constructorActivities);
+        }
     }
 }

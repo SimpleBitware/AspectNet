@@ -123,7 +123,7 @@ public class SyncFlightHandlerTests
                 Assert.That(followerStarted.Wait(TimeSpan.FromSeconds(5)), Is.True);
                 Assert.That(
                     SpinWait.SpinUntil(
-                        () => (followerThread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+                        () => (followerThread.ThreadState & ThreadState.WaitSleepJoin) != 0,
                         TimeSpan.FromSeconds(5)),
                     Is.True,
                     "The follower did not wait for the in-flight call.");
@@ -193,7 +193,7 @@ public class SyncFlightHandlerTests
                 Assert.That(followerStarted.Wait(TimeSpan.FromSeconds(5)), Is.True);
                 Assert.That(
                     SpinWait.SpinUntil(
-                        () => (followerThread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0,
+                        () => (followerThread.ThreadState & ThreadState.WaitSleepJoin) != 0,
                         TimeSpan.FromSeconds(5)),
                     Is.True,
                     "The follower did not wait for the in-flight call.");

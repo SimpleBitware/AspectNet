@@ -29,4 +29,11 @@ public static class IoCAspectClass
     {
         throw new InvalidOperationException("failure");
     }
+
+    [Log(Events = LogEvents.OnEntry | LogEvents.OnExit, Format = "async {memberName} {parameter}")]
+    public static async Task<int> LoggedAsync(int parameter)
+    {
+        await Task.Yield();
+        return parameter;
+    }
 }

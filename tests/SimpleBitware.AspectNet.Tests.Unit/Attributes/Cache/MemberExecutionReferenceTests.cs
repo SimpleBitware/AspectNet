@@ -1,5 +1,4 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
-using SimpleBitware.AspectNet.Attributes.Cache;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Cache;
@@ -72,14 +71,14 @@ public class MemberExecutionReferenceTests
             instance,
             new Dictionary<string, AspectNetParameterInfo>
             {
-                ["value"] = new(typeof(int), null),
+                ["value"] = new(typeof(int)),
                 ["cancellationToken"] = new(typeof(CancellationToken), new CancellationToken(canceled: false))
             });
         var second = MemberExecutionReferenceFactory.Create(
             instance,
             new Dictionary<string, AspectNetParameterInfo>
             {
-                ["value"] = new(typeof(int), null),
+                ["value"] = new(typeof(int)),
                 ["cancellationToken"] = new(typeof(CancellationToken), new CancellationToken(canceled: true))
             });
 

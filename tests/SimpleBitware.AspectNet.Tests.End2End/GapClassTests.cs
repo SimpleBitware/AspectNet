@@ -85,14 +85,13 @@ public class GapClassTests
         testClass.VoidMethod();
 
         //then
-        Assert.That(
-            ActivitiesStorage.Activities.TryGetValue(activityKey, out var activities),
-            Is.True);
-        Assert.That(activities, Is.Not.Null);
-        Assert.That(activities!.All(activity => activity.Context.ReturnType is null), Is.True);
-        Assert.That(
-            activities.ToExpectedActivities(),
-            Is.EqualTo(expectedActivities).Using<ExpectedActivity>(ActivityComparer.Instance));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ActivitiesStorage.Activities.TryGetValue(activityKey, out var activities), Is.True);
+            Assert.That(activities, Is.Not.Null);
+            Assert.That(activities!.All(activity => activity.Context.ReturnType is null), Is.True);
+            Assert.That(activities.ToExpectedActivities(), Is.EqualTo(expectedActivities).Using<ExpectedActivity>(ActivityComparer.Instance));
+        }
     }
 
     [Test]
@@ -143,7 +142,7 @@ public class GapClassTests
     public async Task Should_Weave_Inherited_AsyncValueTaskMethod()
     {
         //given
-        var inputParameter = default(decimal);
+        const decimal inputParameter = 0;
         var classType = testClass.GetType();
         const string methodName = nameof(testClass.AsyncValueTaskMethod);
         var context = new AspectNetAttributeContext

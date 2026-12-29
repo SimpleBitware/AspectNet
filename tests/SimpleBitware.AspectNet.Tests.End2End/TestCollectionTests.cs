@@ -24,7 +24,7 @@ public class TestCollectionTests
     {
         //given
         var classType = testClass.GetType();
-        var methodName = Constants.IndexerGetterName;
+        const string methodName = Constants.IndexerGetterName;
         var context = new AspectNetAttributeContext
         {
             Instance = testClass,

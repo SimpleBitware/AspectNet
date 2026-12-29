@@ -1,3 +1,4 @@
+using System.Globalization;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
 
@@ -11,10 +12,9 @@ public class TestClassBase<T> : ITestClass<T>
         Console.WriteLine("TestClassBase<T> Constructor called");
     }
     
-    protected TestClassBase(T? initialValue)
+    protected TestClassBase(T? _)
     {
         Console.WriteLine("TestClassBase<T> Constructor with initialValue called");
-        NullablePropertyWithExcludedSet = initialValue;
     }
 
     [RecordActivity(Priority = 10)]
@@ -38,13 +38,6 @@ public class TestClassBase<T> : ITestClass<T>
         }
     }
 
-    public T? NullablePropertyWithExcludedSet
-    {
-        get;
-        [AspectNetExclude]
-        set;
-    }
-
     [AspectNetExclude]
     public virtual void ExcludedMethod()
     {
@@ -55,7 +48,7 @@ public class TestClassBase<T> : ITestClass<T>
     public virtual void VoidMethod()
     {
         Console.WriteLine("EmptyMethod called");
-        if (DateTime.Now == DateTime.Parse("2000-01-01"))
+        if (DateTime.Now == DateTime.Parse("2000-01-01", CultureInfo.InvariantCulture))
             throw new Exception();
     }
     
@@ -97,23 +90,6 @@ public class TestClassBase<T> : ITestClass<T>
             : parameters.Length;
     }
 
-    [RecordActivity(Priority = 5)]
-    public virtual Task<T> TaskMethod(T? parameter, CancellationToken cancellationToken)
-    {
-        Console.WriteLine("TaskMethod called");
-        if (parameter == null || EqualityComparer<T>.Default.Equals(parameter, default(T)))
-            throw new ArgumentException("Parameter cannot be default value", nameof(parameter));
-
-        return Task.Delay(1000, cancellationToken)
-            .ContinueWith(x =>
-            {
-                Console.WriteLine("Executing task pipeline");
-                return Task.Delay(1, cancellationToken);
-            }, cancellationToken)
-            .Unwrap()
-            .ContinueWith<T>(x => parameter, cancellationToken);
-    }
-    
     public virtual async Task<T> AsyncTaskMethod(T? parameter, CancellationToken cancellationToken)
     {
         Console.WriteLine("AsyncTaskMethod called");
