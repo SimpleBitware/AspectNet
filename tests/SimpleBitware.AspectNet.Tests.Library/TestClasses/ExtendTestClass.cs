@@ -1,4 +1,4 @@
-using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
+using SimpleBitware.AspectNet.Tests.LibraryBase.Aspects;
 using SimpleBitware.AspectNet.Tests.LibraryBase.TestClasses;
 
 namespace SimpleBitware.AspectNet.Tests.Library.TestClasses;

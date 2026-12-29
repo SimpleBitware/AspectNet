@@ -1,6 +1,6 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
-using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
-using SimpleBitware.AspectNet.Tests.Library.Attributes;
+using SimpleBitware.AspectNet.Tests.LibraryBase.Aspects;
+using SimpleBitware.AspectNet.Tests.Library.Aspects;
 
 namespace SimpleBitware.AspectNet.Tests.Library.TestClasses;
 

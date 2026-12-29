@@ -1,5 +1,5 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
-using SimpleBitware.AspectNet.Attributes.Cache;
+using SimpleBitware.AspectNet.Aspects.Cache;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Extensions;
 
