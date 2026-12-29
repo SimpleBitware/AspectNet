@@ -29,7 +29,9 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Abstractions\SimpleBitware.AspectNet.Abstractions.csproj"/>
-        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Analyzers\SimpleBitware.AspectNet.Analyzers.csproj" />
+        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Analyzers.Abstractions\SimpleBitware.AspectNet.Analyzers.Abstractions.csproj"/>
+        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Analyzers.Cache\SimpleBitware.AspectNet.Analyzers.Cache.csproj" />
+        <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Analyzers.SingleFlight\SimpleBitware.AspectNet.Analyzers.SingleFlight.csproj" />
         <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Aspects.Benchmark\SimpleBitware.AspectNet.Aspects.Benchmark.csproj"/>
         <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Aspects.Cache\SimpleBitware.AspectNet.Aspects.Cache.csproj"/>
         <ProjectReference Include="..\..\src\SimpleBitware.AspectNet.Aspects.DistributedCache\SimpleBitware.AspectNet.Aspects.DistributedCache.csproj"/>

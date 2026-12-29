@@ -13,9 +13,3 @@ SBAN013 | Usage | Error | CacheAttributeAnalyzer
 SBAN014 | Reliability | Warning | CacheAttributeAnalyzer
 SBAN015 | Usage | Error | CacheAttributeAnalyzer
 SBAN016 | Usage | Error | CacheAttributeAnalyzer
-SBAN021 | Usage | Error | SingleFlightAttributeAnalyzer
-SBAN022 | Usage | Error | SingleFlightAttributeAnalyzer
-SBAN023 | Usage | Error | SingleFlightAttributeAnalyzer
-SBAN024 | Reliability | Warning | SingleFlightAttributeAnalyzer
-SBAN031 | Usage | Warning | CacheAfterSingleFlightAnalyzer
-

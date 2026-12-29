@@ -16,7 +16,7 @@ public sealed class SingleFlightAttributeAnalyzerTests
         using System.Collections.Generic;
         using System.IO;
         using System.Threading.Tasks;
-        using SimpleBitware.AspectNet.Aspects.SingleFlight;
+        using SimpleBitware.AspectNet.Aspects;
         """;
 
     // =========================================================================

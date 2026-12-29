@@ -19,6 +19,7 @@ internal static class AnalyzerVerifier<TAnalyzer>
         };
 
         test.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(typeof(CacheAttribute).Assembly.Location));
+        test.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(typeof(DistributedCacheAttribute).Assembly.Location));
         test.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(typeof(SingleFlightAttribute).Assembly.Location));
         test.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(typeof(AbstractAspectNetAttribute).Assembly.Location));
         test.ExpectedDiagnostics.AddRange(expected);

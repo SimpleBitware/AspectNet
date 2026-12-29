@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace SimpleBitware.AspectNet.Analyzers.Extensions;
 
-internal static class AttributeDataExtensions
+public static class AttributeDataExtensions
 {
     private const string PriorityPropertyName = "Priority";
     private const int DefaultPriority = int.MaxValue;

@@ -6,6 +6,7 @@
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
         <RootNamespace>SimpleBitware.AspectNet.Aspects</RootNamespace>
+        <AssemblyName>SimpleBitware.AspectNet.Aspects.Cache</AssemblyName>
     </PropertyGroup>
 
     <PropertyGroup>
@@ -47,8 +48,13 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\SimpleBitware.AspectNet.Analyzers\SimpleBitware.AspectNet.Analyzers.csproj" PrivateAssets="all" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
-        <None Include="..\SimpleBitware.AspectNet.Analyzers\bin\$(Configuration)\netstandard2.0\SimpleBitware.AspectNet.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false"/>
+        <ProjectReference Include="..\SimpleBitware.AspectNet.Analyzers.Cache\SimpleBitware.AspectNet.Analyzers.Cache.csproj" PrivateAssets="all" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
+        <ProjectReference Include="..\SimpleBitware.AspectNet.Analyzers.Abstractions\SimpleBitware.AspectNet.Analyzers.Abstractions.csproj" PrivateAssets="all" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
+    </ItemGroup>
+    <ItemGroup Condition="'$(Pack)' == 'true'">
+        <PackageReference Include="SimpleBitware.AspectNet.Analyzers.Cache" Version="$(Version)">
+            <PrivateAssets>none</PrivateAssets>
+        </PackageReference>
     </ItemGroup>
 
 </Project>

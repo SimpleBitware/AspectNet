@@ -10,8 +10,7 @@ public sealed class CacheAfterSingleFlightAnalyzerTests
     private const string Header = """
         using System;
         using System.Threading.Tasks;
-        using SimpleBitware.AspectNet.Aspects.Cache;
-        using SimpleBitware.AspectNet.Aspects.SingleFlight;
+        using SimpleBitware.AspectNet.Aspects;
         """;
 
     [Test]
@@ -29,7 +28,7 @@ public sealed class CacheAfterSingleFlightAnalyzerTests
             """;
 
         var expected = new DiagnosticResult("SBAN031", DiagnosticSeverity.Warning)
-            .WithSpan(9, 6, 9, 11)
+            .WithSpan(8, 6, 8, 11)
             .WithArguments("GetValue", $"same Priority ({Constants.Attribute.DefaultPriority}), declared after SingleFlightAttribute");
 
         return AnalyzerVerifier<CacheAfterSingleFlightAnalyzer>.VerifyAsync(source, expected);
@@ -50,7 +49,7 @@ public sealed class CacheAfterSingleFlightAnalyzerTests
             """;
 
         var expected = new DiagnosticResult("SBAN031", DiagnosticSeverity.Warning)
-            .WithSpan(9, 6, 9, 11)
+            .WithSpan(8, 6, 8, 11)
             .WithArguments("Value", $"same Priority ({Constants.Attribute.DefaultPriority}), declared after SingleFlightAttribute");
 
         return AnalyzerVerifier<CacheAfterSingleFlightAnalyzer>.VerifyAsync(source, expected);
@@ -70,7 +69,7 @@ public sealed class CacheAfterSingleFlightAnalyzerTests
             """;
 
         var expected = new DiagnosticResult("SBAN031", DiagnosticSeverity.Warning)
-            .WithSpan(8, 20, 8, 25)
+            .WithSpan(7, 20, 7, 25)
             .WithArguments("GetValueAsync", $"same Priority ({Constants.Attribute.DefaultPriority}), declared after SingleFlightAttribute");
 
         return AnalyzerVerifier<CacheAfterSingleFlightAnalyzer>.VerifyAsync(source, expected);
@@ -91,7 +90,7 @@ public sealed class CacheAfterSingleFlightAnalyzerTests
             """;
 
         var expected = new DiagnosticResult("SBAN031", DiagnosticSeverity.Warning)
-            .WithSpan(8, 6, 8, 26)
+            .WithSpan(7, 6, 7, 26)
             .WithArguments("GetValue", "Priority 10 > 5");
 
         return AnalyzerVerifier<CacheAfterSingleFlightAnalyzer>.VerifyAsync(source, expected);
@@ -112,7 +111,7 @@ public sealed class CacheAfterSingleFlightAnalyzerTests
             """;
 
         var expected = new DiagnosticResult("SBAN031", DiagnosticSeverity.Warning)
-            .WithSpan(8, 6, 8, 11)
+            .WithSpan(7, 6, 7, 11)
             .WithArguments("GetValue", $"Priority {Constants.Attribute.DefaultPriority} > -1");
 
         return AnalyzerVerifier<CacheAfterSingleFlightAnalyzer>.VerifyAsync(source, expected);
@@ -167,7 +166,7 @@ public sealed class CacheAfterSingleFlightAnalyzerTests
             """;
 
         var expected = new DiagnosticResult("SBAN031", DiagnosticSeverity.Warning)
-            .WithSpan(9, 6, 9, 25)
+            .WithSpan(8, 6, 8, 25)
             .WithArguments("GetValue", "same Priority (5), declared after SingleFlightAttribute");
 
         return AnalyzerVerifier<CacheAfterSingleFlightAnalyzer>.VerifyAsync(source, expected);
