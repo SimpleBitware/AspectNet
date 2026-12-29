@@ -31,7 +31,7 @@ internal static class ObjectExtensions
         };
     }
 
-    public static long EstimateObjectSize(this object value)
+    private static long EstimateObjectSize(this object value)
     {
         var visited = new HashSet<object>(ObjectReferenceEqualityComparer.Instance);
         return EstimateObject(value, visited);
@@ -82,7 +82,7 @@ internal static class ObjectExtensions
         if (array.Rank > 1)
             size += array.Rank * sizeof(int) * 2L;
 
-        int length = array.Length;
+        var length = array.Length;
         if (length == 0)
             return AlignToPointerSize(size);
 
@@ -94,7 +94,7 @@ internal static class ObjectExtensions
 
         if (elementType.IsValueType)
         {
-            for (int i = 0; i < length; i++)
+            for (var i = 0; i < length; i++)
             {
                 var item = array.GetValue(i);
                 size += GetValueTypeSize(elementType, item, visited);
@@ -103,7 +103,7 @@ internal static class ObjectExtensions
         else
         {
             size += length * (long)PointerSize;
-            for (int i = 0; i < length; i++)
+            for (var i = 0; i < length; i++)
             {
                 var item = array.GetValue(i);
                 if (item is not null)

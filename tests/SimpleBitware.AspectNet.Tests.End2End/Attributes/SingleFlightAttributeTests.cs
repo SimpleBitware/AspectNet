@@ -33,14 +33,7 @@ public class SingleFlightAttributeTests
                 start.Task.GetAwaiter().GetResult();
                 callsStarted[index].TrySetResult(true);
 
-                try
-                {
-                    results[index] = testClass.Execute(operationId);
-                }
-                catch (Exception exception)
-                {
-                    errors[index] = exception;
-                }
+                results[index] = testClass.Execute(operationId);
             }))
             .ToArray();
 
@@ -114,10 +107,6 @@ public class SingleFlightAttributeTests
                 try
                 {
                     results[index] = testClass.ExecuteAsync(operationId);
-                }
-                catch (Exception exception)
-                {
-                    errors[index] = exception;
                 }
                 finally
                 {
