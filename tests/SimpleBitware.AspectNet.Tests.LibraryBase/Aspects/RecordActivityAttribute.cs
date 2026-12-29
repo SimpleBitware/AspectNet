@@ -1,7 +1,7 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Tests.LibraryBase.Extensions;
 
-namespace SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
+namespace SimpleBitware.AspectNet.Tests.LibraryBase.Aspects;
 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor, AllowMultiple = true)]
 public class RecordActivityAttribute : AbstractAspectNetAttribute

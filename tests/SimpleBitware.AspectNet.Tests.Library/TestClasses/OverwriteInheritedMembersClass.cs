@@ -1,5 +1,5 @@
 using System.Globalization;
-using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
+using SimpleBitware.AspectNet.Tests.LibraryBase.Aspects;
 using SimpleBitware.AspectNet.Tests.LibraryBase.TestClasses;
 using SimpleBitware.AspectNet.Tests.Library.Attributes;
 

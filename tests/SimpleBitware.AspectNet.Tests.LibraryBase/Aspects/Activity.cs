@@ -1,6 +1,6 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 
-namespace SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
+namespace SimpleBitware.AspectNet.Tests.LibraryBase.Aspects;
 
 public record Activity
 {

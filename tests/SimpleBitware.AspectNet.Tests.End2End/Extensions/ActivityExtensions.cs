@@ -1,4 +1,4 @@
-using SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
+using SimpleBitware.AspectNet.Tests.LibraryBase.Aspects;
 using SimpleBitware.AspectNet.Tests.End2End.Helpers;
 
 namespace SimpleBitware.AspectNet.Tests.End2End.Extensions;

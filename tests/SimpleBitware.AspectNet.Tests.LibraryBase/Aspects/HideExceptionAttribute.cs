@@ -1,6 +1,6 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 
-namespace SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
+namespace SimpleBitware.AspectNet.Tests.LibraryBase.Aspects;
 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Constructor, Inherited = false, AllowMultiple = true)]
 public class HideExceptionAttribute : RecordActivityAttribute

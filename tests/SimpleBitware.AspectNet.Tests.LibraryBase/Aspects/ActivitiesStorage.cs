@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace SimpleBitware.AspectNet.Tests.LibraryBase.Attributes;
+namespace SimpleBitware.AspectNet.Tests.LibraryBase.Aspects;
 
 public static class ActivitiesStorage
 {
