@@ -14,7 +14,6 @@ internal static class AspectNetAttributeContextExtensions
         public CancellationToken GetCancellationToken(out string? paramName)
         {
             paramName = null;
-
             if (context?.Parameters is null || context.Parameters.Count == 0)
                 return CancellationToken.None;
 
@@ -24,10 +23,7 @@ internal static class AspectNetAttributeContextExtensions
                 if (info is null)
                     continue;
 
-                var isCancellationToken =
-                    info.Type == typeof(CancellationToken) ||
-                    info.ParameterValue is CancellationToken;
-
+                var isCancellationToken = info.Type == typeof(CancellationToken) || info.ParameterValue is CancellationToken;
                 if (!isCancellationToken)
                     continue;
 
