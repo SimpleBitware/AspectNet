@@ -2,7 +2,7 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Aspects;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.SingleFlight;
+namespace SimpleBitware.AspectNet.Tests.Unit.Aspects.SingleFlight;
 
 public partial class SingleFlightAttributeTests
 {

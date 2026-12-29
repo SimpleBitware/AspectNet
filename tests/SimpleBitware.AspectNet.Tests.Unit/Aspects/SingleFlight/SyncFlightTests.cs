@@ -1,6 +1,6 @@
 using SimpleBitware.AspectNet.Aspects.SingleFlight;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.SingleFlight;
+namespace SimpleBitware.AspectNet.Tests.Unit.Aspects.SingleFlight;
 
 public class SyncFlightTests
 {

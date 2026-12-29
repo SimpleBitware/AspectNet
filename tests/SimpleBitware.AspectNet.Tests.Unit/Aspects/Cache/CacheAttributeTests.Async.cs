@@ -2,7 +2,7 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Aspects;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Cache;
+namespace SimpleBitware.AspectNet.Tests.Unit.Aspects.Cache;
 
 public partial class CacheAttributeTests
 {

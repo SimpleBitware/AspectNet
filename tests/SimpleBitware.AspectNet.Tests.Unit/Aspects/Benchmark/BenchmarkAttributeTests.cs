@@ -5,7 +5,7 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Aspects;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Benchmark;
+namespace SimpleBitware.AspectNet.Tests.Unit.Aspects.Benchmark;
 
 /// <summary>
 /// Tests benchmark log formatting and structured properties.

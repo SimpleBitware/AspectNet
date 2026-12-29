@@ -5,7 +5,7 @@ using SimpleBitware.AspectNet.Aspects;
 using SimpleBitware.AspectNet.Aspects.Logging;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Logging;
+namespace SimpleBitware.AspectNet.Tests.Unit.Aspects.Logging;
 
 /// <summary>
 /// Tests lifecycle logging, configuration and message formatting.

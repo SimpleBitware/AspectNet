@@ -5,7 +5,7 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Aspects;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.DistributedCache;
+namespace SimpleBitware.AspectNet.Tests.Unit.Aspects.DistributedCache;
 
 public sealed class DistributedCacheAttributeTests
 {

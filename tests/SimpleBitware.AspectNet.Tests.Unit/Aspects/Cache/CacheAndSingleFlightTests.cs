@@ -3,7 +3,7 @@ using SimpleBitware.AspectNet.Abstractions.Runtime;
 using SimpleBitware.AspectNet.Aspects;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Cache;
+namespace SimpleBitware.AspectNet.Tests.Unit.Aspects.Cache;
 
 /// <summary>
 /// Tests cache and single-flight aspect composition.
