@@ -1,0 +1,26 @@
+<Project>
+    <Target Name="PackAspectAnalyzers" BeforeTargets="_GetPackageFiles">
+        <ItemGroup>
+            <_AspectAnalyzerProjects Include="@(ProjectReference)"
+                                     Condition="'%(ProjectReference.PackAnalyzer)' == 'true'" />
+        </ItemGroup>
+
+        <MSBuild Projects="@(_AspectAnalyzerProjects)"
+                 Targets="Build"
+                 Properties="Configuration=$(Configuration);TargetFramework=netstandard2.0"
+                 BuildInParallel="true"
+                 Condition="'$(NoBuild)' != 'true'" />
+
+        <MSBuild Projects="@(_AspectAnalyzerProjects)"
+                 Targets="GetAnalyzerPackageFiles"
+                 Properties="Configuration=$(Configuration);TargetFramework=netstandard2.0;BuildProjectReferences=false;CopyLocalLockFileAssemblies=true"
+                 BuildInParallel="true">
+            <Output TaskParameter="TargetOutputs" ItemName="_AspectAnalyzerDlls" />
+        </MSBuild>
+
+        <ItemGroup>
+            <_PackageFiles Include="@(_AspectAnalyzerDlls)"
+                           PackagePath="%(_AspectAnalyzerDlls.PackagePath)" />
+        </ItemGroup>
+    </Target>
+</Project>

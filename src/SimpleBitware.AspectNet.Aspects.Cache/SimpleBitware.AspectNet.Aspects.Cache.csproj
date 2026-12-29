@@ -25,31 +25,38 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="CommunityToolkit.Diagnostics" Version="8.4.2"/>
+        <PackageReference Include="CommunityToolkit.Diagnostics" Version="8.4.2" />
         <PackageReference Include="MinVer" Version="8.0.0">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="PolySharp" Version="1.17.1">
             <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="..\..\README.md" Pack="true" PackagePath="" Visible="false"/>
-        <None Include="..\..\resources\logo.png" Pack="true" PackagePath="" Visible="false"/>
+        <!-- Builds against the project locally; becomes a NuGet dependency on pack -->
+        <ProjectReference Include="..\SimpleBitware.AspectNet.Abstractions\SimpleBitware.AspectNet.Abstractions.csproj" />
+
+        <!-- Roslyn analyzer for local IDE/compiler diagnostics; GetAnalyzerPackageFiles returns Cache + Abstractions DLLs -->
+        <ProjectReference Include="..\SimpleBitware.AspectNet.Analyzers.Cache\SimpleBitware.AspectNet.Analyzers.Cache.csproj"
+                          PrivateAssets="all"
+                          ReferenceOutputAssembly="false"
+                          OutputItemType="Analyzer"
+                          PackAnalyzer="true" />
+        <ProjectReference Include="..\SimpleBitware.AspectNet.Analyzers.Abstractions\SimpleBitware.AspectNet.Analyzers.Abstractions.csproj"
+                          PrivateAssets="all"
+                          ReferenceOutputAssembly="false"
+                          OutputItemType="Analyzer" />
     </ItemGroup>
 
-    <ItemGroup Condition="'$(Pack)' != 'true'">
-        <ProjectReference Include="..\SimpleBitware.AspectNet.Abstractions\SimpleBitware.AspectNet.Abstractions.csproj"/>
-        <ProjectReference Include="..\SimpleBitware.AspectNet.Analyzers.Cache\SimpleBitware.AspectNet.Analyzers.Cache.csproj" PrivateAssets="all" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
-        <ProjectReference Include="..\SimpleBitware.AspectNet.Analyzers.Abstractions\SimpleBitware.AspectNet.Analyzers.Abstractions.csproj" PrivateAssets="all" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
+    <ItemGroup>
+        <None Include="..\..\README.md" Pack="true" PackagePath="" Visible="false" />
+        <None Include="..\..\resources\logo.png" Pack="true" PackagePath="" Visible="false" />
     </ItemGroup>
-    <ItemGroup Condition="'$(Pack)' == 'true'">
-        <PackageReference Include="SimpleBitware.AspectNet.Abstractions" Version="$(Version)"/>
-        <PackageReference Include="SimpleBitware.AspectNet.Analyzers.Cache" Version="$(Version)">
-            <PrivateAssets>none</PrivateAssets>
-        </PackageReference>
-    </ItemGroup>
+
+    <Import Project="..\SimpleBitware.AspectNet.Abstractions\AspectAnalyzerPackaging.targets" />
 
 </Project>

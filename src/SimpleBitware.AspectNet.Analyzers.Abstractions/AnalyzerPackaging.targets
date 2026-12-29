@@ -1,0 +1,146 @@
+<Project>
+    <PropertyGroup>
+        <AnalyzerIncludeHostOrRidManaged>false</AnalyzerIncludeHostOrRidManaged>
+        <AnalyzerHostExcludedAssemblies>mscorlib;netstandard;System.Private.CoreLib;System.Runtime;System.Runtime.Extensions;System.Console;System.Diagnostics.Debug;System.IO;System.Linq;System.ObjectModel;System.Threading</AnalyzerHostExcludedAssemblies>
+    </PropertyGroup>
+
+    <UsingTask TaskName="_VerifyAnalyzerExtraAssemblies"
+               TaskFactory="RoslynCodeTaskFactory"
+               AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <RequiredAssemblies ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+            <PackagedFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+            <MissingAssemblies ParameterType="System.String" Output="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System" />
+            <Using Namespace="System.Collections.Generic" />
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.Linq" />
+            <Code Type="Fragment" Language="cs">
+                <![CDATA[
+                var packagedNames = new HashSet<string>(
+                    (PackagedFiles ?? Array.Empty<ITaskItem>())
+                        .Select(item => Path.GetFileNameWithoutExtension(item.ItemSpec))
+                        .Where(name => !string.IsNullOrWhiteSpace(name)),
+                    StringComparer.OrdinalIgnoreCase);
+
+                var missing = (RequiredAssemblies ?? Array.Empty<ITaskItem>())
+                    .Select(item => item.ItemSpec?.Trim())
+                    .Where(name => !string.IsNullOrWhiteSpace(name))
+                    .Where(name => !packagedNames.Contains(name))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+
+                MissingAssemblies = string.Join("; ", missing);
+                return missing.Length == 0;
+                ]]>
+            </Code>
+        </Task>
+    </UsingTask>
+
+    <Target Name="GetAnalyzerPackageFiles"
+            DependsOnTargets="GetTargetPath;ResolveReferences"
+            Returns="@(_AnalyzerPackageFiles)">
+        <ItemGroup>
+            <_AnalyzerExtraNames Include="$(AnalyzerExtraAssemblies)" />
+            <_AnalyzerManagedRaw Include="$(TargetPath)" />
+            <_AnalyzerManagedRaw Include="@(_ResolvedProjectReferencePaths)"
+                                 Condition="'%(_ResolvedProjectReferencePaths.Extension)' == '.dll'
+                                              and !$([System.String]::Copy('%(_ResolvedProjectReferencePaths.Filename)').EndsWith('.resources'))
+                                              and '%(_ResolvedProjectReferencePaths.AssetType)' != 'native'
+                                              and '%(_ResolvedProjectReferencePaths.NuGetItemType)' != 'Native'" />
+            <_AnalyzerManagedRaw Include="@(ReferenceCopyLocalPaths)"
+                                 Condition="'%(ReferenceCopyLocalPaths.Extension)' == '.dll'
+                                              and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.Filename)').EndsWith('.resources'))
+                                              and '%(ReferenceCopyLocalPaths.AssetType)' != 'native'
+                                              and '%(ReferenceCopyLocalPaths.NuGetItemType)' != 'Native'
+                                              and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.DestinationSubDirectory)').Replace('\','/').StartsWith('runtimes/'))
+                                              and ('$(AnalyzerIncludeHostOrRidManaged)' == 'true'
+                                                   or (!$([System.String]::Copy('%(ReferenceCopyLocalPaths.Filename)').StartsWith('Microsoft.CodeAnalysis'))
+                                                       and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.Filename)').StartsWith('Microsoft.CSharp'))
+                                                       and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.Filename)').StartsWith('Microsoft.VisualBasic'))))
+                                              and !$([System.String]::Concat(';', '$(AnalyzerHostExcludedAssemblies)', ';').Contains(';%(ReferenceCopyLocalPaths.Filename);'))" />
+            <_AnalyzerManagedRaw Include="@(ReferenceCopyLocalPaths)"
+                                 Condition="'@(_AnalyzerExtraNames)' != ''
+                                              and '%(ReferenceCopyLocalPaths.Extension)' == '.dll'
+                                              and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.Filename)').EndsWith('.resources'))
+                                              and '%(ReferenceCopyLocalPaths.AssetType)' != 'native'
+                                              and '%(ReferenceCopyLocalPaths.NuGetItemType)' != 'Native'
+                                              and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.DestinationSubDirectory)').Replace('\','/').StartsWith('runtimes/'))
+                                              and $([System.String]::Concat(';', '$(AnalyzerExtraAssemblies)', ';').Contains(';%(ReferenceCopyLocalPaths.Filename);'))" />
+            <_AnalyzerRidManagedRaw Include="@(ReferenceCopyLocalPaths)"
+                                    Condition="'%(ReferenceCopyLocalPaths.Extension)' == '.dll'
+                                                 and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.Filename)').EndsWith('.resources'))
+                                                 and '%(ReferenceCopyLocalPaths.AssetType)' != 'native'
+                                                 and '%(ReferenceCopyLocalPaths.NuGetItemType)' != 'Native'
+                                                 and $([System.String]::Copy('%(ReferenceCopyLocalPaths.DestinationSubDirectory)').Replace('\','/').StartsWith('runtimes/'))
+                                                 and (('$(AnalyzerIncludeHostOrRidManaged)' == 'true'
+                                                       and !$([System.String]::Concat(';', '$(AnalyzerHostExcludedAssemblies)', ';').Contains(';%(ReferenceCopyLocalPaths.Filename);')))
+                                                      or ('@(_AnalyzerExtraNames)' != ''
+                                                          and $([System.String]::Concat(';', '$(AnalyzerExtraAssemblies)', ';').Contains(';%(ReferenceCopyLocalPaths.Filename);'))))">
+                <_RidSubDir>$([System.String]::Copy('%(ReferenceCopyLocalPaths.DestinationSubDirectory)').Replace('\','/').Trim('/'))</_RidSubDir>
+            </_AnalyzerRidManagedRaw>
+            <_AnalyzerSatelliteRaw Include="@(ReferenceCopyLocalPaths)"
+                                   Condition="$([System.String]::Copy('%(ReferenceCopyLocalPaths.Filename)').EndsWith('.resources'))
+                                                and '%(ReferenceCopyLocalPaths.AssetType)' != 'native'
+                                                and '%(ReferenceCopyLocalPaths.NuGetItemType)' != 'Native'">
+                <_Culture>$([System.String]::Copy('%(ReferenceCopyLocalPaths.DestinationSubDirectory)').Replace('\','/').Trim('/'))</_Culture>
+            </_AnalyzerSatelliteRaw>
+            <_AnalyzerNativeRaw Include="@(NativeCopyLocalItems)"
+                                Condition="'%(NativeCopyLocalItems.Identity)' != ''" />
+            <_AnalyzerNativeRaw Include="@(RuntimeTargetsCopyLocalItems)"
+                                Condition="'%(RuntimeTargetsCopyLocalItems.Identity)' != ''
+                                             and ('%(RuntimeTargetsCopyLocalItems.AssetType)' == 'native'
+                                                  or '%(RuntimeTargetsCopyLocalItems.NuGetItemType)' == 'Native'
+                                                  or $([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.DestinationSubDirectory)').Replace('\','/').Contains('/native/'))
+                                                  or $([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.DestinationSubDirectory)').Replace('\','/').EndsWith('/native')))" />
+        </ItemGroup>
+
+        <RemoveDuplicates Inputs="@(_AnalyzerManagedRaw)">
+            <Output TaskParameter="Filtered" ItemName="_AnalyzerManagedUnique" />
+        </RemoveDuplicates>
+        <RemoveDuplicates Inputs="@(_AnalyzerRidManagedRaw)">
+            <Output TaskParameter="Filtered" ItemName="_AnalyzerRidManagedUnique" />
+        </RemoveDuplicates>
+        <RemoveDuplicates Inputs="@(_AnalyzerSatelliteRaw)">
+            <Output TaskParameter="Filtered" ItemName="_AnalyzerSatelliteUnique" />
+        </RemoveDuplicates>
+        <RemoveDuplicates Inputs="@(_AnalyzerNativeRaw)">
+            <Output TaskParameter="Filtered" ItemName="_AnalyzerNativeUnique" />
+        </RemoveDuplicates>
+
+        <ItemGroup>
+            <_AnalyzerPackageFiles Include="@(_AnalyzerManagedUnique)">
+                <PackagePath>analyzers/dotnet/cs</PackagePath>
+            </_AnalyzerPackageFiles>
+            <_AnalyzerPackageFiles Include="@(_AnalyzerRidManagedUnique)"
+                                   Condition="'%(_AnalyzerRidManagedUnique._RidSubDir)' != ''">
+                <PackagePath>analyzers/dotnet/cs/%(_AnalyzerRidManagedUnique._RidSubDir)</PackagePath>
+            </_AnalyzerPackageFiles>
+            <_AnalyzerPackageFiles Include="@(_AnalyzerSatelliteUnique)"
+                                   Condition="'%(_AnalyzerSatelliteUnique._Culture)' != ''">
+                <PackagePath>analyzers/dotnet/cs/%(_AnalyzerSatelliteUnique._Culture)</PackagePath>
+            </_AnalyzerPackageFiles>
+            <_AnalyzerPackageFiles Include="@(_AnalyzerNativeUnique)"
+                                   Condition="'%(_AnalyzerNativeUnique.RuntimeIdentifier)' != ''">
+                <PackagePath>runtimes/%(_AnalyzerNativeUnique.RuntimeIdentifier)/native</PackagePath>
+            </_AnalyzerPackageFiles>
+            <_AnalyzerPackageFiles Include="@(_AnalyzerNativeUnique)"
+                                   Condition="'%(_AnalyzerNativeUnique.RuntimeIdentifier)' == '' and '%(_AnalyzerNativeUnique.DestinationSubDirectory)' != ''">
+                <PackagePath>$([System.String]::Copy('%(_AnalyzerNativeUnique.DestinationSubDirectory)').Replace('\','/').Trim('/'))</PackagePath>
+            </_AnalyzerPackageFiles>
+        </ItemGroup>
+
+        <_VerifyAnalyzerExtraAssemblies Condition="'$(AnalyzerExtraAssemblies)' != ''"
+                                        RequiredAssemblies="@(_AnalyzerExtraNames)"
+                                        PackagedFiles="@(_AnalyzerPackageFiles)">
+            <Output TaskParameter="MissingAssemblies" PropertyName="_MissingAnalyzerExtraAssemblies" />
+        </_VerifyAnalyzerExtraAssemblies>
+        <Error Condition="'$(_MissingAnalyzerExtraAssemblies)' != ''"
+               Text="AnalyzerExtraAssemblies could not be resolved in packaged files: $(_MissingAnalyzerExtraAssemblies)." />
+        <Error Condition="!Exists('%(_AnalyzerPackageFiles.Identity)')"
+               Text="Analyzer package file not found: %(_AnalyzerPackageFiles.Identity). Build the analyzer before packing." />
+    </Target>
+</Project>
+

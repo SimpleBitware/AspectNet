@@ -35,11 +35,8 @@
         </PackageReference>
     </ItemGroup>
 
-    <ItemGroup Condition="'$(Pack)' != 'true'">
-        <ProjectReference Include="..\SimpleBitware.AspectNet.Abstractions\SimpleBitware.AspectNet.Abstractions.csproj"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(Pack)' == 'true'">
-        <PackageReference Include="SimpleBitware.AspectNet.Abstractions" Version="$(Version)"/>
+    <ItemGroup>
+        <ProjectReference Include="..\SimpleBitware.AspectNet.Abstractions\SimpleBitware.AspectNet.Abstractions.csproj" />
     </ItemGroup>
 
     <ItemGroup>
