@@ -1,5 +1,4 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
-using SimpleBitware.AspectNet.Tests.Unit.Attributes.Benchmark;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Helpers;
 

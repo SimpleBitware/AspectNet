@@ -8,8 +8,41 @@ namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Cache;
 /// <summary>
 /// Tests cache and single-flight aspect composition.
 /// </summary>
-public class CacheAndSingleFlightTests
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
+public class CacheAndSingleFlightTests : IDisposable
 {
+    private readonly TaskCompletionSource asyncRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly ManualResetEventSlim syncRelease = new();
+    private readonly ManualResetEventSlim syncEntered = new();
+    private readonly Func<int> body;
+    private readonly Func<int> blockingBody;
+    private readonly Func<AspectNetAttributeContext, Task<int>> asyncBlockingBody;
+    private int executions;
+
+    public CacheAndSingleFlightTests()
+    {
+        body = () => Interlocked.Increment(ref executions);
+        blockingBody = () =>
+        {
+            var result = Interlocked.Increment(ref executions);
+            syncEntered.Set();
+            syncRelease.Wait();
+            return result;
+        };
+        asyncBlockingBody = async _ =>
+        {
+            var result = Interlocked.Increment(ref executions);
+            await asyncRelease.Task;
+            return result;
+        };
+    }
+
+    void IDisposable.Dispose()
+    {
+        syncRelease.Dispose();
+        syncEntered.Dispose();
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task Execute_Should_Cache_Result_When_Combined_With_SingleFlight(bool asynchronous)
@@ -17,13 +50,10 @@ public class CacheAndSingleFlightTests
         //given
         var member = Guid.NewGuid().ToString();
         IAspectNetAttribute[] aspects = [new CacheAttribute(), new SingleFlightAttribute()];
-        var executions = 0;
-        int Body() => ++executions;
-
         //when
-        var first = await Execute(asynchronous, member, 1, aspects, Body);
-        var cached = await Execute(asynchronous, member, 1, aspects, Body);
-        var other = await Execute(asynchronous, member, 2, aspects, Body);
+        var first = await Execute(asynchronous, member, 1, aspects, body);
+        var cached = await Execute(asynchronous, member, 1, aspects, body);
+        var other = await Execute(asynchronous, member, 2, aspects, body);
 
         //then
         using (Assert.EnterMultipleScope())
@@ -41,20 +71,11 @@ public class CacheAndSingleFlightTests
         //given
         var member = Guid.NewGuid().ToString();
         IAspectNetAttribute[] aspects = [new CacheAttribute(), new SingleFlightAttribute()];
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var executions = 0;
-        async Task<int> Body(AspectNetAttributeContext _)
-        {
-            var result = Interlocked.Increment(ref executions);
-            await release.Task;
-            return result;
-        }
-
         //when
-        var first = AspectRunner.ExecuteAsync(CreateContext(member, true, 1), aspects, Body);
-        var second = AspectRunner.ExecuteAsync(CreateContext(member, true, 1), aspects, Body);
-        var third = AspectRunner.ExecuteAsync(CreateContext(member, true, 1), aspects, Body);
-        var other = AspectRunner.ExecuteAsync(CreateContext(member, true, 2), aspects, Body);
+        var first = AspectRunner.ExecuteAsync(CreateContext(member, true, 1), aspects, asyncBlockingBody);
+        var second = AspectRunner.ExecuteAsync(CreateContext(member, true, 1), aspects, asyncBlockingBody);
+        var third = AspectRunner.ExecuteAsync(CreateContext(member, true, 1), aspects, asyncBlockingBody);
+        var other = AspectRunner.ExecuteAsync(CreateContext(member, true, 2), aspects, asyncBlockingBody);
         try
         {
             using (Assert.EnterMultipleScope())
@@ -68,17 +89,17 @@ public class CacheAndSingleFlightTests
         }
         finally
         {
-            release.TrySetResult();
+            asyncRelease.TrySetResult();
         }
 
         var results = await Task.WhenAll(first, second, third, other).WaitAsync(TimeSpan.FromSeconds(5));
-        var cached = await AspectRunner.ExecuteAsync(CreateContext(member, true, 1), aspects, Body);
-        var otherCached = await AspectRunner.ExecuteAsync(CreateContext(member, true, 2), aspects, Body);
+        var cached = await AspectRunner.ExecuteAsync(CreateContext(member, true, 1), aspects, asyncBlockingBody);
+        var otherCached = await AspectRunner.ExecuteAsync(CreateContext(member, true, 2), aspects, asyncBlockingBody);
 
         //then
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(results, Is.EqualTo(new[] { 1, 1, 1, 2 }));
+            Assert.That(results, Is.EqualTo([1, 1, 1, 2]));
             Assert.That(cached, Is.EqualTo(1));
             Assert.That(otherCached, Is.EqualTo(2));
             Assert.That(executions, Is.EqualTo(2));
@@ -91,33 +112,17 @@ public class CacheAndSingleFlightTests
         //given
         var member = Guid.NewGuid().ToString();
         IAspectNetAttribute[] aspects = [new CacheAttribute(), new SingleFlightAttribute()];
-        using var release = new ManualResetEventSlim();
-        using var entered = new ManualResetEventSlim();
-        var executions = 0;
-        int Body()
-        {
-            var result = Interlocked.Increment(ref executions);
-            entered.Set();
-            release.Wait();
-            return result;
-        }
-
-        var leader = Task.Run(() => AspectRunner.Execute(CreateContext(member, false, 1), aspects, _ => Body()));
+        var leader = Task.Run(() => AspectRunner.Execute(CreateContext(member, false, 1), aspects, _ => blockingBody()));
         const int followerCount = 2;
-        using var followersStarted = new CountdownEvent(followerCount);
+        var followersStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var startedCount = 0;
         var followerResults = new int[followerCount];
         var followerExceptions = new Exception?[followerCount];
         var followers = Enumerable.Range(0, followerCount).Select(index => new Thread(() =>
             {
-                followersStarted.Signal();
-                try
-                {
-                    followerResults[index] = AspectRunner.Execute(CreateContext(member, false, 1), aspects, _ => Body());
-                }
-                catch (Exception exception)
-                {
-                    followerExceptions[index] = exception;
-                }
+                if (Interlocked.Increment(ref startedCount) == followerCount)
+                    followersStarted.TrySetResult();
+                followerResults[index] = AspectRunner.Execute(CreateContext(member, false, 1), aspects, _ => blockingBody());
             })).ToArray();
 
         //when
@@ -125,24 +130,24 @@ public class CacheAndSingleFlightTests
         bool[] joined = [];
         try
         {
-            Assert.That(entered.Wait(TimeSpan.FromSeconds(5)), Is.True);
+            Assert.That(syncEntered.Wait(TimeSpan.FromSeconds(5)), Is.True);
             foreach (var follower in followers)
                 follower.Start();
             followersLaunched = true;
-            Assert.That(followersStarted.Wait(TimeSpan.FromSeconds(5)), Is.True);
+            Assert.That(followersStarted.Task.Wait(TimeSpan.FromSeconds(5)), Is.True);
             Assert.That(SpinWait.SpinUntil(
-                () => followers.All(follower => (follower.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0),
+                () => followers.All(follower => (follower.ThreadState & ThreadState.WaitSleepJoin) != 0),
                 TimeSpan.FromSeconds(5)), Is.True);
         }
         finally
         {
-            release.Set();
+            syncRelease.Set();
             if (followersLaunched)
                 joined = followers.Select(follower => follower.Join(TimeSpan.FromSeconds(5))).ToArray();
         }
 
         var leaderResult = await leader.WaitAsync(TimeSpan.FromSeconds(5));
-        var cached = AspectRunner.Execute(CreateContext(member, false, 1), aspects, _ => Body());
+        var cached = AspectRunner.Execute(CreateContext(member, false, 1), aspects, _ => blockingBody());
 
         //then
         using (Assert.EnterMultipleScope())
@@ -150,7 +155,7 @@ public class CacheAndSingleFlightTests
             Assert.That(joined, Has.All.True);
             Assert.That(followerExceptions, Has.All.Null);
             Assert.That(leaderResult, Is.EqualTo(1));
-            Assert.That(followerResults, Is.EqualTo(new[] { 1, 1 }));
+            Assert.That(followerResults, Is.EqualTo([1, 1]));
             Assert.That(cached, Is.EqualTo(1));
             Assert.That(executions, Is.EqualTo(1));
         }
@@ -162,14 +167,12 @@ public class CacheAndSingleFlightTests
         //given
         var member = Guid.NewGuid().ToString();
         IAspectNetAttribute[] aspects = [new CacheAttribute { Duration = "00:00:00.250" }, new SingleFlightAttribute()];
-        var executions = 0;
-        int Body() => ++executions;
-        var first = await Execute(false, member, 1, aspects, Body);
-        var cached = await Execute(false, member, 1, aspects, Body);
+        var first = await Execute(false, member, 1, aspects, body);
+        var cached = await Execute(false, member, 1, aspects, body);
 
         //when
         await Task.Delay(350);
-        var refreshed = await Execute(false, member, 1, aspects, Body);
+        var refreshed = await Execute(false, member, 1, aspects, body);
 
         //then
         using (Assert.EnterMultipleScope())
@@ -187,14 +190,11 @@ public class CacheAndSingleFlightTests
         //given
         var member = Guid.NewGuid().ToString();
         IAspectNetAttribute[] aspects = [new CacheAttribute { SizeLimit = 1 }, new SingleFlightAttribute()];
-        var executions = 0;
-        int Body() => ++executions;
-
         //when
-        var first = await Execute(false, member, 1, aspects, Body);
-        var cached = await Execute(false, member, 1, aspects, Body);
-        var second = await Execute(false, member, 2, aspects, Body);
-        var reloaded = await Execute(false, member, 1, aspects, Body);
+        var first = await Execute(false, member, 1, aspects, body);
+        var cached = await Execute(false, member, 1, aspects, body);
+        var second = await Execute(false, member, 2, aspects, body);
+        var reloaded = await Execute(false, member, 1, aspects, body);
 
         //then
         using (Assert.EnterMultipleScope())

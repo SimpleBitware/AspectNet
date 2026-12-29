@@ -29,7 +29,7 @@ public static class TypeExtensions
 
     private static Dictionary<string, AspectNetParameterInfo> ToParameterDictionary(MethodBase method) =>
         method.GetParameters()
-            .Select(x => (x.Name, ParameterInfo: new AspectNetParameterInfo(x.ParameterType, null)))
+            .Select(x => (x.Name, ParameterInfo: new AspectNetParameterInfo(x.ParameterType)))
             .Where(x=>x.Name is not null)
             .ToDictionary(x => x.Name!, x => x.ParameterInfo);
 }

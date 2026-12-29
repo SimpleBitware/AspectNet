@@ -11,8 +11,8 @@ namespace SimpleBitware.AspectNet.Tests.End2End.Helpers;
 
 internal static class AspectTestContext
 {
-    private static readonly ConcurrentQueue<(string Message, IReadOnlyList<KeyValuePair<string, object?>> Properties)> capturedLogs = new();
-
+    public static ConcurrentQueue<(string Message, IReadOnlyList<KeyValuePair<string, object?>> Properties)> CapturedLogs { get; } = new();
+    
     static AspectTestContext()
     {
         var loggerMock = new Mock<ILogger>();
@@ -29,7 +29,7 @@ internal static class AspectTestContext
             {
                 var properties = (IReadOnlyList<KeyValuePair<string, object?>>)state;
                 var message = (string)formatter.DynamicInvoke(state, ex)!;
-                capturedLogs.Enqueue((message, properties));
+                CapturedLogs.Enqueue((message, properties));
                 using var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
                 var consoleLogger = loggerFactory.CreateLogger(typeof(IoCAspectClass).FullName!);
                 consoleLogger.Log(level, eventId, state, ex, (value, exception) =>
@@ -43,8 +43,6 @@ internal static class AspectTestContext
             .Returns(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
         serviceProviderMock.Object.UseAspectNet();
     }
-
-    public static ConcurrentQueue<(string Message, IReadOnlyList<KeyValuePair<string, object?>> Properties)> CapturedLogs => capturedLogs;
 
     public static void Initialize() { }
 }

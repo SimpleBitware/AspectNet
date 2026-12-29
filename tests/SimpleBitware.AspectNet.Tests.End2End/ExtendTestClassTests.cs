@@ -104,7 +104,7 @@ public class ExtendTestClassTests
     public async Task Should_Weave_Inherited_AsyncValueTaskMethod_With_Additional_Class_Aspect()
     {
         //given
-        var inputParameter = default(string);
+        const string? inputParameter = null;
         var classType = testClass.GetType();
         const string methodName = nameof(testClass.AsyncValueTaskMethod);
         var context = new AspectNetAttributeContext
