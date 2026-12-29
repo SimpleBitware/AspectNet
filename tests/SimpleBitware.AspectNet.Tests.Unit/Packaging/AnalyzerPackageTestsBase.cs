@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.IO.Compression;
+using System.Reflection;
 using System.Text.Json;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Packaging;
@@ -182,7 +184,8 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
             Assert.That(restore.ExitCode, Is.Zero, restore.Output);
 
             // when
-            var version = $"0.0.0-package-test.{suffix}";
+            // non-zero numbers distinguish a MinVer version from the SDK default (1.0.0)
+            var version = $"7.8.9-package-test.{suffix}";
             var build = await RunDotnetAsync(aspect, "build", "-c", Configuration, "--no-restore",
                 $"-p:MinVerVersionOverride={version}", "-p:RunAnalyzers=false", "-p:UseSharedCompilation=false");
 
@@ -194,6 +197,13 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
             Assert.That(archive.GetEntry($"analyzers/dotnet/cs/{packageName}.dll"), Is.Not.Null);
             Assert.That(archive.GetEntry($"analyzers/dotnet/cs/{leafName}.dll"), Is.Not.Null);
             Assert.That(archive.GetEntry("analyzers/dotnet/cs/Microsoft.CodeAnalysis.dll"), Is.Null);
+            foreach (var entry in new[]
+                     {
+                         $"analyzers/dotnet/cs/{analyzerName}.dll",
+                         "analyzers/dotnet/cs/SimpleBitware.AspectNet.Analyzers.Abstractions.dll",
+                         $"lib/netstandard2.0/{aspectName}.dll"
+                     })
+                await AssertDllVersionAsync(archive, entry, version, temporaryDirectory);
 
             var abstractionPackage = Path.Join(src, "SimpleBitware.AspectNet.Abstractions", "bin", Configuration,
                 $"SimpleBitware.AspectNet.Abstractions.{version}.nupkg");
@@ -234,6 +244,20 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
         {
             Directory.Delete(temporaryDirectory, recursive: true);
         }
+    }
+
+    private static async Task AssertDllVersionAsync(ZipArchive archive, string entryName, string version, string directory)
+    {
+        var entry = archive.GetEntry(entryName);
+        Assert.That(entry, Is.Not.Null, entryName);
+        var path = Path.Join(directory, Path.GetFileName(entryName));
+        await entry!.ExtractToFileAsync(path, overwrite: true);
+
+        var numericVersion = Version.Parse(version.Split('-')[0]);
+        var fileVersion = FileVersionInfo.GetVersionInfo(path);
+        Assert.That(fileVersion.ProductVersion, Does.StartWith(version), entryName);
+        Assert.That(fileVersion.FileVersion, Is.EqualTo($"{numericVersion}.0"), entryName);
+        Assert.That(AssemblyName.GetAssemblyName(path).Version, Is.EqualTo(new Version(numericVersion.Major, 0, 0, 0)), entryName);
     }
 
     private static async Task<string> CreateDependencyProjectAsync(string root, string name, string? dependency)

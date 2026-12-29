@@ -7,21 +7,8 @@
         <Nullable>enable</Nullable>
         <RootNamespace>SimpleBitware.AspectNet.Analyzers</RootNamespace>
         <AssemblyName>SimpleBitware.AspectNet.Analyzers.Abstractions</AssemblyName>
-    </PropertyGroup>
-
-    <PropertyGroup>
-        <PackageId>SimpleBitware.AspectNet.Analyzers.Abstractions</PackageId>
-        <Authors>Lucian Bornaz</Authors>
-        <Company>Simple Bitware</Company>
-        <Description>Shared abstractions for AspectNet analyzers</Description>
-        <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageProjectUrl>https://github.com/SimpleBitware/AspectNet/tree/main/src/SimpleBitware.AspectNet.Analyzers.Abstractions</PackageProjectUrl>
-        <RepositoryUrl>https://github.com/SimpleBitware/AspectNet</RepositoryUrl>
-        <PackageLicenseExpression>MIT</PackageLicenseExpression>
-        <PackageIcon>logo.png</PackageIcon>
-        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-        <IncludeBuildOutput>false</IncludeBuildOutput>
-        <NoWarn>$(NoWarn);NU5128</NoWarn>
+        <IsPackable>false</IsPackable>
+        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
         <MinVerTagPrefix>v</MinVerTagPrefix>
     </PropertyGroup>
 
@@ -34,12 +21,6 @@
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-    </ItemGroup>
-
-    <ItemGroup>
-        <None Include="bin\$(Configuration)\netstandard2.0\$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false"/>
-        <None Include="..\..\README.md" Pack="true" PackagePath="" Visible="false"/>
-        <None Include="..\..\resources\logo.png" Pack="true" PackagePath="" Visible="false"/>
     </ItemGroup>
 
 </Project>
