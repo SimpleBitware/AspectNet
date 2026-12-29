@@ -17,19 +17,19 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
     {
         // given
         var root = FindRepositoryRoot();
-        var temporaryDirectory = Path.Combine(Path.GetTempPath(), $"aspectnet-package-test-{Guid.NewGuid():N}");
+        var temporaryDirectory = Path.Join(Path.GetTempPath(), $"aspectnet-package-test-{Guid.NewGuid():N}");
         Directory.CreateDirectory(temporaryDirectory);
         try
         {
             var analyzerName = $"SimpleBitware.AspectNet.Analyzers.{AspectName}";
             var aspectName = $"SimpleBitware.AspectNet.Aspects.{AspectName}";
-            var analyzerProject = Path.Combine(root, "src", analyzerName, $"{analyzerName}.csproj");
-            var aspectProject = Path.Combine(root, "src", aspectName, $"{aspectName}.csproj");
-            var abstractionsProject = Path.Combine(root, "src", "SimpleBitware.AspectNet.Abstractions", "SimpleBitware.AspectNet.Abstractions.csproj");
-            var analyzerDll = Path.Combine(Path.GetDirectoryName(analyzerProject)!, "bin", Configuration, "netstandard2.0", $"{analyzerName}.dll");
+            var analyzerProject = Path.Join(root, "src", analyzerName, $"{analyzerName}.csproj");
+            var aspectProject = Path.Join(root, "src", aspectName, $"{aspectName}.csproj");
+            var abstractionsProject = Path.Join(root, "src", "SimpleBitware.AspectNet.Abstractions", "SimpleBitware.AspectNet.Abstractions.csproj");
+            var analyzerDll = Path.Join(Path.GetDirectoryName(analyzerProject)!, "bin", Configuration, "netstandard2.0", $"{analyzerName}.dll");
             var version = $"0.0.0-package-test.{Guid.NewGuid():N}";
-            var feed = Path.Combine(temporaryDirectory, "feed");
-            var package = Path.Combine(feed, $"{aspectName}.{version}.nupkg");
+            var feed = Path.Join(temporaryDirectory, "feed");
+            var package = Path.Join(feed, $"{aspectName}.{version}.nupkg");
 
             // when
             var packAbstractions = await RunDotnetAsync(root, "pack", abstractionsProject, "-c", Configuration, "--no-build", "--no-restore", "-o", feed, $"-p:MinVerVersionOverride={version}");
@@ -54,15 +54,15 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
                 Assert.That(files.Count(file => file == $"{analyzerName}.dll"), Is.EqualTo(1));
             }
 
-            var consumer = Path.Combine(temporaryDirectory, "consumer");
+            var consumer = Path.Join(temporaryDirectory, "consumer");
             Directory.CreateDirectory(consumer);
-            await File.WriteAllTextAsync(Path.Combine(consumer, "Consumer.csproj"), $"""
+            await File.WriteAllTextAsync(Path.Join(consumer, "Consumer.csproj"), $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                     <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
                     <ItemGroup><PackageReference Include="{aspectName}" Version="{version}" /></ItemGroup>
                 </Project>
                 """);
-            await File.WriteAllTextAsync(Path.Combine(consumer, "Example.cs"), $$"""
+            await File.WriteAllTextAsync(Path.Join(consumer, "Example.cs"), $$"""
                 using SimpleBitware.AspectNet.Aspects;
                 public class Example
                 {
@@ -70,11 +70,11 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
                 }
                 """);
             var globalPackages = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
-                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
+                ?? Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
             var restoreArguments = new List<string>
             {
                 "restore", "--source", feed, "--source", "https://api.nuget.org/v3/index.json",
-                "--packages", Path.Combine(temporaryDirectory, "packages")
+                "--packages", Path.Join(temporaryDirectory, "packages")
             };
             if (Directory.Exists(globalPackages))
                 restoreArguments.Add($"-p:RestoreAdditionalProjectFallbackFolders={globalPackages}");
@@ -85,19 +85,19 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
             Assert.That(consumerBuild.Output, Does.Contain($"error {DiagnosticId}"), consumerBuild.Output);
             Assert.That(consumerBuild.Output, Does.Not.Contain("AD0001").And.Not.Contain("CS8032"), consumerBuild.Output);
 
-            var missingOutput = Path.Combine(temporaryDirectory, "missing");
+            var missingOutput = Path.Join(temporaryDirectory, "missing");
             Directory.CreateDirectory(missingOutput);
             var missingAnalyzer = await GetAnalyzerFilesAsync(root, analyzerProject, missingOutput);
             Assert.That(missingAnalyzer.ExitCode, Is.Not.Zero, missingAnalyzer.Output);
             Assert.That(missingAnalyzer.Output, Does.Contain("Analyzer package file not found").And.Contain($"{analyzerName}.dll"));
-            File.Copy(analyzerDll, Path.Combine(missingOutput, Path.GetFileName(analyzerDll)));
+            File.Copy(analyzerDll, Path.Join(missingOutput, Path.GetFileName(analyzerDll)));
             var missingDependency = await GetAnalyzerFilesAsync(root, analyzerProject, missingOutput);
             Assert.That(missingDependency.ExitCode, Is.Not.Zero, missingDependency.Output);
             Assert.That(missingDependency.Output, Does.Contain("Analyzer package file not found").And.Contain("SimpleBitware.AspectNet.Analyzers.Abstractions.dll"));
 
-            var extraDependency = Path.Combine(temporaryDirectory, "dependency");
+            var extraDependency = Path.Join(temporaryDirectory, "dependency");
             Directory.CreateDirectory(extraDependency);
-            var extraProject = Path.Combine(extraDependency, "AdditionalDependency.csproj");
+            var extraProject = Path.Join(extraDependency, "AdditionalDependency.csproj");
             await File.WriteAllTextAsync(extraProject, """
                 <Project Sdk="Microsoft.NET.Sdk">
                     <PropertyGroup><TargetFramework>netstandard2.0</TargetFramework></PropertyGroup>
@@ -105,7 +105,7 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
                 """);
             var extraBuild = await RunDotnetAsync(extraDependency, "build", "-c", Configuration);
             Assert.That(extraBuild.ExitCode, Is.Zero, extraBuild.Output);
-            var targets = Path.Combine(temporaryDirectory, "extra-dependency.targets");
+            var targets = Path.Join(temporaryDirectory, "extra-dependency.targets");
             await File.WriteAllTextAsync(targets, $$"""
                 <Project>
                     <ItemGroup Condition="'$(MSBuildProjectName)' == '{{analyzerName}}'">
@@ -113,11 +113,11 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
                     </ItemGroup>
                 </Project>
                 """);
-            var extraFeed = Path.Combine(temporaryDirectory, "extra-feed");
+            var extraFeed = Path.Join(temporaryDirectory, "extra-feed");
             var packExtra = await RunDotnetAsync(root, "pack", aspectProject, "-c", Configuration, "--no-build", "--no-restore", "-o", extraFeed,
                 $"-p:MinVerVersionOverride={version}", $"-p:CustomAfterMicrosoftCommonTargets={targets}", $"-p:ExtraAnalyzerDependency={extraProject}");
             Assert.That(packExtra.ExitCode, Is.Zero, packExtra.Output);
-            await using var extraArchive = await ZipFile.OpenReadAsync(Path.Combine(extraFeed, Path.GetFileName(package)));
+            await using var extraArchive = await ZipFile.OpenReadAsync(Path.Join(extraFeed, Path.GetFileName(package)));
             Assert.That(extraArchive.GetEntry("analyzers/dotnet/cs/AdditionalDependency.dll"), Is.Not.Null);
         }
         finally
@@ -131,7 +131,7 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
     {
         // given
         var root = FindRepositoryRoot();
-        var temporaryDirectory = Path.Combine(Path.GetTempPath(), $"aspectnet-package-test-{Guid.NewGuid():N}");
+        var temporaryDirectory = Path.Join(Path.GetTempPath(), $"aspectnet-package-test-{Guid.NewGuid():N}");
         Directory.CreateDirectory(temporaryDirectory);
         try
         {
@@ -140,8 +140,8 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
             var aspectName = $"SimpleBitware.AspectNet.Aspects.{AspectName}";
             var leafName = $"AnalyzerDependencyLeaf{suffix}";
             var packageName = $"AnalyzerDependency{suffix}";
-            var feed = Path.Combine(temporaryDirectory, "feed");
-            var packages = Path.Combine(temporaryDirectory, "packages");
+            var feed = Path.Join(temporaryDirectory, "feed");
+            var packages = Path.Join(temporaryDirectory, "packages");
             Directory.CreateDirectory(feed);
             var leaf = await CreateDependencyProjectAsync(temporaryDirectory, leafName, null);
             var leafRestore = await RestoreAsync(leaf, feed, packages);
@@ -154,7 +154,7 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
             var dependencyPack = await RunDotnetAsync(dependency, "pack", "-c", Configuration, "--no-restore", "-o", feed);
             Assert.That(dependencyPack.ExitCode, Is.Zero, dependencyPack.Output);
 
-            var src = Path.Combine(temporaryDirectory, "src");
+            var src = Path.Join(temporaryDirectory, "src");
             foreach (var project in new[]
                      {
                          "SimpleBitware.AspectNet.Abstractions",
@@ -162,22 +162,22 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
                          analyzerName,
                          aspectName
                      })
-                CopyProject(Path.Combine(root, "src", project), Path.Combine(src, project));
+                CopyProject(Path.Join(root, "src", project), Path.Join(src, project));
 
-            File.Copy(Path.Combine(root, "README.md"), Path.Combine(temporaryDirectory, "README.md"));
-            Directory.CreateDirectory(Path.Combine(temporaryDirectory, "resources"));
-            File.Copy(Path.Combine(root, "resources", "logo.png"), Path.Combine(temporaryDirectory, "resources", "logo.png"));
-            var analyzerProject = Path.Combine(src, analyzerName, $"{analyzerName}.csproj");
+            File.Copy(Path.Join(root, "README.md"), Path.Join(temporaryDirectory, "README.md"));
+            Directory.CreateDirectory(Path.Join(temporaryDirectory, "resources"));
+            File.Copy(Path.Join(root, "resources", "logo.png"), Path.Join(temporaryDirectory, "resources", "logo.png"));
+            var analyzerProject = Path.Join(src, analyzerName, $"{analyzerName}.csproj");
             var analyzerXml = await File.ReadAllTextAsync(analyzerProject);
             await File.WriteAllTextAsync(analyzerProject, analyzerXml.Replace("</Project>",
                 $"""<ItemGroup><PackageReference Include="{packageName}" Version="1.0.0" PrivateAssets="all" /></ItemGroup></Project>"""));
-            var analyzerSource = Path.Combine(Path.GetDirectoryName(analyzerProject)!, $"{AspectName}Analyzer.cs");
+            var analyzerSource = Path.Join(Path.GetDirectoryName(analyzerProject)!, $"{AspectName}Analyzer.cs");
             var source = await File.ReadAllTextAsync(analyzerSource);
             var metadataName = $"protected override string TargetAttributeMetadataName => \"SimpleBitware.AspectNet.Aspects.{AspectName}Attribute\";";
             Assert.That(source, Does.Contain(metadataName));
             await File.WriteAllTextAsync(analyzerSource, source.Replace(metadataName,
                 $"""protected override string TargetAttributeMetadataName => global::PackageProbe.Ready ? "SimpleBitware.AspectNet.Aspects.{AspectName}Attribute" : string.Empty;"""));
-            var aspect = Path.Combine(src, aspectName);
+            var aspect = Path.Join(src, aspectName);
             var restore = await RestoreAsync(aspect, feed, packages);
             Assert.That(restore.ExitCode, Is.Zero, restore.Output);
 
@@ -189,25 +189,25 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
             // then
             Assert.That(build.ExitCode, Is.Zero, build.Output);
             Assert.That(build.Output, Does.Not.Contain("CS8032"), build.Output);
-            var package = Path.Combine(aspect, "bin", Configuration, $"{aspectName}.{version}.nupkg");
+            var package = Path.Join(aspect, "bin", Configuration, $"{aspectName}.{version}.nupkg");
             await using var archive = await ZipFile.OpenReadAsync(package);
             Assert.That(archive.GetEntry($"analyzers/dotnet/cs/{packageName}.dll"), Is.Not.Null);
             Assert.That(archive.GetEntry($"analyzers/dotnet/cs/{leafName}.dll"), Is.Not.Null);
             Assert.That(archive.GetEntry("analyzers/dotnet/cs/Microsoft.CodeAnalysis.dll"), Is.Null);
 
-            var abstractionPackage = Path.Combine(src, "SimpleBitware.AspectNet.Abstractions", "bin", Configuration,
+            var abstractionPackage = Path.Join(src, "SimpleBitware.AspectNet.Abstractions", "bin", Configuration,
                 $"SimpleBitware.AspectNet.Abstractions.{version}.nupkg");
-            File.Copy(abstractionPackage, Path.Combine(feed, Path.GetFileName(abstractionPackage)));
-            File.Copy(package, Path.Combine(feed, Path.GetFileName(package)));
-            var consumer = Path.Combine(temporaryDirectory, "consumer");
+            File.Copy(abstractionPackage, Path.Join(feed, Path.GetFileName(abstractionPackage)));
+            File.Copy(package, Path.Join(feed, Path.GetFileName(package)));
+            var consumer = Path.Join(temporaryDirectory, "consumer");
             Directory.CreateDirectory(consumer);
-            await File.WriteAllTextAsync(Path.Combine(consumer, "Consumer.csproj"), $"""
+            await File.WriteAllTextAsync(Path.Join(consumer, "Consumer.csproj"), $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                     <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
                     <ItemGroup><PackageReference Include="{aspectName}" Version="{version}" /></ItemGroup>
                 </Project>
                 """);
-            await File.WriteAllTextAsync(Path.Combine(consumer, "Example.cs"), $$"""
+            await File.WriteAllTextAsync(Path.Join(consumer, "Example.cs"), $$"""
                 using SimpleBitware.AspectNet.Aspects;
                 public class Example
                 {
@@ -221,11 +221,11 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
             Assert.That(consumerBuild.Output, Does.Contain($"error {DiagnosticId}"), consumerBuild.Output);
             Assert.That(consumerBuild.Output, Does.Not.Contain("AD0001").And.Not.Contain("CS8032"), consumerBuild.Output);
 
-            var analyzerAbstractions = Path.Combine(src, "SimpleBitware.AspectNet.Analyzers.Abstractions", "bin", Configuration,
+            var analyzerAbstractions = Path.Join(src, "SimpleBitware.AspectNet.Analyzers.Abstractions", "bin", Configuration,
                 "netstandard2.0", "SimpleBitware.AspectNet.Analyzers.Abstractions.dll");
             File.Delete(analyzerAbstractions);
             var missingPack = await RunDotnetAsync(aspect, "pack", "-c", Configuration, "--no-build", "--no-restore",
-                "-o", Path.Combine(temporaryDirectory, "missing-feed"), $"-p:MinVerVersionOverride={version}");
+                "-o", Path.Join(temporaryDirectory, "missing-feed"), $"-p:MinVerVersionOverride={version}");
             Assert.That(missingPack.ExitCode, Is.Not.Zero, missingPack.Output);
             Assert.That(missingPack.Output, Does.Contain("Analyzer package file not found").And.Contain("SimpleBitware.AspectNet.Analyzers.Abstractions.dll"));
             Assert.That(File.Exists(analyzerAbstractions), Is.False);
@@ -238,16 +238,16 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
 
     private static async Task<string> CreateDependencyProjectAsync(string root, string name, string? dependency)
     {
-        var directory = Path.Combine(root, name);
+        var directory = Path.Join(root, name);
         Directory.CreateDirectory(directory);
         var reference = dependency is null ? "" : $"""<ItemGroup><PackageReference Include="{dependency}" Version="1.0.0" /></ItemGroup>""";
-        await File.WriteAllTextAsync(Path.Combine(directory, $"{name}.csproj"), $"""
+        await File.WriteAllTextAsync(Path.Join(directory, $"{name}.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">
                 <PropertyGroup><TargetFramework>netstandard2.0</TargetFramework><Version>1.0.0</Version></PropertyGroup>
                 {reference}
             </Project>
             """);
-        await File.WriteAllTextAsync(Path.Combine(directory, "Probe.cs"), dependency is null
+        await File.WriteAllTextAsync(Path.Join(directory, "Probe.cs"), dependency is null
             ? "public static class LeafProbe { public static bool Ready => true; }"
             : "public static class PackageProbe { public static bool Ready => LeafProbe.Ready; }");
         return directory;
@@ -262,7 +262,7 @@ public abstract class AnalyzerPackageTestsBase : AspectPackageTestsBase
                 || Path.GetExtension(path) is not (".cs" or ".csproj" or ".targets"))
                 continue;
 
-            var target = Path.Combine(destination, relativePath);
+            var target = Path.Join(destination, relativePath);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(path, target);
         }

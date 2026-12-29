@@ -18,7 +18,7 @@ public abstract class AspectPackageTestsBase
             "--packages", packages, "--ignore-failed-sources", "-p:NuGetAudit=false"
         };
         var globalPackages = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
-            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
+            ?? Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
         if (Directory.Exists(globalPackages))
             arguments.Add($"-p:RestoreAdditionalProjectFallbackFolders={globalPackages}");
         return RunDotnetAsync(project, [.. arguments]);
@@ -27,7 +27,7 @@ public abstract class AspectPackageTestsBase
     protected static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "SimpleBitware.AspectNet.slnx")))
+        while (directory is not null && !File.Exists(Path.Join(directory.FullName, "SimpleBitware.AspectNet.slnx")))
             directory = directory.Parent;
 
         return directory?.FullName ?? throw new DirectoryNotFoundException("Could not locate the repository root.");
