@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Moq;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes;
 using SimpleBitware.AspectNet.Attributes.Logging;
@@ -12,10 +13,24 @@ namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Logging;
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public class LogAttributeTests
 {
-    private readonly LogTestLogger logger = new();
+    private readonly Mock<ILogger<LogAttributeTests>> logger = new();
+    private readonly Mock<IServiceProvider> serviceProvider = new();
+    private readonly List<(LogLevel Level, string Message, Exception? Exception, IReadOnlyList<KeyValuePair<string, object?>> Properties)> entries = [];
 
-    [TearDown]
-    public void TearDown() => logger.Dispose();
+    public LogAttributeTests()
+    {
+        logger.Setup(x => x.Log(
+                It.IsAny<LogLevel>(),
+                It.IsAny<EventId>(),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception, string>>()!))
+            .Callback((LogLevel level, EventId eventId, object state, Exception? exception, Delegate formatter) =>
+                entries.Add((level, (string)formatter.DynamicInvoke(state, exception)!, exception,
+                    (IReadOnlyList<KeyValuePair<string, object?>>)state)));
+        serviceProvider.Setup(provider => provider.GetService(typeof(ILogger<LogAttributeTests>)))
+            .Returns(logger.Object);
+    }
 
     [Test]
     public void Lifecycle_Should_Use_Global_Settings_And_Local_Overrides_When_Configured()
@@ -25,7 +40,7 @@ public class LogAttributeTests
         var oldEvents = LogAttribute.DefaultEvents;
         try
         {
-            var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(logger);
+            var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
             var attribute = new LogAttribute();
 
             //when
@@ -48,7 +63,7 @@ public class LogAttributeTests
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(oldEvents, Is.EqualTo(LogEvents.OnEntry | LogEvents.OnException | LogEvents.OnExit));
-                Assert.That(logger.Entries.Select(entry => entry.Message),
+                Assert.That(entries.Select(entry => entry.Message),
                     Is.EqualTo([
                         $"{typeof(LogAttributeTests).FullName}.Method executed",
                         $"{typeof(LogAttributeTests).FullName}.Method executed",
@@ -56,7 +71,7 @@ public class LogAttributeTests
                         "global Method", "", ""
                     ]));
                 Assert.That(attribute.Events, Is.EqualTo(LogEvents.OnEntry));
-                Assert.That(logger.RequestedServiceType, Is.EqualTo(typeof(ILogger<LogAttributeTests>)));
+                serviceProvider.Verify(provider => provider.GetService(typeof(ILogger<LogAttributeTests>)), Times.AtLeastOnce);
                 Assert.Throws<ArgumentNullException>(() => LogAttribute.DefaultFormat = null!);
             }
         }
@@ -73,7 +88,7 @@ public class LogAttributeTests
         //given
         var attribute = new LogAttribute { Format = "message", Events = LogEvents.OnEntry | LogEvents.OnException | LogEvents.OnExit };
         var exception = new InvalidOperationException("failure");
-        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
         context.Exception = exception;
 
         //when
@@ -84,8 +99,8 @@ public class LogAttributeTests
         //then
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(logger.Entries.Select(entry => entry.Level), Is.EqualTo([LogLevel.Information, LogLevel.Error, LogLevel.Information]));
-            Assert.That(logger.Entries.Select(entry => entry.Exception), Is.EqualTo(new Exception?[] { null, exception, null }));
+            Assert.That(entries.Select(entry => entry.Level), Is.EqualTo([LogLevel.Information, LogLevel.Error, LogLevel.Information]));
+            Assert.That(entries.Select(entry => entry.Exception), Is.EqualTo(new Exception?[] { null, exception, null }));
         }
     }
 
@@ -94,7 +109,7 @@ public class LogAttributeTests
     {
         //given
         var attribute = new LogAttribute { Format = "message", Events = LogEvents.None };
-        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
 
         //when
         attribute.OnEntry(context);
@@ -104,8 +119,8 @@ public class LogAttributeTests
         //then
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(logger.Entries, Is.Empty);
-            Assert.That(logger.RequestedServiceType, Is.Null);
+            Assert.That(entries, Is.Empty);
+            serviceProvider.Verify(provider => provider.GetService(It.IsAny<Type>()), Times.Never);
         }
     }
 
@@ -118,7 +133,7 @@ public class LogAttributeTests
             Events = LogEvents.OnEntry,
             Format = "{classFullName}|{className}|{memberName}|{count}|{optional}|{Count}|{unknown}|{runTime}|count={count}"
         };
-        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
         context.Parameters.Add("count", new AspectNetParameterInfo(typeof(int), 42));
         context.Parameters.Add("optional", new AspectNetParameterInfo(typeof(string)));
         context.Parameters.Add("className", new AspectNetParameterInfo(typeof(string), "ignored"));
@@ -127,7 +142,7 @@ public class LogAttributeTests
         attribute.OnEntry(context);
 
         //then
-        var entry = logger.Entries.Single();
+        var entry = entries.Single();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(entry.Message, Is.EqualTo($"{typeof(LogAttributeTests).FullName}|LogAttributeTests|Method|42|null|{{Count}}|{{unknown}}|{{runTime}}|count=42"));
@@ -144,7 +159,7 @@ public class LogAttributeTests
     {
         //given
         var attribute = new LogAttribute { Events = LogEvents.OnEntry, Format = "message" };
-        var context = new AspectNetAttributeContext { ClassType = typeof(string), MemberName = "Method", ServiceProvider = logger };
+        var context = new AspectNetAttributeContext { ClassType = typeof(string), MemberName = "Method", ServiceProvider = serviceProvider.Object };
 
         //when
         var exception = Assert.Throws<InvalidOperationException>(() => attribute.OnEntry(context));

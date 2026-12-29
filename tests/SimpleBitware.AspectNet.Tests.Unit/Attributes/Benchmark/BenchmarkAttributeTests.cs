@@ -1,8 +1,8 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
+using Moq;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Attributes;
-using SimpleBitware.AspectNet.Attributes.Logging;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Benchmark;
@@ -13,11 +13,27 @@ namespace SimpleBitware.AspectNet.Tests.Unit.Attributes.Benchmark;
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public class BenchmarkAttributeTests
 {
-    private readonly BenchmarkTestLogger logger = new();
+    private readonly Mock<ILogger<BenchmarkAttributeTests>> logger = new();
+    private readonly Mock<IServiceProvider> serviceProvider = new();
+    private readonly List<(string Message, IReadOnlyList<KeyValuePair<string, object?>> Properties)> entries = [];
 
-    [TearDown]
-    public void TearDown() => logger.Dispose();
-    
+    private (string Message, IReadOnlyList<KeyValuePair<string, object?>> Properties) Entry => entries.Single();
+
+    public BenchmarkAttributeTests()
+    {
+        logger.Setup(x => x.Log(
+                It.IsAny<LogLevel>(),
+                It.IsAny<EventId>(),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception, string>>()!))
+            .Callback((LogLevel level, EventId eventId, object state, Exception? exception, Delegate formatter) =>
+                entries.Add(((string)formatter.DynamicInvoke(state, exception)!,
+                    (IReadOnlyList<KeyValuePair<string, object?>>)state)));
+        serviceProvider.Setup(provider => provider.GetService(typeof(ILogger<BenchmarkAttributeTests>)))
+            .Returns(logger.Object);
+    }
+
     [Test]
     public void OnExit_Should_Log_All_Placeholders_When_Local_Format_Is_Set()
     {
@@ -26,7 +42,7 @@ public class BenchmarkAttributeTests
         {
             Format = "local {classFullName}|{className}|{memberName}|{parameter}|{optional}|{runTime}|{unknown}|{parameter}"
         };
-        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(serviceProvider.Object);
         context.Parameters.Add("parameter", new AspectNetParameterInfo(typeof(string), "{memberName}"));
         context.Parameters.Add("optional", new AspectNetParameterInfo(typeof(string)));
         attribute.OnEntry(context);
@@ -35,7 +51,7 @@ public class BenchmarkAttributeTests
         attribute.OnExit(context);
 
         //then
-        var properties = logger.Properties;
+        var properties = Entry.Properties;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(properties.Select(property => property.Key),
@@ -46,7 +62,7 @@ public class BenchmarkAttributeTests
             Assert.That(properties[3].Value, Is.EqualTo("{memberName}"));
             Assert.That(properties[4].Value, Is.Null);
             Assert.That(properties[5].Value, Is.InstanceOf<TimeSpan>());
-            Assert.That(logger.RequestedServiceType, Is.EqualTo(typeof(ILogger<BenchmarkAttributeTests>)));
+            serviceProvider.Verify(provider => provider.GetService(typeof(ILogger<BenchmarkAttributeTests>)), Times.AtLeastOnce);
         }
 
         var elapsed = (TimeSpan)properties[5].Value!;
@@ -56,7 +72,7 @@ public class BenchmarkAttributeTests
             Assert.That(properties[6].Value, Is.EqualTo(properties[3].Value));
             Assert.That(properties[7].Value, Is.EqualTo(
                 @"local {classFullName}|{className}|{memberName}|{parameter}|{optional}|{runTime:dd\:hh\:mm\:ss\.ffffff}|{{unknown}}|{parameter}"));
-            Assert.That(logger.Message, Is.EqualTo(
+            Assert.That(Entry.Message, Is.EqualTo(
                 $"local {typeof(BenchmarkAttributeTests).FullName}|{nameof(BenchmarkAttributeTests)}|Method|{{memberName}}|null|{runtime}|{{unknown}}|{{memberName}}"));
         }
     }
@@ -66,14 +82,14 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = string.Empty };
-        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(serviceProvider.Object);
         attribute.OnEntry(context);
 
         //when
         attribute.OnExit(context);
 
         //then
-        Assert.That(logger.Message, Is.Empty);
+        Assert.That(Entry.Message, Is.Empty);
     }
 
     [Test]
@@ -81,7 +97,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = "no parameters: {parameters}" };
-        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(serviceProvider.Object);
         attribute.OnEntry(context);
 
         //when
@@ -90,8 +106,8 @@ public class BenchmarkAttributeTests
         //then
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(logger.Message, Is.EqualTo("no parameters: {parameters}"));
-            Assert.That(logger.Properties.Single().Value, Is.EqualTo("no parameters: {{parameters}}"));
+            Assert.That(Entry.Message, Is.EqualTo("no parameters: {parameters}"));
+            Assert.That(Entry.Properties.Single().Value, Is.EqualTo("no parameters: {{parameters}}"));
         }
     }
 
@@ -100,7 +116,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = "arguments: count={count}, {enabled}" };
-        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(serviceProvider.Object);
         context.Parameters.Add("count", new AspectNetParameterInfo(typeof(int), 42));
         context.Parameters.Add("enabled", new AspectNetParameterInfo(typeof(bool), true));
         attribute.OnEntry(context);
@@ -111,12 +127,12 @@ public class BenchmarkAttributeTests
         //then
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(logger.Message, Is.EqualTo("arguments: count=42, True"));
-            Assert.That(logger.Properties[0].Key, Is.EqualTo("count"));
-            Assert.That(logger.Properties[0].Value, Is.EqualTo(42).And.TypeOf<int>());
-            Assert.That(logger.Properties[1].Key, Is.EqualTo("enabled"));
-            Assert.That(logger.Properties[1].Value, Is.EqualTo(true).And.TypeOf<bool>());
-            Assert.That(logger.Properties[2].Value, Is.EqualTo("arguments: count={count}, {enabled}"));
+            Assert.That(Entry.Message, Is.EqualTo("arguments: count=42, True"));
+            Assert.That(Entry.Properties[0].Key, Is.EqualTo("count"));
+            Assert.That(Entry.Properties[0].Value, Is.EqualTo(42).And.TypeOf<int>());
+            Assert.That(Entry.Properties[1].Key, Is.EqualTo("enabled"));
+            Assert.That(Entry.Properties[1].Value, Is.EqualTo(true).And.TypeOf<bool>());
+            Assert.That(Entry.Properties[2].Value, Is.EqualTo("arguments: count={count}, {enabled}"));
         }
     }
 
@@ -129,7 +145,7 @@ public class BenchmarkAttributeTests
         {
             ClassType = typeof(BenchmarkAttributeTests),
             MemberName = "Method",
-            ServiceProvider = logger,
+            ServiceProvider = serviceProvider.Object,
             Parameters = new Dictionary<string, AspectNetParameterInfo>(StringComparer.OrdinalIgnoreCase)
             {
                 { "selected", new AspectNetParameterInfo(typeof(int), 42) },
@@ -145,11 +161,11 @@ public class BenchmarkAttributeTests
         //then
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(logger.Message, Is.EqualTo("42|{missing}|{Selected}|value|42"));
-            Assert.That(logger.Properties.Select(property => property.Key), Is.EqualTo(["selected", "parameters", "selected", "{OriginalFormat}"]));
-            Assert.That(logger.Properties[0].Value, Is.EqualTo(42).And.TypeOf<int>());
-            Assert.That(logger.Properties[1].Value, Is.EqualTo("value"));
-            Assert.That(logger.Properties[3].Value, Is.EqualTo("{selected}|{{missing}}|{{Selected}}|{parameters}|{selected}"));
+            Assert.That(Entry.Message, Is.EqualTo("42|{missing}|{Selected}|value|42"));
+            Assert.That(Entry.Properties.Select(property => property.Key), Is.EqualTo(["selected", "parameters", "selected", "{OriginalFormat}"]));
+            Assert.That(Entry.Properties[0].Value, Is.EqualTo(42).And.TypeOf<int>());
+            Assert.That(Entry.Properties[1].Value, Is.EqualTo("value"));
+            Assert.That(Entry.Properties[3].Value, Is.EqualTo("{selected}|{{missing}}|{{Selected}}|{parameters}|{selected}"));
         }
     }
 
@@ -158,7 +174,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = "{classFullName}|{className}|{memberName}|{runTime}|{runTime:ss}" };
-        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(serviceProvider.Object);
         foreach (var name in new[] { "classFullName", "className", "memberName", "runTime" })
             context.Parameters.Add(name, new AspectNetParameterInfo(typeof(string), "parameter value"));
         attribute.OnEntry(context);
@@ -167,7 +183,7 @@ public class BenchmarkAttributeTests
         attribute.OnExit(context);
 
         //then
-        var properties = logger.Properties;
+        var properties = Entry.Properties;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(properties.Select(property => property.Key), Is.EqualTo(["classFullName", "className", "memberName", "runTime", "runTime", "{OriginalFormat}"]));
@@ -176,7 +192,7 @@ public class BenchmarkAttributeTests
             Assert.That(properties[2].Value, Is.EqualTo("Method"));
             Assert.That(properties[3].Value, Is.InstanceOf<TimeSpan>());
             Assert.That(properties[4].Value, Is.InstanceOf<TimeSpan>());
-            Assert.That(logger.Message, Does.Not.Contain("parameter value"));
+            Assert.That(Entry.Message, Does.Not.Contain("parameter value"));
         }
     }
 
@@ -192,14 +208,14 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = $"elapsed {{runTime:{format}}}" };
-        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(serviceProvider.Object);
         attribute.OnEntry(context);
 
         //when
         attribute.OnExit(context);
 
         //then
-        var properties = logger.Properties;
+        var properties = Entry.Properties;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(properties[0].Key, Is.EqualTo("runTime"));
@@ -209,7 +225,7 @@ public class BenchmarkAttributeTests
         var elapsed = (TimeSpan)properties[0].Value!;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(logger.Message, Is.EqualTo($"elapsed {elapsed.ToString(timeFormat, CultureInfo.InvariantCulture)}"));
+            Assert.That(Entry.Message, Is.EqualTo($"elapsed {elapsed.ToString(timeFormat, CultureInfo.InvariantCulture)}"));
             Assert.That(properties[1].Value, Is.EqualTo($"elapsed {{runTime:{timeFormat}}}"));
         }
     }
@@ -219,19 +235,19 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = @"{runTime:dd:hh:mm:ss.ffffff}|{runTime:dd\:hh\:mm\:ss\.ffffff}|{runTime}" };
-        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(serviceProvider.Object);
         attribute.OnEntry(context);
 
         //when
         attribute.OnExit(context);
 
         //then
-        var elapsed = (TimeSpan)logger.Properties[0].Value!;
+        var elapsed = (TimeSpan)Entry.Properties[0].Value!;
         var runtime = elapsed.ToString(@"dd\:hh\:mm\:ss\.ffffff", CultureInfo.InvariantCulture);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(logger.Message, Is.EqualTo($"{runtime}|{runtime}|{runtime}"));
-            Assert.That(logger.Properties.Take(3).Select(property => property.Value), Is.EqualTo(new object[] { elapsed, elapsed, elapsed }));
+            Assert.That(Entry.Message, Is.EqualTo($"{runtime}|{runtime}|{runtime}"));
+            Assert.That(Entry.Properties.Take(3).Select(property => property.Value), Is.EqualTo(new object[] { elapsed, elapsed, elapsed }));
         }
     }
 
@@ -240,7 +256,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = "{memberName} {unknown} {unfinished" };
-        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(serviceProvider.Object);
         attribute.OnEntry(context);
 
         //when
@@ -249,9 +265,9 @@ public class BenchmarkAttributeTests
         //then
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(logger.Message, Is.EqualTo("Method {unknown} {unfinished"));
-            Assert.That(logger.Properties.Select(property => property.Key), Is.EqualTo(["memberName", "{OriginalFormat}"]));
-            Assert.That(logger.Properties[1].Value, Is.EqualTo("{memberName} {{unknown}} {{unfinished"));
+            Assert.That(Entry.Message, Is.EqualTo("Method {unknown} {unfinished"));
+            Assert.That(Entry.Properties.Select(property => property.Key), Is.EqualTo(["memberName", "{OriginalFormat}"]));
+            Assert.That(Entry.Properties[1].Value, Is.EqualTo("{memberName} {{unknown}} {{unfinished"));
         }
     }
 
@@ -260,7 +276,7 @@ public class BenchmarkAttributeTests
     {
         //given
         var attribute = new BenchmarkAttribute { Format = "{runTime:invalid}" };
-        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(logger);
+        var context = AspectNetAttributeContextFactory.CreateContext<BenchmarkAttributeTests>(serviceProvider.Object);
         attribute.OnEntry(context);
 
         //then
