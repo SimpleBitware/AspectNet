@@ -47,7 +47,7 @@
         <None Include="..\..\resources\logo.png" Pack="true" PackagePath="" Visible="false"/>
     </ItemGroup>
 
-    <ItemGroup>
+    <ItemGroup Condition="'$(Pack)' != 'true'">
         <ProjectReference Include="..\SimpleBitware.AspectNet.Analyzers.Cache\SimpleBitware.AspectNet.Analyzers.Cache.csproj" PrivateAssets="all" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
         <ProjectReference Include="..\SimpleBitware.AspectNet.Analyzers.Abstractions\SimpleBitware.AspectNet.Analyzers.Abstractions.csproj" PrivateAssets="all" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
     </ItemGroup>

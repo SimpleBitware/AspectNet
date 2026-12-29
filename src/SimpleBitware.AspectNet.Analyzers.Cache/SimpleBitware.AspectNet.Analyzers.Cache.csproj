@@ -38,7 +38,7 @@
         </PackageReference>
     </ItemGroup>
 
-    <ItemGroup>
+    <ItemGroup Condition="'$(Pack)' != 'true'">
         <ProjectReference Include="..\SimpleBitware.AspectNet.Analyzers.Abstractions\SimpleBitware.AspectNet.Analyzers.Abstractions.csproj" PrivateAssets="all"/>
     </ItemGroup>
     <ItemGroup Condition="'$(Pack)' == 'true'">
