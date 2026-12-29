@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
-namespace SimpleBitware.AspectNet.Tests.End2End.Attributes;
+namespace SimpleBitware.AspectNet.Tests.End2End.Aspects;
 
 /// <summary>
 /// Tests single-flight behavior of woven synchronous and asynchronous methods.

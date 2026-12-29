@@ -1,6 +1,6 @@
 using SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
-namespace SimpleBitware.AspectNet.Tests.End2End.Attributes;
+namespace SimpleBitware.AspectNet.Tests.End2End.Aspects;
 
 /// <summary>
 /// Tests caching of woven synchronous and asynchronous methods.

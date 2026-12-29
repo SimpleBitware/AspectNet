@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using SimpleBitware.AspectNet.Tests.End2End.Helpers;
 using SimpleBitware.AspectNet.Tests.Library.TestClasses;
 
-namespace SimpleBitware.AspectNet.Tests.End2End.Attributes;
+namespace SimpleBitware.AspectNet.Tests.End2End.Aspects;
 
 /// <summary>
 /// Tests logging from woven benchmark attributes.
