@@ -37,6 +37,7 @@ Remove all unused usings.
 Fix all warnings.
 Prefer collection expression and initializer.
 All files should end with an empty line.
+All aspects should live under the SimpleBitware.AspectNet.Aspects namespace, while their implementation should live under the SimpleBitware.AspectNet.Aspects.[AspectName] namespace.
 
 ## Known Constraints
 

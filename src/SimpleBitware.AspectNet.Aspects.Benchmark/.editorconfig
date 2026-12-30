@@ -1,0 +1,7 @@
+[BenchmarkAttribute.cs]
+# Roslyn / Visual Studio / VS Code (C# Dev Kit)
+# noinspection EditorConfigKeyCorrectness
+dotnet_diagnostic.IDE0130.severity = none
+
+# Rider / ReSharper inspection (if active in your setup)
+resharper_check_namespace_highlighting = none

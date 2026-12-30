@@ -1,4 +1,4 @@
-using SimpleBitware.AspectNet.Aspects.SingleFlight;
+using SimpleBitware.AspectNet.Aspects.SingleFlight.Runtime;
 
 namespace SimpleBitware.AspectNet.Aspects.SingleFlight.Extensions;
 

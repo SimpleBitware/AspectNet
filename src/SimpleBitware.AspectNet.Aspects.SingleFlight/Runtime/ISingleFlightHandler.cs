@@ -1,6 +1,6 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 
-namespace SimpleBitware.AspectNet.Aspects.SingleFlight;
+namespace SimpleBitware.AspectNet.Aspects.SingleFlight.Runtime;
 
 /// <summary>
 /// Defines the lifecycle operations used to manage a synchronous or asynchronous single-flight call.

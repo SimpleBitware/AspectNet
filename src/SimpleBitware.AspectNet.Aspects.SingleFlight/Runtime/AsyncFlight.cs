@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using SimpleBitware.AspectNet.Aspects.SingleFlight.Extensions;
 
-namespace SimpleBitware.AspectNet.Aspects.SingleFlight;
+namespace SimpleBitware.AspectNet.Aspects.SingleFlight.Runtime;
 
 /// <summary>
 /// Coordinates callers sharing an asynchronous operation, including per-caller cancellation.

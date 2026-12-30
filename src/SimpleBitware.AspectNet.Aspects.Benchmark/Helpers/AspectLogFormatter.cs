@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
-using SimpleBitware.AspectNet.Aspects.Benchmark;
 
 namespace SimpleBitware.AspectNet.Aspects.Benchmark.Helpers;
 

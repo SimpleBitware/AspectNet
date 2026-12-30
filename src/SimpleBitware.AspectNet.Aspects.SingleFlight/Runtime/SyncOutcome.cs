@@ -1,4 +1,4 @@
-namespace SimpleBitware.AspectNet.Aspects.SingleFlight;
+namespace SimpleBitware.AspectNet.Aspects.SingleFlight.Runtime;
 
 /// <summary>
 /// Represents the value or exception produced by a synchronous flight.

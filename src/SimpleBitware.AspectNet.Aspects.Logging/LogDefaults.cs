@@ -1,6 +1,6 @@
-using SimpleBitware.AspectNet.Aspects.Logging;
+using SimpleBitware.AspectNet.Aspects.Logging.Runtime;
 
-namespace SimpleBitware.AspectNet.Aspects;
+namespace SimpleBitware.AspectNet.Aspects.Logging;
 
 /// <summary>
 /// Provides default settings for Log aspect.
@@ -19,6 +19,6 @@ public static class LogDefaults
     } = DefaultLogFormat;
 
     /// <summary>Gets or sets the default lifecycle events to log.</summary>
-    /// <value>Defaults to entry, exception and exit.</value>
-    public static LogEvents Events { get; set; } = LogEvents.OnEntry | LogEvents.OnException | LogEvents.OnExit;
+    /// <value>Defaults to entry, success, exception and exit.</value>
+    public static LogEvents Events { get; set; } = LogEvents.OnEntry | LogEvents.OnSuccess | LogEvents.OnException | LogEvents.OnExit;
 }

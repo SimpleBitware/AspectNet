@@ -3,7 +3,7 @@ using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Aspects.Cache;
 using SimpleBitware.AspectNet.Aspects.SingleFlight.Extensions;
 
-namespace SimpleBitware.AspectNet.Aspects.SingleFlight;
+namespace SimpleBitware.AspectNet.Aspects.SingleFlight.Runtime;
 
 /// <summary>
 /// Handles the aspect lifecycle for callers sharing an asynchronous flight.
