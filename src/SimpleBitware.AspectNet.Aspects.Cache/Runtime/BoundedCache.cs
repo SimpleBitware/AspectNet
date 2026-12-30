@@ -1,6 +1,6 @@
 using SimpleBitware.AspectNet.Aspects.Cache.Extensions;
 
-namespace SimpleBitware.AspectNet.Aspects.Cache;
+namespace SimpleBitware.AspectNet.Aspects.Cache.Runtime;
 
 internal sealed class BoundedCache(int sizeLimit, long maxMemoryBytes)
 {

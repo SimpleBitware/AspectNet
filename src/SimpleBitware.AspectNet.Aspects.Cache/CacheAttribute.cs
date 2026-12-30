@@ -3,8 +3,8 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using CommunityToolkit.Diagnostics;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
-using SimpleBitware.AspectNet.Aspects.Cache;
 using SimpleBitware.AspectNet.Aspects.Cache.Extensions;
+using SimpleBitware.AspectNet.Aspects.Cache.Runtime;
 
 namespace SimpleBitware.AspectNet.Aspects;
 

@@ -1,4 +1,4 @@
-namespace SimpleBitware.AspectNet.Aspects.Cache;
+namespace SimpleBitware.AspectNet.Aspects.Cache.Runtime;
 
 internal sealed record PendingCacheWrite(
     BoundedCache Cache,

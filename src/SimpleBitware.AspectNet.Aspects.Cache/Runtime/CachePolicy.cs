@@ -1,4 +1,4 @@
-namespace SimpleBitware.AspectNet.Aspects.Cache;
+namespace SimpleBitware.AspectNet.Aspects.Cache.Runtime;
 
 /// <summary>
 /// Specifies the scope used to identify cached member executions.

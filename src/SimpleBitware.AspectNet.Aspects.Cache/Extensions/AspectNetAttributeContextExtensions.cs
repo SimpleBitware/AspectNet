@@ -1,5 +1,6 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Aspects.Cache;
+using SimpleBitware.AspectNet.Aspects.Cache.Runtime;
 
 namespace SimpleBitware.AspectNet.Aspects.Cache.Extensions;
 
