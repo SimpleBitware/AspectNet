@@ -1,4 +1,4 @@
-namespace SimpleBitware.AspectNet.Aspects;
+namespace SimpleBitware.AspectNet.Aspects.Benchmark;
 
 /// <summary>
 /// Provides default settings for Benchmark aspect.

@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace SimpleBitware.AspectNet.Aspects.Benchmark;
+namespace SimpleBitware.AspectNet.Aspects.Benchmark.Helpers;
 
 internal static class BenchmarkFormatHelpers
 {
