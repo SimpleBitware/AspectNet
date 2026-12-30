@@ -3,6 +3,7 @@ using Moq;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 using SimpleBitware.AspectNet.Aspects;
 using SimpleBitware.AspectNet.Aspects.Logging;
+using SimpleBitware.AspectNet.Aspects.Logging.Runtime;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
 namespace SimpleBitware.AspectNet.Tests.Unit.Aspects.Logging;

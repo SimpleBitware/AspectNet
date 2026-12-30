@@ -5,7 +5,6 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
-        <RootNamespace>SimpleBitware.AspectNet.Aspects</RootNamespace>
         <AssemblyName>SimpleBitware.AspectNet.Aspects.Logging</AssemblyName>
     </PropertyGroup>
 

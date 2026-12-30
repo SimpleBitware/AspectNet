@@ -1,6 +1,6 @@
-using SimpleBitware.AspectNet.Aspects.Logging;
+using SimpleBitware.AspectNet.Aspects.Logging.Runtime;
 
-namespace SimpleBitware.AspectNet.Aspects;
+namespace SimpleBitware.AspectNet.Aspects.Logging;
 
 /// <summary>
 /// Provides default settings for Log aspect.

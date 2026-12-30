@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 
-namespace SimpleBitware.AspectNet.Aspects.Logging.Helpers;
+namespace SimpleBitware.AspectNet.Aspects.Runtime.Helpers;
 
 internal static class AspectLogFormatter
 {

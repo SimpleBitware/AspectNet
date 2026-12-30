@@ -1,4 +1,4 @@
-namespace SimpleBitware.AspectNet.Aspects.Logging;
+namespace SimpleBitware.AspectNet.Aspects.Logging.Runtime;
 
 /// <summary>
 /// Specifies which invocation lifecycle events are logged.
