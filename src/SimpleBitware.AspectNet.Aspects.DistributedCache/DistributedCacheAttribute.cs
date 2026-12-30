@@ -4,7 +4,7 @@ using System.Text.Json;
 using CommunityToolkit.Diagnostics;
 using Microsoft.Extensions.Caching.Distributed;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
-using SimpleBitware.AspectNet.Aspects.DistributedCache;
+using SimpleBitware.AspectNet.Aspects.DistributedCache.Runtime;
 using SimpleBitware.AspectNet.Aspects.DistributedCache.Extensions;
 
 namespace SimpleBitware.AspectNet.Aspects;
