@@ -1,6 +1,4 @@
 [*]
-insert_final_newline = true
-
 [LogAttribute.cs]
 # Roslyn / Visual Studio / VS Code (C# Dev Kit)
 # noinspection EditorConfigKeyCorrectness
