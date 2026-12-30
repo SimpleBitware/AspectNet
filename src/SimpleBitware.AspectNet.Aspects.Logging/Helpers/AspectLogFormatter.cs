@@ -12,7 +12,7 @@ internal static class AspectLogFormatter
     private static readonly Regex PlaceholderRegex = new(@"\{(?<name>[^{}:]+)(?::(?<format>[^{}]+))?\}",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    internal static void LogAspect(AspectNetAttributeContext context, string format, LogLevel level, Exception? exception)
+    public static void LogAspect(AspectNetAttributeContext context, string format, LogLevel level, Exception? exception)
         => Log(context, format, nameof(LogAttribute), level, exception);
 
     private static void Log(AspectNetAttributeContext context, string format, string aspectName, LogLevel level, Exception? exception)

@@ -39,6 +39,10 @@ public class LogAttribute : AbstractAspectNetAttribute
     /// <summary>Logs entry when enabled.</summary>
     /// <param name="context">The member invocation context.</param>
     public override void OnEntry(AspectNetAttributeContext context) => Log(context, LogEvents.OnEntry);
+    
+    /// <summary>Logs successful completion when enabled.</summary>
+    /// <param name="context">The member invocation context.</param>
+    public override void OnSuccess(AspectNetAttributeContext context) => Log(context, LogEvents.OnSuccess);
 
     /// <summary>Logs the exception when enabled.</summary>
     /// <param name="context">The member invocation context.</param>
@@ -54,8 +58,10 @@ public class LogAttribute : AbstractAspectNetAttribute
             return;
 
         var exception = logEvent == LogEvents.OnException ? context.Exception : null;
+        var activeFormat = Format ?? LogDefaults.Format;
         AspectLogFormatter.LogAspect(
-            context, Format ?? LogDefaults.Format,
+            context, 
+            activeFormat,
             logEvent == LogEvents.OnException ? LogLevel.Error : LogLevel.Information, 
             exception);
     }

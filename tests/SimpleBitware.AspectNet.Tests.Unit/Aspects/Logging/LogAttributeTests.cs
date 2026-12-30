@@ -62,7 +62,7 @@ public class LogAttributeTests
             //then
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(oldEvents, Is.EqualTo(LogEvents.OnEntry | LogEvents.OnException | LogEvents.OnExit));
+                Assert.That(oldEvents, Is.EqualTo(LogEvents.OnEntry | LogEvents.OnSuccess | LogEvents.OnException | LogEvents.OnExit));
                 Assert.That(entries.Select(entry => entry.Message),
                     Is.EqualTo([
                         $"{typeof(LogAttributeTests).FullName}.Method executed",
@@ -102,6 +102,23 @@ public class LogAttributeTests
             Assert.That(entries.Select(entry => entry.Level), Is.EqualTo([LogLevel.Information, LogLevel.Error, LogLevel.Information]));
             Assert.That(entries.Select(entry => entry.Exception), Is.EqualTo(new Exception?[] { null, exception, null }));
         }
+    }
+
+    [Test]
+    public void Lifecycle_Should_Log_Only_Exception_When_OnException_Is_Selected()
+    {
+        //given
+        var attribute = new LogAttribute { Format = "message", Events = LogEvents.OnException };
+        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
+
+        //when
+        attribute.OnEntry(context);
+        attribute.OnSuccess(context);
+        attribute.OnException(context);
+        attribute.OnExit(context);
+
+        //then
+        Assert.That(entries.Select(entry => entry.Level), Is.EqualTo([LogLevel.Error]));
     }
 
     [Test]

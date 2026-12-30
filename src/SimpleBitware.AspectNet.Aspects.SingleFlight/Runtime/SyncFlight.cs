@@ -1,4 +1,4 @@
-namespace SimpleBitware.AspectNet.Aspects.SingleFlight;
+namespace SimpleBitware.AspectNet.Aspects.SingleFlight.Runtime;
 
 /// <summary>
 /// Coordinates synchronous callers waiting for one shared outcome.
