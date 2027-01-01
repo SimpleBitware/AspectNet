@@ -41,7 +41,7 @@ internal static class AspectTestContext
             .Returns(loggerMock.Object);
         serviceProviderMock.Setup(provider => provider.GetService(typeof(IDistributedCache)))
             .Returns(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
-        serviceProviderMock.Object.UseAspectNet();
+        serviceProviderMock.Object.UseWithAspectNet();
     }
 
     public static void Initialize() { }

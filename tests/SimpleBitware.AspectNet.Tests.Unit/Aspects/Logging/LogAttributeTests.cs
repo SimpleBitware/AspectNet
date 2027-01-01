@@ -1,6 +1,8 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
+using SimpleBitware.AspectNet.Abstractions.Extensions.DependencyInjection;
 using SimpleBitware.AspectNet.Aspects;
 using SimpleBitware.AspectNet.Aspects.Logging;
 using SimpleBitware.AspectNet.Aspects.Logging.Runtime;
@@ -17,6 +19,7 @@ public class LogAttributeTests
     private readonly Mock<ILogger<LogAttributeTests>> logger = new();
     private readonly Mock<IServiceProvider> serviceProvider = new();
     private readonly List<(LogLevel Level, string Message, Exception? Exception, IReadOnlyList<KeyValuePair<string, object?>> Properties)> entries = [];
+    private IServiceScope? scope;
 
     public LogAttributeTests()
     {
@@ -33,6 +36,17 @@ public class LogAttributeTests
             .Returns(logger.Object);
     }
 
+    [SetUp]
+    public void SetUp()
+    {
+        var scopeMock = new Mock<IServiceScope>();
+        scopeMock.SetupGet(candidate => candidate.ServiceProvider).Returns(serviceProvider.Object);
+        scope = scopeMock.Object.UseWithAspectNet();
+    }
+
+    [TearDown]
+    public void TearDown() => scope?.Dispose();
+
     [Test]
     public void Lifecycle_Should_Use_Global_Settings_And_Local_Overrides_When_Configured()
     {
@@ -41,7 +55,7 @@ public class LogAttributeTests
         var oldEvents = LogDefaults.Events;
         try
         {
-            var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
+            var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>();
             var attribute = new LogAttribute();
 
             //when
@@ -89,7 +103,7 @@ public class LogAttributeTests
         //given
         var attribute = new LogAttribute { Format = "message", Events = LogEvents.OnEntry | LogEvents.OnException | LogEvents.OnExit };
         var exception = new InvalidOperationException("failure");
-        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
+        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>();
         context.Exception = exception;
 
         //when
@@ -102,6 +116,7 @@ public class LogAttributeTests
         {
             Assert.That(entries.Select(entry => entry.Level), Is.EqualTo([LogLevel.Information, LogLevel.Error, LogLevel.Information]));
             Assert.That(entries.Select(entry => entry.Exception), Is.EqualTo(new Exception?[] { null, exception, null }));
+            serviceProvider.Verify(provider => provider.GetService(typeof(ILogger<LogAttributeTests>)), Times.Exactly(3));
         }
     }
 
@@ -110,7 +125,7 @@ public class LogAttributeTests
     {
         //given
         var attribute = new LogAttribute { Format = "message", Events = LogEvents.OnException };
-        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
+        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>();
 
         //when
         attribute.OnEntry(context);
@@ -127,7 +142,7 @@ public class LogAttributeTests
     {
         //given
         var attribute = new LogAttribute { Format = "message", Events = LogEvents.None };
-        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
+        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>();
 
         //when
         attribute.OnEntry(context);
@@ -151,7 +166,7 @@ public class LogAttributeTests
             Events = LogEvents.OnEntry,
             Format = "{classFullName}|{className}|{memberName}|{count}|{optional}|{Count}|{unknown}|{runTime}|count={count}"
         };
-        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>(serviceProvider.Object);
+        var context = AspectNetAttributeContextFactory.CreateContext<LogAttributeTests>();
         context.Parameters.Add("count", new AspectNetParameterInfo(typeof(int), 42));
         context.Parameters.Add("optional", new AspectNetParameterInfo(typeof(string)));
         context.Parameters.Add("className", new AspectNetParameterInfo(typeof(string), "ignored"));
@@ -177,7 +192,7 @@ public class LogAttributeTests
     {
         //given
         var attribute = new LogAttribute { Events = LogEvents.OnEntry, Format = "message" };
-        var context = new AspectNetAttributeContext { ClassType = typeof(string), MemberName = "Method", ServiceProvider = serviceProvider.Object };
+        var context = AspectNetAttributeContextFactory.CreateContext<string>();
 
         //when
         var exception = Assert.Throws<InvalidOperationException>(() => attribute.OnEntry(context));

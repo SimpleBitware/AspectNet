@@ -18,7 +18,7 @@ internal static class AspectLogFormatter
     private static void Log(AspectNetAttributeContext context, string format, string aspectName, LogLevel level, Exception? exception)
     {
         var loggerType = typeof(ILogger<>).MakeGenericType(context.ClassType);
-        var logger = context.GetCachedService(loggerType) as ILogger
+        var logger = context.ServiceProvider?.GetService(loggerType) as ILogger
             ?? throw new InvalidOperationException($"{aspectName} requires an {loggerType} service.");
         var message = new StringBuilder();
         var template = new StringBuilder();

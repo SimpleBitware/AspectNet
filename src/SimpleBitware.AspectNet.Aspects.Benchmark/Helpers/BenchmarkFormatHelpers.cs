@@ -13,25 +13,31 @@ internal static class BenchmarkFormatHelpers
             return "%" + format;
 
         var result = new StringBuilder(format.Length);
-        char quote = '\0';
+        var quote = '\0';
         for (var index = 0; index < format.Length; index++)
         {
             var character = format[index];
-            if (character == '\\' && index + 1 < format.Length)
+            switch (character)
             {
-                result.Append(character).Append(format[++index]);
-                continue;
+                case '\\' when index + 1 < format.Length:
+                    result.Append(character).Append(format[++index]);
+                    continue;
+                case '\'':
+                case '"':
+                {
+                    if (quote == '\0')
+                        quote = character;
+                    else if (quote == character)
+                        quote = '\0';
+                    break;
+                }
+                default:
+                {
+                    if (quote == '\0' && (character == ':' || character == '.'))
+                        result.Append('\\');
+                    break;
+                }
             }
-
-            if (character == '\'' || character == '"')
-            {
-                if (quote == '\0')
-                    quote = character;
-                else if (quote == character)
-                    quote = '\0';
-            }
-            else if (quote == '\0' && (character == ':' || character == '.'))
-                result.Append('\\');
 
             result.Append(character);
         }
