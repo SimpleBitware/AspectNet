@@ -5,22 +5,28 @@ namespace SimpleBitware.AspectNet.Abstractions.DependencyInjection;
 /// <summary>
 /// Provides dependency injection services for AspectNet aspects.
 /// </summary>
-/// <remarks>Aspects resolve their dependencies from the service provider registered through
-/// <see cref="ServiceProviderExtensions.UseWithAspectNet"/>.
+/// <remarks>
+/// Aspects resolve their dependencies from the service provider registered through <see cref="ServiceProviderExtensions.UseWithAspectNet"/>.
 /// </remarks>
-internal static class AspectNetDependencyInjection
+public static class AspectNetDependencyInjection
 {
     private static readonly AsyncLocal<ScopeEntry?> ScopedEntry = new();
     
+    /// <summary>
+    /// Gets the current service provider used to resolve aspect dependencies.
+    /// </summary>
+    /// <returns>
+    /// It returns the scoped service provider if available, otherwise the application (global) service provider.
+    /// </returns>
     public static IServiceProvider? Current => ScopedEntry.Value?.Provider ?? ServiceProvider;
     
     /// <summary>
-    /// Gets or sets the service provider used to resolve aspect dependencies.
+    /// Gets or sets the application (global) service provider used to resolve aspect dependencies.
     /// </summary>
     /// <value>Defaults to <see langword="null"/> until a provider is registered.</value>
-    public static IServiceProvider? ServiceProvider { private get; set; }
+    internal static IServiceProvider? ServiceProvider { private get; set; }
     
-    public static IDisposable PushScoped(IServiceProvider provider)
+    internal static IDisposable PushScoped(IServiceProvider provider)
     {
         
         if (provider is null) 
