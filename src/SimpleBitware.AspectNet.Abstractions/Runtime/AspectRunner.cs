@@ -12,7 +12,7 @@ public static class AspectRunner
     /// Executes a synchronous result-producing body within the aspect pipeline.
     /// </summary>
     /// <typeparam name="TResult">The type of the body result.</typeparam>
-    /// <param name="context">The shared context for the invocation.</param>
+    /// <param name="context">The invocation context used by the outermost aspect and the body.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
     /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     /// <returns>The result after processing by the aspects.</returns>
@@ -23,15 +23,16 @@ public static class AspectRunner
     {
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
         return AspectRunnerPipelineFactory.Build(
-            aspects, 
+            context,
+            aspects,
             AspectRunnerPipelineFactory.SyncResultTerminalStep(context, methodOriginalBodyExecutionDelegate),
-            (aspect, next) => AspectRunnerPipelineFactory.SyncResultPipeline(context, aspect, next))();
+            AspectRunnerPipelineFactory.SyncResultPipeline)();
     }
 
     /// <summary>
     /// Executes a synchronous body within the aspect pipeline.
     /// </summary>
-    /// <param name="context">The shared context for the invocation.</param>
+    /// <param name="context">The invocation context used by the outermost aspect and the body.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
     /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     public static void Execute(
@@ -41,15 +42,16 @@ public static class AspectRunner
     {
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
         AspectRunnerPipelineFactory.Build(
-            aspects, 
+            context,
+            aspects,
             AspectRunnerPipelineFactory.SyncTerminalStep(context, methodOriginalBodyExecutionDelegate),
-            (aspect, next) => AspectRunnerPipelineFactory.SyncPipeline(context, aspect, next))();
+            AspectRunnerPipelineFactory.SyncPipeline)();
     }
 
     /// <summary>
     /// Executes a task-returning body within the aspect pipeline.
     /// </summary>
-    /// <param name="context">The shared context for the invocation.</param>
+    /// <param name="context">The invocation context used by the outermost aspect and the body.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
     /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     /// <returns>A task representing completion of the pipeline.</returns>
@@ -60,9 +62,10 @@ public static class AspectRunner
     {
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
         await AspectRunnerPipelineFactory.Build(
-            aspects, 
+            context,
+            aspects,
             AspectRunnerPipelineFactory.TaskTerminalStep(context, methodOriginalBodyExecutionDelegate),
-            (aspect, next) => AspectRunnerPipelineFactory.TaskPipeline(context, aspect, next))()
+            AspectRunnerPipelineFactory.TaskPipeline)()
             .ConfigureAwait(false);
     }
 
@@ -70,7 +73,7 @@ public static class AspectRunner
     /// Executes a result-producing task-returning body within the aspect pipeline.
     /// </summary>
     /// <typeparam name="TResult">The type of the body result.</typeparam>
-    /// <param name="context">The shared context for the invocation.</param>
+    /// <param name="context">The invocation context used by the outermost aspect and the body.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
     /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     /// <returns>A task containing the result after processing by the aspects.</returns>
@@ -81,16 +84,17 @@ public static class AspectRunner
     {
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
         return await AspectRunnerPipelineFactory.Build(
-            aspects, 
+            context,
+            aspects,
             AspectRunnerPipelineFactory.TaskResultTerminalStep(context, methodOriginalBodyExecutionDelegate),
-            (aspect, next) => AspectRunnerPipelineFactory.TaskResultPipeline(context, aspect, next))()
+            AspectRunnerPipelineFactory.TaskResultPipeline)()
             .ConfigureAwait(false);
     }
 
     /// <summary>
     /// Executes a value-task-returning body within the aspect pipeline.
     /// </summary>
-    /// <param name="context">The shared context for the invocation.</param>
+    /// <param name="context">The invocation context used by the outermost aspect and the body.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
     /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     /// <returns>A value task representing completion of the pipeline.</returns>
@@ -101,9 +105,10 @@ public static class AspectRunner
     {
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
         await AspectRunnerPipelineFactory.Build(
-            aspects, 
+            context,
+            aspects,
             AspectRunnerPipelineFactory.ValueTaskTerminalStep(context, methodOriginalBodyExecutionDelegate),
-            (aspect, next) => AspectRunnerPipelineFactory.ValueTaskPipeline(context, aspect, next))()
+            AspectRunnerPipelineFactory.ValueTaskPipeline)()
             .ConfigureAwait(false);
     }
 
@@ -111,7 +116,7 @@ public static class AspectRunner
     /// Executes a result-producing value-task-returning body within the aspect pipeline.
     /// </summary>
     /// <typeparam name="TResult">The type of the body result.</typeparam>
-    /// <param name="context">The shared context for the invocation.</param>
+    /// <param name="context">The invocation context used by the outermost aspect and the body.</param>
     /// <param name="aspects">The aspects to execute, in nesting order.</param>
     /// <param name="methodOriginalBodyExecutionDelegate">The delegate which executes member's original body.</param>
     /// <returns>A value task containing the result after processing by the aspects.</returns>
@@ -122,9 +127,10 @@ public static class AspectRunner
     {
         ValidateArguments(context, aspects, methodOriginalBodyExecutionDelegate);
         return await AspectRunnerPipelineFactory.Build(
-            aspects, 
+            context,
+            aspects,
             AspectRunnerPipelineFactory.ValueTaskResultTerminalStep(context, methodOriginalBodyExecutionDelegate),
-            (aspect, next) => AspectRunnerPipelineFactory.ValueTaskResultPipeline(context, aspect, next))()
+            AspectRunnerPipelineFactory.ValueTaskResultPipeline)()
             .ConfigureAwait(false);
     }
     

@@ -1,7 +1,10 @@
 using System.IO.Compression;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Packaging;
+namespace SimpleBitware.AspectNet.Tests.End2End.Packaging;
 
+/// <summary>
+/// Tests packaging and consumption of an aspect without an analyzer.
+/// </summary>
 public abstract class NonAnalyzerAspectPackageTestsBase : AspectPackageTestsBase
 {
     protected abstract string AspectName { get; }

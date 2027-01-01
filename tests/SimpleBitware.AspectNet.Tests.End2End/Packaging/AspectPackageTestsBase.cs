@@ -1,7 +1,10 @@
 using System.Diagnostics;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Packaging;
+namespace SimpleBitware.AspectNet.Tests.End2End.Packaging;
 
+/// <summary>
+/// Provides common helpers for aspect package tests.
+/// </summary>
 public abstract class AspectPackageTestsBase
 {
 #if DEBUG

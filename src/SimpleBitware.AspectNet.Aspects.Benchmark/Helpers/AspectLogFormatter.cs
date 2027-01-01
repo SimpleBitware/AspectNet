@@ -35,7 +35,7 @@ internal static class AspectLogFormatter
         Func<Match, (object? Value, string Rendered, string Template)?>? formatSpecialPlaceholder)
     {
         var loggerType = typeof(ILogger<>).MakeGenericType(context.ClassType);
-        var logger = context.GetCachedService(loggerType) as ILogger
+        var logger = context.ServiceProvider?.GetService(loggerType) as ILogger
             ?? throw new InvalidOperationException($"{aspectName} requires an {loggerType} service.");
         var message = new StringBuilder();
         var template = new StringBuilder();

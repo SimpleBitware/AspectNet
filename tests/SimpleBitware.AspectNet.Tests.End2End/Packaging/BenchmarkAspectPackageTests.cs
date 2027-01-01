@@ -1,5 +1,8 @@
-namespace SimpleBitware.AspectNet.Tests.Unit.Packaging;
+namespace SimpleBitware.AspectNet.Tests.End2End.Packaging;
 
+/// <summary>
+/// Tests the benchmark aspect package.
+/// </summary>
 [TestFixture]
 public sealed class BenchmarkAspectPackageTests : NonAnalyzerAspectPackageTestsBase
 {

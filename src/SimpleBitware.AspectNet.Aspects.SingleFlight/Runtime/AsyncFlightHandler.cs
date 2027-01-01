@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
-using SimpleBitware.AspectNet.Aspects.Cache;
+using SimpleBitware.AspectNet.Abstractions;
 using SimpleBitware.AspectNet.Aspects.SingleFlight.Extensions;
 
 namespace SimpleBitware.AspectNet.Aspects.SingleFlight.Runtime;

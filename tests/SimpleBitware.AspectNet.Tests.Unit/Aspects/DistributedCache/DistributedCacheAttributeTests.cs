@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
+using SimpleBitware.AspectNet.Abstractions.Extensions.DependencyInjection;
 using SimpleBitware.AspectNet.Aspects;
 using SimpleBitware.AspectNet.Tests.Unit.Helpers;
 
@@ -14,11 +16,11 @@ public sealed class DistributedCacheAttributeTests
     {
         //given
         var (cache, entries) = CreateCacheMock();
-        var serviceProvider = CreateServiceProvider(cache);
+        using var scope = CreateServiceProvider(cache);
         var attribute = new DistributedCacheAttribute { KeyPrefix = "products:", Duration = "00:05:00" };
         var memberName = Guid.NewGuid().ToString("N");
-        var firstContext = CreateContext(serviceProvider.Object, memberName, 42);
-        var secondContext = CreateContext(serviceProvider.Object, memberName, 42);
+        var firstContext = CreateContext(memberName, 42);
+        var secondContext = CreateContext(memberName, 42);
 
         //when
         attribute.OnEntry(firstContext);
@@ -42,11 +44,11 @@ public sealed class DistributedCacheAttributeTests
     {
         //given
         var (cache, _) = CreateCacheMock();
-        var serviceProvider = CreateServiceProvider(cache);
+        using var scope = CreateServiceProvider(cache);
         var attribute = new DistributedCacheAttribute();
         var memberName = Guid.NewGuid().ToString("N");
-        var firstContext = CreateContext(serviceProvider.Object, memberName, 42);
-        var differentArgumentContext = CreateContext(serviceProvider.Object, memberName, 43);
+        var firstContext = CreateContext(memberName, 42);
+        var differentArgumentContext = CreateContext(memberName, 43);
 
         //when
         attribute.OnEntry(firstContext);
@@ -67,11 +69,11 @@ public sealed class DistributedCacheAttributeTests
     {
         //given
         var (cache, _) = CreateCacheMock();
-        var serviceProvider = CreateServiceProvider(cache);
+        using var scope = CreateServiceProvider(cache);
         var attribute = new DistributedCacheAttribute();
         var memberName = Guid.NewGuid().ToString("N");
-        var firstContext = CreateContext(serviceProvider.Object, memberName, 42, typeof(Task<int>));
-        var secondContext = CreateContext(serviceProvider.Object, memberName, 42, typeof(Task<int>));
+        var firstContext = CreateContext(memberName, 42, typeof(Task<int>));
+        var secondContext = CreateContext(memberName, 42, typeof(Task<int>));
 
         //when
         attribute.OnEntry(firstContext);
@@ -91,8 +93,8 @@ public sealed class DistributedCacheAttributeTests
     public void OnEntry_Should_Throw_When_Distributed_Cache_Is_Not_Registered()
     {
         //given
+        using var scope = CreateEmptyServiceProvider();
         var context = CacheTestContextFactory.Create(typeof(int), Guid.NewGuid().ToString("N"));
-        context.ServiceProvider = new Mock<IServiceProvider>().Object;
 
         //when / then
         Assert.That(
@@ -101,7 +103,6 @@ public sealed class DistributedCacheAttributeTests
     }
 
     private static AspectNetAttributeContext CreateContext(
-        IServiceProvider serviceProvider,
         string memberName,
         int argument,
         Type? returnType = null)
@@ -110,7 +111,6 @@ public sealed class DistributedCacheAttributeTests
             returnType ?? typeof(int),
             memberName,
             parameters: [("value", new AspectNetParameterInfo(typeof(int), argument))]);
-        context.ServiceProvider = serviceProvider;
         return context;
     }
 
@@ -130,12 +130,22 @@ public sealed class DistributedCacheAttributeTests
         return (cache, entries);
     }
 
-    private static Mock<IServiceProvider> CreateServiceProvider(Mock<IDistributedCache> cache)
+    private static IServiceScope CreateServiceProvider(Mock<IDistributedCache> cache)
     {
         var serviceProvider = new Mock<IServiceProvider>();
         serviceProvider.Setup(provider => provider.GetService(typeof(IDistributedCache)))
             .Returns(cache.Object);
+        var scope = new Mock<IServiceScope>();
+        scope.SetupGet(candidate => candidate.ServiceProvider).Returns(serviceProvider.Object);
 
-        return serviceProvider;
+        return scope.Object.UseWithAspectNet();
+    }
+
+    private static IServiceScope CreateEmptyServiceProvider()
+    {
+        var serviceProvider = new Mock<IServiceProvider>();
+        var scope = new Mock<IServiceScope>();
+        scope.SetupGet(candidate => candidate.ServiceProvider).Returns(serviceProvider.Object);
+        return scope.Object.UseWithAspectNet();
     }
 }

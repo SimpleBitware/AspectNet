@@ -1,10 +1,10 @@
 using System.Runtime.CompilerServices;
 using SimpleBitware.AspectNet.Abstractions.Attributes;
 
-namespace SimpleBitware.AspectNet.Aspects.Cache;
+namespace SimpleBitware.AspectNet.Abstractions;
 
 /// <summary>
-/// Identifies a member execution for cache and single-flight coordination.
+/// Uniquely identifies a member execution.
 /// </summary>
 public readonly struct MemberExecutionReference : IEquatable<MemberExecutionReference>
 {
@@ -120,7 +120,6 @@ public readonly struct MemberExecutionReference : IEquatable<MemberExecutionRefe
             hash);
     }
 
-    /// <inheritdoc />
     public bool Equals(MemberExecutionReference other)
     {
         if (hashCode != other.hashCode)

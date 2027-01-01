@@ -75,7 +75,7 @@ public sealed class DistributedCacheAttribute : AbstractAspectNetAttribute
         if (context.ReturnType is not { } returnType || !returnType.IsDistributedCacheable())
             return;
 
-        var cache = context.GetCachedService<IDistributedCache>()
+        var cache = context.ServiceProvider?.GetService(typeof(IDistributedCache)) as IDistributedCache
             ?? throw new InvalidOperationException($"No {nameof(IDistributedCache)} is available from the AspectNet service provider.");
         var valueType = returnType.GetDistributedCacheValueType();
         var key = context.GetDistributedCacheKey(KeyPrefix);
