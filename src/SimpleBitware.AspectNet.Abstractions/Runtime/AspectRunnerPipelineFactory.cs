@@ -1,17 +1,22 @@
 using SimpleBitware.AspectNet.Abstractions.Attributes;
+using SimpleBitware.AspectNet.Abstractions.Extensions;
 
 namespace SimpleBitware.AspectNet.Abstractions.Runtime;
 
 internal static class AspectRunnerPipelineFactory
 {
     public static TDelegate Build<TDelegate>(
+        AspectNetAttributeContext context,
         IAspectNetAttribute[] aspects,
         TDelegate terminalStepDelegate,
-        Func<IAspectNetAttribute, TDelegate, TDelegate> returnTypeSpecificPipeline) where TDelegate : Delegate
+        Func<AspectNetAttributeContext, IAspectNetAttribute, TDelegate, TDelegate> returnTypeSpecificPipeline) where TDelegate : Delegate
     {
         var pipeline = terminalStepDelegate;
         for (var i = aspects.Length - 1; i >= 0; i--)
-            pipeline = returnTypeSpecificPipeline(aspects[i], pipeline);
+        {
+            var aspectContext = i == 0 ? context : context.Clone();
+            pipeline = returnTypeSpecificPipeline(aspectContext, aspects[i], pipeline);
+        }
         return pipeline;
     }
 

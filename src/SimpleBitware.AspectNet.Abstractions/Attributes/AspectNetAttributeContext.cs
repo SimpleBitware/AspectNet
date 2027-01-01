@@ -9,11 +9,12 @@ namespace SimpleBitware.AspectNet.Abstractions.Attributes;
 /// <remarks>
 /// Contains details about the current member invocation and allows an aspect to modify its return value,
 /// exception, or execution.
+/// Nested aspects receive separate contexts and data bags, while parameter information is shared.
 /// </remarks>
 public sealed class AspectNetAttributeContext
 {
     /// <summary>
-    /// Gets or sets the service provider for this invocation context.
+    /// Gets the service provider for this invocation context.
     /// </summary>
     /// <remarks>
     /// It returns the scoped service provider if registered with <see cref="ScopedServiceExtensions.UseWithAspectNet"/>
@@ -81,7 +82,7 @@ public sealed class AspectNetAttributeContext
     public bool SkipMethodExecution { get; set; }
     
     /// <summary>
-    /// Gets data bag shared between aspect lifecycle calls for the same execution.
+    /// Gets the data bag shared between this aspect's lifecycle calls for the same execution.
     /// </summary>
     /// <remarks>
     /// Use this collection to pass state between <see cref="AbstractAspectNetAttribute.OnEntry"/>,
