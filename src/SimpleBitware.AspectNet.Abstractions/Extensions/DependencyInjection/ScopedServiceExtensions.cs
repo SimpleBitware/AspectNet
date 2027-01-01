@@ -12,6 +12,10 @@ public static class ScopedServiceExtensions
     /// <summary>
     /// Registers the scoped service provider to be used by AspectNet for dependency resolution.
     /// </summary>
+    /// <remarks>
+    /// Registered scope must be disposed when leaving the scope otherwise it will leak to other aspects.
+    /// Usage inside a "using" block is recommended.
+    /// </remarks>
     /// <param name="serviceScope">The scope to register for AspectNet dependency resolution.</param>
     /// <returns>The same service scope instance for method chaining.</returns>
     /// <example>
