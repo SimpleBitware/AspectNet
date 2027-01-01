@@ -10,7 +10,6 @@ namespace SimpleBitware.AspectNet.Abstractions.DependencyInjection;
 /// </remarks>
 internal static class AspectNetDependencyInjection
 {
-    private static int nextId;
     private static readonly AsyncLocal<ScopeEntry?> ScopedEntry = new();
     
     public static IServiceProvider? Current => ScopedEntry.Value?.Provider ?? ServiceProvider;
@@ -28,7 +27,7 @@ internal static class AspectNetDependencyInjection
             throw new ArgumentNullException(nameof(provider));
 
         var previous = ScopedEntry.Value;
-        var entry = new ScopeEntry(Interlocked.Increment(ref nextId), provider, previous);
+        var entry = new ScopeEntry(provider, previous);
         ScopedEntry.Value = entry;
         return new PopScope(entry);
     }
