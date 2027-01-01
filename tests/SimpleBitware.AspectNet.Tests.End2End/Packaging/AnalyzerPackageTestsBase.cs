@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Text.Json;
 
-namespace SimpleBitware.AspectNet.Tests.Unit.Packaging;
+namespace SimpleBitware.AspectNet.Tests.End2End.Packaging;
 
 /// <summary>
 /// Tests an aspect package's analyzer and its dependencies.

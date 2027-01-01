@@ -1,5 +1,8 @@
-namespace SimpleBitware.AspectNet.Tests.Unit.Packaging;
+namespace SimpleBitware.AspectNet.Tests.End2End.Packaging;
 
+/// <summary>
+/// Tests packaging and consumption of the distributed cache analyzer.
+/// </summary>
 [TestFixture]
 public sealed class DistributedCacheAnalyzerPackageTests : AnalyzerPackageTestsBase
 {
